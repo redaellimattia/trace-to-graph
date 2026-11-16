@@ -1,0 +1,26 @@
+{
+  "planted_bugs": {
+    "1": {
+      "affected_traces": [
+        "0aa0495d0300282909a6d2fb37ec7188",
+        "5d4d569996cd510e0903835fc4ba8d3c",
+        "68fec09359049a0f898ff63e67dc829f",
+        "7d0832d82271abb22ef63d7ddd53a930",
+        "90352b2e402815fe28dbaba9ea5b53bd",
+        "99d018ea851411c5014dbb5648141173",
+        "a33b35e01a35eee25fa20d6ffef48ad4",
+        "c1f4180018bbfc309d988ac16f275be5",
+        "cc5987d9c80e289789a064f1a08b72d1",
+        "d12a25dfe314f1d2393f28f554816234"
+      ],
+      "answer_definition": "Among Documents retrieved by at least 3 thumbs-down Traces, the one with the highest thumbs-down rate (thumbs-down Traces retrieving it over all Traces retrieving it). Affected Traces are the thumbs-down Traces that retrieved that Document.",
+      "document": "kb/refund-policy-2023",
+      "name": "Outdated refund policy is retrieved",
+      "thumbs_down": {
+        "score_name": "user_feedback",
+        "value": 0
+      }
+    }
+  },
+  "seed": 20250303
+}

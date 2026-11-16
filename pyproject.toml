@@ -8,21 +8,34 @@ dependencies = []
 
 [dependency-groups]
 dev = ["pytest>=8", "ruff", "pyright", "relate-db"]
+generator = ["opentelemetry-sdk>=1.27"]
+
+[tool.uv]
+default-groups = ["dev", "generator"]
 
 [tool.pytest.ini_options]
-pythonpath = ["src"]
+pythonpath = ["src", "."]
 testpaths = ["tests"]
 markers = ["integration: needs the relate CLI on PATH"]
 
 [tool.pyright]
-include = ["src", "tests"]
-extraPaths = ["src"]
+include = ["src", "tests", "generator", "scripts"]
+extraPaths = ["src", "."]
 pythonVersion = "3.12"
 
 [tool.ruff]
 line-length = 100
 target-version = "py312"
-src = ["src", "tests"]
+src = ["src", "tests", "generator"]
 
 [tool.ruff.lint]
-select = ["E", "F", "I", "UP", "B"]
+select = ["E", "F", "I", "UP", "B", "TID251"]
+
+[tool.ruff.lint.flake8-tidy-imports.banned-api]
+"trace_to_graph".msg = "The generator must stay independent of the ingestion path (ADR-0004)."
+"relate".msg = "The generator must stay independent of the graph (ADR-0004)."
+
+[tool.ruff.lint.per-file-ignores]
+"src/**" = ["TID251"]
+"tests/**" = ["TID251"]
+"scripts/**" = ["TID251"]

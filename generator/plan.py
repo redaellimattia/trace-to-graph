@@ -1,0 +1,118 @@
+import random
+from dataclasses import dataclass, field
+from datetime import UTC, datetime, timedelta
+from typing import Any, Protocol
+
+EPOCH = datetime(2025, 3, 3, tzinfo=UTC)
+DAYS = 7
+TRACES = 100
+USERS = [f"cust-{1000 + 17 * n}" for n in range(24)]
+FEEDBACK_SCORE = "user_feedback"
+THUMBS_DOWN, THUMBS_UP = 0, 1
+
+CURRENT_REFUND_POLICY = "kb/refund-policy-2024"
+OUTDATED_REFUND_POLICY = "kb/refund-policy-2023"
+
+DOCUMENTS = {
+    CURRENT_REFUND_POLICY: "Refund policy (2024): purchases can be refunded within 30 days.",
+    OUTDATED_REFUND_POLICY: "Refund policy (2023): purchases can be refunded within 60 days.",
+    "kb/returns-faq": "Returns FAQ: print the prepaid label and drop the parcel at any depot.",
+    "kb/shipping-times": "Shipping times: standard delivery takes 3 to 5 working days.",
+    "kb/account-setup": "Account setup: verify your email, then add a payment method.",
+    "kb/billing-cycles": "Billing cycles: invoices are issued on the first of each month.",
+    "kb/warranty-terms": "Warranty terms: hardware is covered for 24 months from delivery.",
+}
+GENERAL_DOCUMENTS = [d for d in DOCUMENTS if "refund-policy" not in d]
+
+
+@dataclass(frozen=True)
+class ServiceProfile:
+    name: str
+    version: str
+    convention: str
+    environment: str
+    model: str
+    provider: str
+
+
+SERVICES = (
+    ServiceProfile(
+        "support-web", "2.3.0", "openinference", "production", "claude-sonnet-4", "anthropic"
+    ),
+    ServiceProfile("support-mobile", "1.8.1", "genai", "production", "gpt-4o-mini", "openai"),
+)
+
+
+@dataclass
+class Feedback:
+    thumbs_up: bool
+    comment: str | None = None
+
+
+@dataclass
+class TracePlan:
+    trace_id: str
+    service: ServiceProfile
+    user: str
+    intent: str
+    start: datetime
+    order: int
+    documents: list[str] = field(default_factory=list)
+    feedback: Feedback | None = None
+
+    @property
+    def session(self) -> str:
+        return f"sess-{self.user}-{self.start:%m%d}"
+
+    @property
+    def thumbs_down(self) -> bool:
+        return self.feedback is not None and not self.feedback.thumbs_up
+
+
+class PlantedBug(Protocol):
+    id: str
+
+    def plant(self, plans: list[TracePlan], rng: random.Random) -> None: ...
+
+    def oracle(self, plans: list[TracePlan]) -> dict[str, Any]: ...
+
+
+def plan_traces(seed: int, bugs: list[PlantedBug]) -> list[TracePlan]:
+    rng = random.Random(f"{seed}-plan")
+    starts = sorted(
+        EPOCH + timedelta(days=rng.randrange(DAYS), seconds=rng.randrange(8 * 3600, 20 * 3600))
+        for _ in range(TRACES)
+    )
+    plans = [_base_plan(n, start, rng) for n, start in enumerate(starts)]
+    _scatter_unrelated_thumbs_down(plans, rng)
+    for bug in bugs:
+        bug.plant(plans, rng)
+    return plans
+
+
+def _base_plan(order: int, start: datetime, rng: random.Random) -> TracePlan:
+    intent = rng.choices(["refund", "order_status", "how_to"], weights=[40, 30, 30])[0]
+    plan = TracePlan(
+        trace_id=f"{rng.getrandbits(128):032x}",
+        service=rng.choice(SERVICES),
+        user=rng.choice(USERS),
+        intent=intent,
+        start=start,
+        order=order,
+    )
+    if intent == "refund":
+        plan.documents = [CURRENT_REFUND_POLICY, "kb/returns-faq", rng.choice(GENERAL_DOCUMENTS)]
+    elif intent == "how_to" or rng.random() < 0.3:
+        plan.documents = rng.sample(GENERAL_DOCUMENTS, 3)
+    if rng.random() < 0.6:
+        plan.feedback = Feedback(thumbs_up=True)
+    return plan
+
+
+UNRELATED_THUMBS_DOWN = 8
+UNRELATED_COMMENTS = ("too slow", "answer was generic", "did not address my question")
+
+
+def _scatter_unrelated_thumbs_down(plans: list[TracePlan], rng: random.Random) -> None:
+    for plan in rng.sample(plans, UNRELATED_THUMBS_DOWN):
+        plan.feedback = Feedback(thumbs_up=False, comment=rng.choice(UNRELATED_COMMENTS))
