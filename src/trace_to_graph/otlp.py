@@ -1,10 +1,11 @@
 import json
+import re
 from collections.abc import Iterator
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
-from trace_to_graph.span_record import SpanRecord
+from trace_to_graph.span_record import RetrievedDocument, SpanRecord
 
 _EPOCH = datetime(1970, 1, 1, tzinfo=UTC)
 _STATUS_BY_CODE = {0: "UNSET", 1: "OK", 2: "ERROR"}
@@ -18,6 +19,8 @@ _KIND_BY_OPERATION = {
 }
 _MODEL_KEYS = ("llm.model_name", "gen_ai.response.model", "gen_ai.request.model")
 _PROVIDER_KEYS = ("llm.provider", "gen_ai.provider.name")
+_PROMPT_NAME_KEYS = ("prompt.id", "gen_ai.prompt.name")
+_DOCUMENT_KEY = re.compile(r"retrieval\.documents\.(\d+)\.document\.(\w+)")
 _STATUS_BY_NAME = {"STATUS_CODE_UNSET": 0, "STATUS_CODE_OK": 1, "STATUS_CODE_ERROR": 2}
 
 
@@ -34,6 +37,8 @@ def read_span_records(path: Path) -> Iterator[SpanRecord]:
 
 def _to_record(span: dict[str, Any], resource: dict[str, Any]) -> SpanRecord:
     attributes = _attributes(span.get("attributes", []))
+    status = _status(span.get("status", {}))
+    exception = _exception(span.get("events", [])) if status == "ERROR" else {}
     kind = _kind(attributes)
     is_llm = kind == "LLM"
     return SpanRecord(
@@ -44,7 +49,7 @@ def _to_record(span: dict[str, Any], resource: dict[str, Any]) -> SpanRecord:
         kind=kind,
         start=_from_unix_nano(span["startTimeUnixNano"]),
         end=_from_unix_nano(span["endTimeUnixNano"]),
-        status=_status(span.get("status", {})),
+        status=status,
         input=attributes.get("input.value"),
         output=attributes.get("output.value"),
         tool_name=_first_present(attributes, "tool.name", "gen_ai.tool.name")
@@ -66,6 +71,11 @@ def _to_record(span: dict[str, Any], resource: dict[str, Any]) -> SpanRecord:
         tags=_tags(attributes.get("tag.tags")),
         agent=_text(attributes, "agent.name", "gen_ai.agent.name"),
         release=_text(resource, "service.version"),
+        prompt_name=_text(attributes, *_PROMPT_NAME_KEYS) if is_llm else None,
+        documents=_documents(attributes) if kind == "RETRIEVER" else (),
+        error_type=_text(exception, "exception.type"),
+        error_message=_text(exception, "exception.message"),
+        prompt_version=_text(attributes, "llm.prompt_template.version") if is_llm else None,
     )
 
 
@@ -78,6 +88,31 @@ def _kind(attributes: dict[str, Any]) -> str | None:
 def _text(attributes: dict[str, Any], *keys: str) -> str | None:
     value = _first_present(attributes, *keys)
     return str(value) if value not in (None, "") else None
+
+
+def _documents(attributes: dict[str, Any]) -> tuple[RetrievedDocument, ...]:
+    fields: dict[int, dict[str, Any]] = {}
+    for key, value in attributes.items():
+        match = _DOCUMENT_KEY.fullmatch(key)
+        if match:
+            fields.setdefault(int(match[1]), {})[match[2]] = value
+    return tuple(
+        RetrievedDocument(
+            id=str(doc["id"]),
+            rank=index + 1,
+            score=_as_float(doc.get("score")),
+            content=_text(doc, "content"),
+        )
+        for index, doc in sorted(fields.items())
+        if doc.get("id") not in (None, "")
+    )
+
+
+def _exception(events: list[dict[str, Any]]) -> dict[str, Any]:
+    for event in events:
+        if event.get("name") == "exception":
+            return _attributes(event.get("attributes", []))
+    return {}
 
 
 def _tags(value: Any) -> tuple[str, ...]:

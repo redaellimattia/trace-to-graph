@@ -3,6 +3,14 @@ from datetime import datetime
 
 
 @dataclass(frozen=True)
+class RetrievedDocument:
+    id: str
+    rank: int
+    score: float | None
+    content: str | None
+
+
+@dataclass(frozen=True)
 class SpanRecord:
     trace_id: str
     span_id: str
@@ -27,3 +35,8 @@ class SpanRecord:
     release: str | None
     agent: str | None
     tags: tuple[str, ...]
+    prompt_name: str | None
+    prompt_version: str | None
+    error_type: str | None
+    error_message: str | None
+    documents: tuple[RetrievedDocument, ...]

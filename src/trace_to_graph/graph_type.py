@@ -18,6 +18,10 @@ GRAPH_TYPE = Statement(
   (:Release => {name STRING}),
   (:Agent => {name STRING}),
   (:Tag => {name STRING}),
+  (:Document => {id STRING, content STRING}),
+  (:ErrorSignature => {name STRING, kind STRING, message STRING}),
+  (:Prompt => {name STRING}),
+  (:PromptVersion => {prompt STRING, version STRING}),
   (:Trace)-[:ROOT]->(:Span),
   (:Span)-[:CHILD]->(:Span),
   (:Span)-[:CALLED]->(:Tool),
@@ -25,6 +29,10 @@ GRAPH_TYPE = Statement(
   (:Model)-[:FROM_PROVIDER]->(:Provider),
   (:Span)-[:BY_AGENT]->(:Agent),
   (:Trace)-[:TAGGED]->(:Tag),
+  (:Span)-[:FAILED_WITH]->(:ErrorSignature),
+  (:Span)-[:USED_PROMPT]->(:PromptVersion),
+  (:PromptVersion)-[:VERSION_OF]->(:Prompt),
+  (:Span)-[:RETRIEVED => {rank INTEGER, score FLOAT}]->(:Document),
   (:Trace)-[:FOR_USER]->(:User),
   (:Trace)-[:IN_SESSION]->(:Session),
   (:Trace)-[:FROM_SERVICE]->(:Service),
@@ -41,7 +49,15 @@ GRAPH_TYPE = Statement(
   CONSTRAINT service_key FOR (s:Service) REQUIRE s.name IS KEY,
   CONSTRAINT environment_key FOR (e:Environment) REQUIRE e.name IS KEY,
   CONSTRAINT release_key FOR (r:Release) REQUIRE r.name IS KEY,
+  CONSTRAINT document_key FOR (d:Document) REQUIRE d.id IS KEY,
+  CONSTRAINT error_signature_key FOR (e:ErrorSignature) REQUIRE e.name IS KEY,
+  CONSTRAINT prompt_key FOR (p:Prompt) REQUIRE p.name IS KEY,
+  CONSTRAINT prompt_version_key FOR (v:PromptVersion) REQUIRE (v.prompt, v.version) IS KEY,
   CONSTRAINT session_key FOR (s:Session) REQUIRE s.id IS KEY
 }""",
     {},
+)
+
+SPAN_TEXT_INDEX = Statement(
+    "CREATE FULLTEXT INDEX span_text IF NOT EXISTS FOR (s:Span) ON EACH [s.input, s.output]", {}
 )

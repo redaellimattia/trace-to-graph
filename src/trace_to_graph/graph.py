@@ -2,6 +2,7 @@ from collections.abc import Iterable
 from datetime import datetime
 from typing import NamedTuple
 
+from trace_to_graph.error_signature import normalise_message
 from trace_to_graph.span_record import SpanRecord
 
 
@@ -29,6 +30,15 @@ _STEPS = (
     "WITH row WHERE row.release IS NOT NULL MERGE (:Release {name: row.release})",
     "WITH row WHERE row.agent IS NOT NULL MERGE (:Agent {name: row.agent})",
     "UNWIND row.tags AS tag MERGE (:Tag {name: tag})",
+    "UNWIND row.documents AS doc "
+    "MERGE (d:Document {id: doc.id}) SET d.content = coalesce(doc.content, d.content)",
+    "WITH row WHERE row.error_name IS NOT NULL "
+    "MERGE (e:ErrorSignature {name: row.error_name}) "
+    "SET e.kind = row.error_kind, e.message = row.error_message",
+    "WITH row WHERE row.prompt IS NOT NULL AND row.prompt_version IS NOT NULL "
+    "MERGE (:Prompt {name: row.prompt})",
+    "WITH row WHERE row.prompt IS NOT NULL AND row.prompt_version IS NOT NULL "
+    "MERGE (:PromptVersion {prompt: row.prompt, version: row.prompt_version})",
     "WITH row WHERE row.parent IS NULL "
     "MATCH (t:Trace {id: row.trace_id}), (s:Span {trace_id: row.trace_id, span_id: row.span_id}) "
     "MERGE (t)-[:ROOT]->(s)",
@@ -61,6 +71,19 @@ _STEPS = (
     "MERGE (s)-[:BY_AGENT]->(a)",
     "UNWIND row.tags AS tag "
     "MATCH (t:Trace {id: row.trace_id}), (g:Tag {name: tag}) MERGE (t)-[:TAGGED]->(g)",
+    "WITH row WHERE row.prompt IS NOT NULL AND row.prompt_version IS NOT NULL "
+    "MATCH (v:PromptVersion {prompt: row.prompt, version: row.prompt_version}), "
+    "(p:Prompt {name: row.prompt}) MERGE (v)-[:VERSION_OF]->(p)",
+    "WITH row WHERE row.prompt IS NOT NULL AND row.prompt_version IS NOT NULL "
+    "MATCH (s:Span {trace_id: row.trace_id, span_id: row.span_id}), "
+    "(v:PromptVersion {prompt: row.prompt, version: row.prompt_version}) "
+    "MERGE (s)-[:USED_PROMPT]->(v)",
+    "UNWIND row.documents AS doc "
+    "MATCH (s:Span {trace_id: row.trace_id, span_id: row.span_id}), (d:Document {id: doc.id}) "
+    "MERGE (s)-[r:RETRIEVED]->(d) SET r.rank = doc.rank, r.score = doc.score",
+    "WITH row WHERE row.error_name IS NOT NULL "
+    "MATCH (s:Span {trace_id: row.trace_id, span_id: row.span_id}), "
+    "(e:ErrorSignature {name: row.error_name}) MERGE (s)-[:FAILED_WITH]->(e)",
     "WITH row WHERE row.model IS NOT NULL AND row.provider IS NOT NULL "
     "MATCH (m:Model {name: row.model}), (p:Provider {name: row.provider}) "
     "MERGE (m)-[:FROM_PROVIDER]->(p)",
@@ -79,7 +102,14 @@ def build_statements(records: Iterable[SpanRecord]) -> list[Statement]:
 
 
 def _row(record: SpanRecord) -> dict[str, object]:
+    error_kind = record.error_type or ("Error" if record.error_message else None)
+    error_message = normalise_message(record.error_message or "")
     return {
+        "error_name": f"{error_kind}: {error_message}"
+        if error_kind and error_message
+        else error_kind,
+        "error_kind": error_kind,
+        "error_message": error_message if error_kind else None,
         "trace_id": record.trace_id,
         "span_id": record.span_id,
         "parent": record.parent_span_id,
@@ -104,6 +134,12 @@ def _row(record: SpanRecord) -> dict[str, object]:
         "release": record.release,
         "agent": record.agent,
         "tags": list(record.tags),
+        "documents": [
+            {"id": d.id, "rank": d.rank, "score": d.score, "content": d.content}
+            for d in record.documents
+        ],
+        "prompt": record.prompt_name,
+        "prompt_version": record.prompt_version,
     }
 
 

@@ -14,6 +14,9 @@ TRACE_E2 = "e2" + "0" * 30
 TRACE_E3 = "e3" + "0" * 30
 WHO_WHERE_FIXTURE = Path(__file__).parent / "fixtures" / "who_and_where.jsonl"
 LLM_FIXTURE = Path(__file__).parent / "fixtures" / "openinference_llm.jsonl"
+USED_FIXTURE = Path(__file__).parent / "fixtures" / "prompts_documents_errors.jsonl"
+TRACE_F1 = "f1" + "0" * 30
+TRACE_F2 = "f2" + "0" * 30
 
 
 @pytest.fixture(scope="module")
@@ -353,3 +356,104 @@ def test_blank_ids_and_names_create_no_shared_entity(tmp_path: Path) -> None:
     nodes = writer.query("MATCH (n) WHERE NOT n:Trace AND NOT n:Span RETURN labels(n) AS label")
 
     assert nodes == []
+
+
+@pytest.fixture(scope="module")
+def used_and_failed() -> InMemoryWriter:
+    writer = InMemoryWriter()
+    ingest(USED_FIXTURE, writer)
+    return writer
+
+
+def test_spans_link_to_the_prompt_version_they_used_and_versions_to_their_prompt(
+    used_and_failed: InMemoryWriter,
+) -> None:
+    rows = used_and_failed.query(
+        "MATCH (s:Span)-[:USED_PROMPT]->(v:PromptVersion)-[:VERSION_OF]->(p:Prompt) "
+        "RETURN s.span_id AS span, p.name AS prompt, v.version AS version ORDER BY span"
+    )
+
+    assert rows == [
+        {"span": "f100000000000002", "prompt": "refund-answer", "version": "v2"},
+        {"span": "f200000000000002", "prompt": "refund-answer", "version": "v1"},
+    ]
+
+
+def test_retrieval_spans_link_to_their_documents_with_rank_and_score_when_present(
+    used_and_failed: InMemoryWriter,
+) -> None:
+    rows = used_and_failed.query(
+        "MATCH (s:Span)-[r:RETRIEVED]->(d:Document) "
+        "RETURN s.span_id AS span, d.id AS document, d.content AS content, "
+        "r.rank AS rank, r.score AS score ORDER BY span, rank"
+    )
+
+    assert rows == [
+        {
+            "span": "f100000000000003",
+            "document": "kb/refund-policy-2023",
+            "content": "Refunds are accepted within 30 days.",
+            "rank": 1,
+            "score": 0.92,
+        },
+        {
+            "span": "f100000000000003",
+            "document": "kb/shipping",
+            "content": None,
+            "rank": 2,
+            "score": 0.5,
+        },
+        {
+            "span": "f200000000000003",
+            "document": "kb/refund-policy-2023",
+            "content": "Refunds are accepted within 30 days.",
+            "rank": 1,
+            "score": None,
+        },
+    ]
+
+
+def test_errors_differing_only_in_ids_numbers_or_quoted_values_share_one_error_signature(
+    used_and_failed: InMemoryWriter,
+) -> None:
+    rows = used_and_failed.query(
+        "MATCH (s:Span)-[:FAILED_WITH]->(e:ErrorSignature) "
+        "RETURN s.span_id AS span, e.kind AS kind, e.message AS message ORDER BY span"
+    )
+
+    timeout = {
+        "kind": "TimeoutError",
+        "message": "crm_lookup timed out after <n> for customer <str> (request <n>)",
+    }
+    assert rows == [
+        {"span": "f100000000000004", **timeout},
+        {"span": "f200000000000004", **timeout},
+        {"span": "f200000000000005", "kind": "ValueError", "message": "bad input"},
+    ]
+
+
+def test_only_errored_spans_with_an_exception_link_to_an_error_signature(
+    used_and_failed: InMemoryWriter,
+) -> None:
+    rows = used_and_failed.query(
+        "MATCH (:Span {trace_id: '" + "f3" + "0" * 30 + "'})-[:FAILED_WITH]->(e) RETURN e"
+    )
+    signatures = used_and_failed.query("MATCH (e:ErrorSignature) RETURN e.name AS name")
+
+    assert rows == []
+    assert len(signatures) == 2
+
+
+def test_full_text_search_finds_spans_by_a_keyword_in_their_input_or_output(
+    used_and_failed: InMemoryWriter,
+) -> None:
+    rows = used_and_failed.query(
+        "MATCH (s:Span) SEARCH s IN (FULLTEXT INDEX span_text FOR 'refund' LIMIT 10) "
+        "RETURN s.span_id AS span ORDER BY span"
+    )
+
+    assert rows == [
+        {"span": "f100000000000002"},
+        {"span": "f100000000000003"},
+        {"span": "f200000000000002"},
+    ]
