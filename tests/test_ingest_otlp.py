@@ -7,6 +7,8 @@ from trace_to_graph.ingest import ingest
 from trace_to_graph.writers import InMemoryWriter
 
 FIXTURE = Path(__file__).parent / "fixtures" / "openinference_enveloped.jsonl"
+GENAI_FIXTURE = Path(__file__).parent / "fixtures" / "otel_genai_enveloped.jsonl"
+LLM_FIXTURE = Path(__file__).parent / "fixtures" / "openinference_llm.jsonl"
 
 
 @pytest.fixture(scope="module")
@@ -116,10 +118,6 @@ def test_ingest_reports_how_many_traces_and_spans_it_wrote() -> None:
     assert (summary.traces, summary.spans) == (2, 7)
 
 
-GENAI_FIXTURE = Path(__file__).parent / "fixtures" / "otel_genai_enveloped.jsonl"
-LLM_FIXTURE = Path(__file__).parent / "fixtures" / "openinference_llm.jsonl"
-
-
 @pytest.fixture(scope="module")
 def mixed_graph() -> InMemoryWriter:
     writer = InMemoryWriter()
@@ -205,3 +203,9 @@ def test_graph_type_keys_reject_a_duplicate_model_or_provider(
 ) -> None:
     with pytest.raises(relate.Error):
         mixed_graph.query(duplicate)
+
+
+def test_only_llm_spans_link_to_a_model(mixed_graph: InMemoryWriter) -> None:
+    assert (
+        mixed_graph.query("MATCH (m:Model {name: 'text-embedding-3'}) RETURN m.name AS name") == []
+    )

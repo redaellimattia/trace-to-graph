@@ -16,6 +16,8 @@ _KIND_BY_OPERATION = {
     "execute_tool": "TOOL",
     "invoke_agent": "AGENT",
 }
+_MODEL_KEYS = ("llm.model_name", "gen_ai.response.model", "gen_ai.request.model")
+_PROVIDER_KEYS = ("llm.provider", "gen_ai.provider.name")
 _STATUS_BY_NAME = {"STATUS_CODE_UNSET": 0, "STATUS_CODE_OK": 1, "STATUS_CODE_ERROR": 2}
 
 
@@ -32,6 +34,7 @@ def read_span_records(path: Path) -> Iterator[SpanRecord]:
 def _to_record(span: dict[str, Any]) -> SpanRecord:
     attributes = _attributes(span.get("attributes", []))
     kind = _kind(attributes)
+    is_llm = kind == "LLM"
     return SpanRecord(
         trace_id=span["traceId"],
         span_id=span["spanId"],
@@ -43,11 +46,15 @@ def _to_record(span: dict[str, Any]) -> SpanRecord:
         status=_status(span.get("status", {})),
         input=attributes.get("input.value"),
         output=attributes.get("output.value"),
-        tool_name=_first(attributes, "tool.name", "gen_ai.tool.name") if kind == "TOOL" else None,
-        model=_first(attributes, "llm.model_name", "gen_ai.response.model", "gen_ai.request.model"),
-        provider=_first(attributes, "llm.provider", "gen_ai.provider.name"),
-        input_tokens=_first(attributes, "llm.token_count.prompt", "gen_ai.usage.input_tokens"),
-        output_tokens=_first(
+        tool_name=_first_present(attributes, "tool.name", "gen_ai.tool.name")
+        if kind == "TOOL"
+        else None,
+        model=_first_present(attributes, *_MODEL_KEYS) if is_llm else None,
+        provider=_first_present(attributes, *_PROVIDER_KEYS) if is_llm else None,
+        input_tokens=_first_present(
+            attributes, "llm.token_count.prompt", "gen_ai.usage.input_tokens"
+        ),
+        output_tokens=_first_present(
             attributes, "llm.token_count.completion", "gen_ai.usage.output_tokens"
         ),
         cost=_as_float(attributes.get("llm.cost.total")),
@@ -64,7 +71,7 @@ def _as_float(value: Any) -> float | None:
     return None if value is None else float(value)
 
 
-def _first(attributes: dict[str, Any], *keys: str) -> Any:
+def _first_present(attributes: dict[str, Any], *keys: str) -> Any:
     return next((attributes[key] for key in keys if key in attributes), None)
 
 
