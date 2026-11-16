@@ -1,10 +1,6 @@
-"""Maintainer-only: run the Sample through real Source Platforms and commit the Exports.
+"""Maintainer-only: run the Sample through real Source Platforms and write the Exports.
 
-Usage:
-  roundtrip.py              keys from the environment (see stack.REQUIRED_KEYS)
-  roundtrip.py --disposable throwaway in-memory keys; disposable local stacks only
-  roundtrip.py --keep       leave the stack up (needs keys from the environment)
-Otherwise the stack is torn down with its volumes at the end.
+Flags: --disposable (throwaway in-memory keys), --keep (leave the stack up). See README.md.
 """
 
 import argparse
@@ -61,14 +57,19 @@ def sample_scores() -> list[dict[str, Any]]:
     return json.loads((SAMPLE / "scores.json").read_text())
 
 
-def sample_spans() -> dict[str, str | None]:
+def parents_of(documents: list[dict[str, Any]]) -> dict[str, str | None]:
     parents: dict[str, str | None] = {}
-    for line in (SAMPLE / "traces.jsonl").read_text().splitlines():
-        for resource in json.loads(line)["resourceSpans"]:
+    for document in documents:
+        for resource in document["resourceSpans"]:
             for scope in resource["scopeSpans"]:
                 for span in scope["spans"]:
                     parents[span["spanId"]] = span.get("parentSpanId")
     return parents
+
+
+def sample_spans() -> dict[str, str | None]:
+    lines = (SAMPLE / "traces.jsonl").read_text().splitlines()
+    return parents_of([json.loads(line) for line in lines])
 
 
 def tree_mismatches(sent: dict[str, str | None], seen: dict[str, str | None]) -> int:
@@ -96,13 +97,7 @@ def collector_file() -> list[dict[str, Any]]:
 
 
 def collector_matches_sample() -> bool:
-    mirrored: dict[str, str | None] = {}
-    for row in collector_file():
-        for resource in row["resourceSpans"]:
-            for scope in resource["scopeSpans"]:
-                for span in scope["spans"]:
-                    mirrored[span["spanId"]] = span.get("parentSpanId")
-    return mirrored == sample_spans()
+    return parents_of(collector_file()) == sample_spans()
 
 
 def run(env: Mapping[str, str]) -> dict[str, Any]:

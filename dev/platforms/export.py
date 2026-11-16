@@ -74,6 +74,8 @@ def settle(fetch: Callable[[], list[dict[str, Any]]], expected: int) -> list[dic
     deadline = time.monotonic() + SETTLE_SECONDS
     while True:
         rows = fetch()
-        if len(rows) >= expected or time.monotonic() > deadline:
+        if len(rows) >= expected:
             return rows
+        if time.monotonic() > deadline:
+            raise SystemExit(f"Ingestion did not settle: got {len(rows)} of {expected} rows")
         time.sleep(5)

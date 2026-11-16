@@ -20,7 +20,7 @@ uv run python dev/platforms/roundtrip.py --disposable
 uv run python dev/platforms/roundtrip.py --keep   # keys from the environment; leaves the stack up
 ```
 
-Ports: Langfuse 3000, Phoenix 6006, Collector OTLP/HTTP 4318, all on 127.0.0.1. Phoenix runs with auth off, so it needs no keys.
+Everything binds to 127.0.0.1. Phoenix runs with auth off, so it needs no keys.
 
 ## Keys
 
@@ -31,11 +31,11 @@ Keys come from environment variables only; no `.env` or credential file is ever 
 
 ## Versions
 
-Langfuse 4.80.0 serves OTLP ingest at `/api/public/otel/v1/traces` (JSON or protobuf, header `x-langfuse-ingestion-version: 4`) and the observations API at `/api/public/v2/observations` (cursor pagination). It has no v2 scores read; scores come from `/api/public/v3/scores` (cursor pagination) and are written with `POST /api/public/scores` (a JSON array). Phoenix 21.1.0, Collector contrib 0.165.0.
+The pinned Langfuse (see `pins.json`) serves OTLP ingest at `/api/public/otel/v1/traces` (JSON or protobuf, header `x-langfuse-ingestion-version: 4`) and the observations API at `/api/public/v2/observations` (cursor pagination). It has no v2 scores read; scores come from `/api/public/v3/scores` (cursor pagination) and are written with `POST /api/public/scores` (a JSON array).
 
 ## Exports and what changed on the way
 
-Committed in `sample/roundtrips/`, with versions and counts in `SUMMARY.json`. Each platform returned 100 Traces, 675 Spans and 86 Scores, and every parent link matched what was sent. The Collector's file output matched the Sample's span ids and parents.
+Committed in `sample/roundtrips/`, with versions and counts in `SUMMARY.json`. Each platform returned every Trace, Span and Score of the Sample, and every parent link matched what was sent (counts in `SUMMARY.json`). The Collector's file output matched the Sample's span ids and parents.
 
 Langfuse (`observations_v2.jsonl`, `scores_v3.jsonl`):
 - Ids are unchanged lowercase hex (trace 32, span 16). `parentObservationId` is `null` on roots.
@@ -57,7 +57,7 @@ Phoenix (`spans_otlpv1.json`, `trace_annotations.jsonl`):
 
 The existing OTLP Adapter already reads the Phoenix Export without skipped records.
 
-## Screenshots (pending the maintainer)
+## Screenshots
 
 Trees and Scores are API-verified; screenshots need a human-driven browser. Run `roundtrip.py --keep` with keys in the environment to leave the stack up, sign in at http://127.0.0.1:3000 as `maintainer@example.com` with `LANGFUSE_INIT_USER_PASSWORD`, then capture:
 1. Langfuse, Traces list filtered to `user_feedback` Scores, with the score column visible.
