@@ -73,7 +73,6 @@ Initial relationships, refined in M1:
 (Span)-[:BY_AGENT]->(Agent)                       (Span)-[:CALLED]->(Tool)
 (Span)-[:USED_MODEL]->(Model)-[:FROM_PROVIDER]->(Provider)
 (Span)-[:USED_PROMPT]->(PromptVersion)-[:VERSION_OF]->(Prompt)
-(PromptVersion)-[:AUTHORED_BY]->(Person)
 (Span)-[:RETRIEVED {rank}]->(Document)            (Span)-[:FAILED_WITH]->(ErrorSignature)
 (Score)-[:JUDGES]->(Trace|Span)                   (Score)-[:GIVEN_BY]->(Person)
 ```

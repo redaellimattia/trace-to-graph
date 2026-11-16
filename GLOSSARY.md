@@ -53,7 +53,7 @@ An end user of the observed agent.
 _Avoid_: customer, person, account
 
 **Person**:
-Someone on the team operating the observed agent, such as a reviewer who scored Traces or the author of a Prompt Version.
+Someone on the team operating the observed agent, such as a reviewer who scored Traces.
 _Avoid_: user, annotator, author
 
 **Prompt** / **Prompt Version**:
