@@ -1,0 +1,3 @@
+# Input is an Export file, converted to Span Records by per-platform Adapters
+
+The tool reads Export files (JSON or JSONL) and never receives live traffic. Every Adapter converts its format into one Span Record shape before the graph is built. OTLP alone looked sufficient, since every Source Platform accepts it. But none of them exports stored history as OTLP (Phoenix comes closest), so "investigate last week's bad Traces" needs native Adapters, starting with Langfuse `observations_v2`. The Source Platforms themselves are not part of the product: they appear only in `dev/platforms/` for Round Trips and the Benchmark.

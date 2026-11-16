@@ -1,0 +1,187 @@
+# trace-to-graph: design
+
+Agreed design for the [Relate hackathon](https://relate.devpost.com/) entry (deadline 2026-12-11). Terms are defined in [GLOSSARY.md](../GLOSSARY.md); decisions that are hard to reverse are in [docs/adr/](adr/).
+
+## Pitch
+
+Give Claude Code a connected graph of every Trace your agent produced, so it can answer *why* something went wrong, which trace UIs can't. The graph is the product. The Benchmark against Langfuse is supporting evidence.
+
+**Primary user:** an agent developer debugging their own agent, locally, from a coding agent.
+
+**Goals:** place in the hackathon, and learn Relate properly. A real user must never hit anything faked for the demo.
+
+**Not in scope for the hackathon:** embedding the graph inside an agent so it can query its own past Traces at runtime. The core stays a plain library so this remains possible.
+
+## Judging criteria and what they imply
+
+| Criterion | Points | Consequence for the design |
+|---|---|---|
+| Relate and connected context | 30 | Shared Entities connect Traces; ships as a Relate extension; a judge can run it in minutes |
+| Functionality and completeness | 25 | The core path works end to end before any breadth is added |
+| Usefulness | 20 | One named user, one concrete problem, the Benchmark as evidence |
+| Documentation and reproducibility | 15 | No-Docker quickstart; the Sample and the prebuilt graph are committed |
+| Creativity | 10 | Prior art exists for "OTLP into a graph"; we don't chase novelty |
+
+## Architecture
+
+```
+Export file ──► Adapter ──► Span Records ──► graph builder ──► Cypher batches ──► Relate store (.rl)
+                                                                                       │
+                                            Claude Code ◄── relate serve --mcp / relate CLI
+```
+
+- **Input is an Export file, never a live stream.** JSON and JSONL only. See [ADR-0002](adr/0002-exports-in-span-records-out.md).
+- **Every Adapter produces Span Records.** The graph builder knows nothing about Source Platforms or Conventions.
+- **Packaged as a Relate extension:** `relate run trace-to-graph --file <export> -d agent.rl`. It's stdlib-only Python, and Relate owns the store. See [ADR-0001](adr/0001-relate-extension-stdlib-only.md).
+- **Output is a single `.rl` file.** No live receiver, no directory store.
+
+### Adapters
+
+| Adapter | Formats accepted | Milestone |
+|---|---|---|
+| OTLP | Collector `file` exporter (enveloped `resourceSpans`), Phoenix `spans/otlpv1` (flat list); OpenInference and OTel GenAI Conventions | M1 |
+| Langfuse | `observations_v2` plus `scores`, as JSON or JSONL from the UI, API v2 or blob export | M5 |
+| Braintrust | Span NDJSON from `bt sync pull` or S3 export | M8 |
+
+LangSmith (Parquet only) and Arize AX (flat dataframe) are listed as future work. Claude Code's own OTel traces are out of scope for now.
+
+### Graph model
+
+**Rule:** a value becomes a Shared Entity node when it recurs across Traces and someone would ask "which Traces share X?" or "group by X". Everything else stays a property: timings, token counts, cost, status, input and output text. See [ADR-0003](adr/0003-shared-values-become-nodes.md).
+
+The starting set has 18 labels, all declared in a Relate graph type with keys:
+
+| Group | Labels |
+|---|---|
+| Structure | `Trace`, `Span` |
+| Who | `User`, `Session`, `Person` |
+| Ran on | `Model`, `Provider`, `Agent`, `Service`, `Environment`, `Release` |
+| Used | `Tool`, `Prompt`, `PromptVersion`, `Document` |
+| Outcome | `Score`, `ErrorSignature`, `Tag` |
+
+Initial relationships, refined in M1:
+
+```
+(Trace)-[:ROOT]->(Span)-[:CHILD]->(Span)          (Span)-[:IN_TRACE]->(Trace)
+(Trace)-[:IN_SESSION]->(Session)                  (Trace)-[:FOR_USER]->(User)
+(Trace)-[:FROM_SERVICE]->(Service)                (Trace)-[:IN_ENVIRONMENT]->(Environment)
+(Trace)-[:ON_RELEASE]->(Release)                  (Trace)-[:TAGGED]->(Tag)
+(Span)-[:BY_AGENT]->(Agent)                       (Span)-[:CALLED]->(Tool)
+(Span)-[:USED_MODEL]->(Model)-[:FROM_PROVIDER]->(Provider)
+(Span)-[:USED_PROMPT]->(PromptVersion)-[:VERSION_OF]->(Prompt)
+(PromptVersion)-[:AUTHORED_BY]->(Person)
+(Span)-[:RETRIEVED {rank}]->(Document)            (Span)-[:FAILED_WITH]->(ErrorSignature)
+(Score)-[:JUDGES]->(Trace|Span)                   (Score)-[:GIVEN_BY]->(Person)
+```
+
+- **Missing data:** an Adapter emits only what its format carries. A missing value creates no node.
+- **Privacy:** `--hash-user-ids` replaces User ids with a stable hash before anything is written.
+- **Schema Gaps:** a Benchmark question the graph can't answer is a Schema Gap. It gets logged, and fixed by adding a node or relationship plus a Cookbook query.
+
+### Search
+
+- **Full-text:** a full-text index over Span input and output text, in the core.
+- **Vectors (later):** an optional `--embed` that calls any OpenAI-compatible embeddings endpoint, with local Ollama documented as the default. It uses stdlib HTTP, so the extension stays dependency-free.
+- **How vectors are queried:** only as "similar to this node". Relate has no built-in embedding function, so a free-text query vector would need an extra tool next to Relate's MCP server.
+
+## Querying from Claude Code
+
+- **Two first-class paths:**
+  - Relate's MCP server: `relate serve --mcp stdio --database agent.rl --read-only`, which exposes `get_schema` and `read_cypher`.
+  - The `relate` CLI over Bash, read-only with JSON output.
+- **`sample/` works with no setup.** It contains `.mcp.json`, `.claude/settings.json` (allowing `Bash(relate:*)`) and the `trace-forensics` skill. A judge runs `cd sample && claude`.
+- **The `trace-forensics` skill holds:** the graph model, the Cookbook, and how to write an Investigation Report. It complements Relate's own generic Cypher skill.
+- **Investigation Reports** go to `investigations/<date>-<slug>.md`. Each has the answer, the Cypher used, and a Mermaid diagram. Claude Code's terminal doesn't render Mermaid, so reports are opened in an editor preview or on GitHub.
+
+## Sample and Planted Bugs
+
+- **Generator:**
+  - Built on the OTel Python SDK, with explicit timestamps and a fixed seed.
+  - Text is templated, never written by an LLM.
+  - It writes collector-format OTLP JSON and can send the same spans to a local Source Platform for Round Trips.
+- **The observed agent:** a customer-support agent with tools `search_kb`, `crm_lookup` and `issue_refund`, plus a retriever. It runs as two Services: one instrumented with OpenInference, one with OTel GenAI. That gives about 100 Traces over 7 simulated days, with Planted Bugs overlapping so queries have to tell them apart:
+
+| # | Planted Bug | Relate strength it shows |
+|---|---|---|
+| 1 | The outdated document `kb/refund-policy-2023` is retrieved, and those Traces get thumbs-down Scores | Path from a bad answer back to the shared Document that caused it |
+| 2 | Prompt Version v2 makes `search_kb` loop 4 or more times | Pattern matching plus prompt lineage |
+| 3 | A `crm_lookup` timeout causes retries and fallbacks that inflate cost | Cost summed over a subtree, grouping by Error Signature |
+| 4 | A routing bug sends one User segment to the expensive Model | Aggregation over Shared Entities |
+| 5 | The same Tool is reported under both Conventions | One node across two SDKs |
+
+The Planted Bugs also use `Release`, `Environment` and `Agent`, so every Shared Entity label appears in the Sample. The **Oracle** is the generator's own record of what it planted. See [ADR-0004](adr/0004-benchmark-validity.md).
+
+## Testing
+
+1. **Adapter tests:** the mapping from each Export format and Convention to Span Records. Written test-first.
+2. **Graph tests:** ingest a small fixture into an in-memory `relate-db`, then check counts and key paths.
+3. **Cookbook tests:** every Cookbook query must reproduce the Oracle's answer on the Sample.
+4. **Equivalence tests (M5):** the Sample ingested as OTLP, as a Langfuse Round Trip export and as a Phoenix Round Trip export must give the same graph.
+
+## Benchmark
+
+- **Stage 1 (M6):** about 50 questions.
+  - 25 on Planted Bugs.
+  - 15 inside single Traces (lookups, timings, paths).
+  - 10 aggregates where ClickHouse is expected to tie or win.
+  - Published as a written comparison: what each question takes in Langfuse compared with Cypher, with screenshots.
+- **Stage 2 (M7):** the same questions, measured.
+
+| System | Store and tools |
+|---|---|
+| R1 | Relate through MCP |
+| R1-cli | Relate through the CLI only |
+| L1 | Langfuse's official MCP server |
+| L2 | Langfuse's ClickHouse through SQL |
+| R2 (after `--embed`) | Relate through MCP, with vectors |
+
+- **Trials:** 3 per System per question.
+- **Isolation:** each Trial is a headless `claude -p` started in an empty folder, with only that System's MCP server and tools, and no file access.
+- **Scoring:** each question asks for a structured final answer, compared exactly with the Oracle. No LLM judge.
+- **Model:** a cheaper model during development; the final model only for the published table.
+- **Similarity questions:** marked n/a for every System except R2.
+
+## Repository layout
+
+| Path | Contents | Who needs it |
+|---|---|---|
+| `src/` | Adapters, graph builder, extension entry point | Everyone |
+| `sample/` | Exports, prebuilt `agent.rl`, Claude Code config, `trace-forensics` skill | Judges and users |
+| `generator/` | Sample generator and Oracle | Maintainers |
+| `bench/` | Questions, Trial runner, published results | Maintainers |
+| `dev/platforms/` | OTel Collector, Phoenix, pinned download of Langfuse's official compose file | Maintainers, only for Round Trips and Benchmark stage 2 |
+
+**Secrets:** keys come from environment variables only. The repository never contains `.env` files.
+
+**Stack:** Python 3.12, `uv` for development, `pytest`, `ruff`, Apache-2.0.
+
+## Milestones
+
+Each milestone is one PR into `main`, and `main` always has a working state.
+
+| | Milestone | Done when |
+|---|---|---|
+| M0 | Spike | Confirm a Python extension runs under `relate run`; Claude Code queries the store through MCP and through the CLI; read-only access works; two readers can open one `.rl` together. If the extension path fails, ADR-0001 is reopened. |
+| M1 | Core | Span Record, OTLP Adapter (both Conventions), graph builder, graph type, extension. Adapter and graph tests pass. |
+| M2 | Sample | Generator with the five Planted Bugs, the Oracle, committed OTLP Sample and `agent.rl` |
+| M3 | Claude path | `sample/` config, the `trace-forensics` skill and Cookbook, Investigation Reports with Mermaid. Cookbook tests pass. |
+| M4 | Submittable | README quickstart, demo script, Devpost draft |
+| M5 | Langfuse | Langfuse Adapter, Score and Person nodes, Round Trips through Langfuse and Phoenix, equivalence tests |
+| M6 | Benchmark stage 1 | Written comparison over about 50 questions |
+| M7 | Benchmark stage 2 | Trial runner, results for R1, R1-cli, L1, L2 |
+| M8 | Stretch | `--embed` and R2, Braintrust Adapter, datasets and experiments, conventions metagraph, deterministic Mermaid renderer |
+
+## Demo story (about 3 minutes)
+
+1. "Your support agent gave wrong refund answers last week."
+2. Export from Langfuse, then one `relate run trace-to-graph` command.
+3. In `claude`: "Why are refund answers wrong?"
+4. Claude follows the path from the thumbs-down Scores to the one outdated Document shared across many Traces, and writes an Investigation Report with Mermaid.
+5. The same question in Langfuse: clicking through Traces one at a time.
+6. The Benchmark table.
+
+## Stretch and follow-ups
+
+- **Conventions metagraph:** the attribute mappings stored as graph data, to answer "which attributes in my Export went unmapped?". RDF and Relate's preview ontology procedures stay out.
+- **Datasets and experiments:** `Experiment`, `Dataset` and `DatasetItem` nodes, starting from Langfuse dataset runs.
+- **Embedded agent:** an agent that keeps its own graph and queries its past Traces at runtime.
