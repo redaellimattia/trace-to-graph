@@ -1,0 +1,19 @@
+{
+  "enableAllProjectMcpServers": false,
+  "enabledMcpjsonServers": ["relate"],
+  "permissions": {
+    "allow": [
+      "Bash(relate:*)",
+      "mcp__relate__get_schema",
+      "mcp__relate__read_cypher",
+      "Read",
+      "Edit(investigations/**)"
+    ],
+    "deny": [
+      "Bash(relate run:*)",
+      "Bash(relate extension:*)",
+      "Bash(relate clone:*)",
+      "Bash(relate upgrade:*)"
+    ]
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "relate": {
+      "command": "relate",
+      "args": ["serve", "--mcp", "stdio", "--database", "agent.rl", "--read-only"]
+    }
+  }
+}
