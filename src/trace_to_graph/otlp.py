@@ -26,12 +26,13 @@ def read_span_records(path: Path) -> Iterator[SpanRecord]:
         if not line.strip():
             continue
         for resource in json.loads(line).get("resourceSpans", []):
+            resource_attributes = _attributes(resource.get("resource", {}).get("attributes", []))
             for scope in resource.get("scopeSpans", []):
                 for span in scope.get("spans", []):
-                    yield _to_record(span)
+                    yield _to_record(span, resource_attributes)
 
 
-def _to_record(span: dict[str, Any]) -> SpanRecord:
+def _to_record(span: dict[str, Any], resource: dict[str, Any]) -> SpanRecord:
     attributes = _attributes(span.get("attributes", []))
     kind = _kind(attributes)
     is_llm = kind == "LLM"
@@ -58,6 +59,15 @@ def _to_record(span: dict[str, Any]) -> SpanRecord:
             attributes, "llm.token_count.completion", "gen_ai.usage.output_tokens"
         ),
         cost=_as_float(attributes.get("llm.cost.total")),
+        user_id=attributes.get("user.id"),
+        session_id=_first_present(attributes, "session.id", "gen_ai.conversation.id"),
+        service=resource.get("service.name"),
+        environment=_first_present(
+            resource, "deployment.environment.name", "deployment.environment"
+        ),
+        tags=tuple(attributes.get("tag.tags") or ()),
+        agent=_first_present(attributes, "agent.name", "gen_ai.agent.name"),
+        release=resource.get("service.version"),
     )
 
 
@@ -84,6 +94,8 @@ def _any_value(value: dict[str, Any]) -> Any:
         return value["stringValue"]
     if "intValue" in value:
         return int(value["intValue"])
+    if "arrayValue" in value:
+        return [_any_value(item) for item in value["arrayValue"].get("values", [])]
     for key in ("doubleValue", "boolValue"):
         if key in value:
             return value[key]

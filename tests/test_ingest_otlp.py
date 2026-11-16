@@ -8,6 +8,7 @@ from trace_to_graph.writers import InMemoryWriter
 
 FIXTURE = Path(__file__).parent / "fixtures" / "openinference_enveloped.jsonl"
 GENAI_FIXTURE = Path(__file__).parent / "fixtures" / "otel_genai_enveloped.jsonl"
+WHO_WHERE_FIXTURE = Path(__file__).parent / "fixtures" / "who_and_where.jsonl"
 LLM_FIXTURE = Path(__file__).parent / "fixtures" / "openinference_llm.jsonl"
 
 
@@ -209,3 +210,120 @@ def test_only_llm_spans_link_to_a_model(mixed_graph: InMemoryWriter) -> None:
     assert (
         mixed_graph.query("MATCH (m:Model {name: 'text-embedding-3'}) RETURN m.name AS name") == []
     )
+
+
+@pytest.fixture(scope="module")
+def who_where() -> InMemoryWriter:
+    writer = InMemoryWriter()
+    ingest(WHO_WHERE_FIXTURE, writer)
+    return writer
+
+
+def test_user_and_session_ids_from_either_convention_link_from_their_trace(
+    who_where: InMemoryWriter,
+) -> None:
+    users = who_where.query(
+        "MATCH (t:Trace)-[:FOR_USER]->(u:User) RETURN t.id AS trace, u.id AS user ORDER BY trace"
+    )
+    sessions = who_where.query(
+        "MATCH (t:Trace)-[:IN_SESSION]->(s:Session) "
+        "RETURN t.id AS trace, s.id AS session ORDER BY trace"
+    )
+
+    assert users == [
+        {"trace": "e1" + "0" * 30, "user": "u-1"},
+        {"trace": "e2" + "0" * 30, "user": "u-1"},
+    ]
+    assert sessions == [
+        {"trace": "e1" + "0" * 30, "session": "s-1"},
+        {"trace": "e2" + "0" * 30, "session": "s-2"},
+    ]
+
+
+def test_resource_attributes_link_each_trace_to_service_environment_and_release(
+    who_where: InMemoryWriter,
+) -> None:
+    rows = who_where.query(
+        "MATCH (t:Trace)-[:FROM_SERVICE]->(s:Service), (t)-[:IN_ENVIRONMENT]->(e:Environment), "
+        "(t)-[:ON_RELEASE]->(r:Release) "
+        "RETURN t.id AS trace, s.name AS service, e.name AS environment, r.name AS release "
+        "ORDER BY trace"
+    )
+
+    assert rows == [
+        {
+            "trace": "e1" + "0" * 30,
+            "service": "checkout-agent",
+            "environment": "staging",
+            "release": "1.4.0",
+        },
+        {
+            "trace": "e2" + "0" * 30,
+            "service": "checkout-agent",
+            "environment": "qa",
+            "release": "1.5.0",
+        },
+    ]
+
+
+def test_agent_names_from_either_convention_are_shared_nodes_that_spans_link_to(
+    who_where: InMemoryWriter,
+) -> None:
+    rows = who_where.query(
+        "MATCH (s:Span)-[:BY_AGENT]->(a:Agent) "
+        "RETURN a.name AS agent, s.span_id AS span ORDER BY agent, span"
+    )
+
+    assert rows == [
+        {"agent": "planner", "span": "e200000000000001"},
+        {"agent": "researcher", "span": "e100000000000002"},
+        {"agent": "researcher", "span": "e200000000000002"},
+    ]
+
+
+def test_each_tag_in_a_traces_tag_list_is_a_shared_node_the_trace_links_to(
+    who_where: InMemoryWriter,
+) -> None:
+    rows = who_where.query(
+        "MATCH (t:Trace)-[:TAGGED]->(g:Tag) RETURN t.id AS trace, g.name AS tag ORDER BY tag"
+    )
+
+    assert rows == [
+        {"trace": "e1" + "0" * 30, "tag": "beta"},
+        {"trace": "e1" + "0" * 30, "tag": "vip"},
+    ]
+
+
+def test_a_trace_with_none_of_these_values_links_to_no_shared_entity(
+    who_where: InMemoryWriter,
+) -> None:
+    rows = who_where.query(
+        "MATCH (:Trace {id: 'e3" + "0" * 30 + "'})-[r]->(n) WHERE type(r) <> 'ROOT' "
+        "RETURN type(r) AS edge"
+    )
+    nodes = who_where.query(
+        "MATCH (n) WHERE n:User OR n:Session OR n:Service OR n:Environment OR n:Release "
+        "OR n:Agent OR n:Tag RETURN labels(n) AS label"
+    )
+
+    assert rows == []
+    assert len(nodes) == 12
+
+
+@pytest.mark.parametrize(
+    "duplicate",
+    [
+        "CREATE (:User {id: 'u-1'})",
+        "CREATE (:Session {id: 's-1'})",
+        "CREATE (:Service {name: 'checkout-agent'})",
+        "CREATE (:Environment {name: 'qa'})",
+        "CREATE (:Release {name: '1.4.0'})",
+        "CREATE (:Agent {name: 'planner'})",
+        "CREATE (:Tag {name: 'vip'})",
+    ],
+)
+def test_graph_type_keys_reject_a_duplicate_shared_entity(
+    who_where: InMemoryWriter, duplicate: str
+) -> None:
+    with pytest.raises(relate.Error):
+        who_where.query(duplicate)

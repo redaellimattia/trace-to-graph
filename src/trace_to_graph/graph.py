@@ -22,6 +22,13 @@ _STEPS = (
     "WITH row WHERE row.tool IS NOT NULL MERGE (:Tool {name: row.tool})",
     "WITH row WHERE row.model IS NOT NULL MERGE (:Model {name: row.model})",
     "WITH row WHERE row.provider IS NOT NULL MERGE (:Provider {name: row.provider})",
+    "WITH row WHERE row.user_id IS NOT NULL MERGE (:User {id: row.user_id})",
+    "WITH row WHERE row.session_id IS NOT NULL MERGE (:Session {id: row.session_id})",
+    "WITH row WHERE row.service IS NOT NULL MERGE (:Service {name: row.service})",
+    "WITH row WHERE row.environment IS NOT NULL MERGE (:Environment {name: row.environment})",
+    "WITH row WHERE row.release IS NOT NULL MERGE (:Release {name: row.release})",
+    "WITH row WHERE row.agent IS NOT NULL MERGE (:Agent {name: row.agent})",
+    "UNWIND row.tags AS tag MERGE (:Tag {name: tag})",
     "WITH row WHERE row.parent IS NULL "
     "MATCH (t:Trace {id: row.trace_id}), (s:Span {trace_id: row.trace_id, span_id: row.span_id}) "
     "MERGE (t)-[:ROOT]->(s)",
@@ -35,6 +42,25 @@ _STEPS = (
     "WITH row WHERE row.model IS NOT NULL "
     "MATCH (s:Span {trace_id: row.trace_id, span_id: row.span_id}), (m:Model {name: row.model}) "
     "MERGE (s)-[:USED_MODEL]->(m)",
+    "WITH row WHERE row.user_id IS NOT NULL "
+    "MATCH (t:Trace {id: row.trace_id}), (u:User {id: row.user_id}) MERGE (t)-[:FOR_USER]->(u)",
+    "WITH row WHERE row.session_id IS NOT NULL "
+    "MATCH (t:Trace {id: row.trace_id}), (s:Session {id: row.session_id}) "
+    "MERGE (t)-[:IN_SESSION]->(s)",
+    "WITH row WHERE row.service IS NOT NULL "
+    "MATCH (t:Trace {id: row.trace_id}), (s:Service {name: row.service}) "
+    "MERGE (t)-[:FROM_SERVICE]->(s)",
+    "WITH row WHERE row.environment IS NOT NULL "
+    "MATCH (t:Trace {id: row.trace_id}), (e:Environment {name: row.environment}) "
+    "MERGE (t)-[:IN_ENVIRONMENT]->(e)",
+    "WITH row WHERE row.release IS NOT NULL "
+    "MATCH (t:Trace {id: row.trace_id}), (r:Release {name: row.release}) "
+    "MERGE (t)-[:ON_RELEASE]->(r)",
+    "WITH row WHERE row.agent IS NOT NULL "
+    "MATCH (s:Span {trace_id: row.trace_id, span_id: row.span_id}), (a:Agent {name: row.agent}) "
+    "MERGE (s)-[:BY_AGENT]->(a)",
+    "UNWIND row.tags AS tag "
+    "MATCH (t:Trace {id: row.trace_id}), (g:Tag {name: tag}) MERGE (t)-[:TAGGED]->(g)",
     "WITH row WHERE row.model IS NOT NULL AND row.provider IS NOT NULL "
     "MATCH (m:Model {name: row.model}), (p:Provider {name: row.provider}) "
     "MERGE (m)-[:FROM_PROVIDER]->(p)",
@@ -71,6 +97,13 @@ def _row(record: SpanRecord) -> dict[str, object]:
         "input_tokens": record.input_tokens,
         "output_tokens": record.output_tokens,
         "cost": record.cost,
+        "user_id": record.user_id,
+        "session_id": record.session_id,
+        "service": record.service,
+        "environment": record.environment,
+        "release": record.release,
+        "agent": record.agent,
+        "tags": list(record.tags),
     }
 
 

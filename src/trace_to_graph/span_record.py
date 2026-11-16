@@ -20,3 +20,10 @@ class SpanRecord:
     input_tokens: int | None
     output_tokens: int | None
     cost: float | None
+    user_id: str | None
+    session_id: str | None
+    service: str | None
+    environment: str | None
+    release: str | None
+    agent: str | None
+    tags: tuple[str, ...]
