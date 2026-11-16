@@ -22,7 +22,14 @@ GRAPH_TYPE = Statement(
   (:ErrorSignature => {name STRING, kind STRING, message STRING}),
   (:Prompt => {name STRING}),
   (:PromptVersion => {prompt STRING, version STRING}),
+  (:Score => {
+    id STRING, name STRING, value FLOAT, string_value STRING, data_type STRING,
+    source STRING, comment STRING, timestamp STRING
+  }),
+  (:Person => {id STRING}),
   (:Trace)-[:ROOT]->(:Span),
+  (:Score)-[:GIVEN_BY]->(:Person),
+  (:Score)-[:JUDGES]->(),
   (:Span)-[:CHILD]->(:Span),
   (:Span)-[:CALLED]->(:Tool),
   (:Span)-[:USED_MODEL]->(:Model),
@@ -53,6 +60,8 @@ GRAPH_TYPE = Statement(
   CONSTRAINT error_signature_key FOR (e:ErrorSignature) REQUIRE e.name IS KEY,
   CONSTRAINT prompt_key FOR (p:Prompt) REQUIRE p.name IS KEY,
   CONSTRAINT prompt_version_key FOR (v:PromptVersion) REQUIRE (v.prompt, v.version) IS KEY,
+  CONSTRAINT person_key FOR (p:Person) REQUIRE p.id IS KEY,
+  CONSTRAINT score_key FOR (s:Score) REQUIRE s.id IS KEY,
   CONSTRAINT session_key FOR (s:Session) REQUIRE s.id IS KEY
 }""",
     {},

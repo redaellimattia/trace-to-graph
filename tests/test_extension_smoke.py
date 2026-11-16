@@ -14,6 +14,7 @@ pytestmark = [
 
 ROOT = Path(__file__).parent.parent
 FIXTURE = ROOT / "tests" / "fixtures" / "openinference_enveloped.jsonl"
+SCORES = ROOT / "tests" / "fixtures" / "scores.json"
 
 
 def _relate(env: dict[str, str], *args: str) -> subprocess.CompletedProcess[str]:
@@ -31,7 +32,17 @@ def test_relate_run_trace_to_graph_writes_a_queryable_store(tmp_path: Path) -> N
     )
     _relate(env, "extension", "install", "trace-to-graph", "--from", str(package), "--force")
 
-    _relate(env, "run", "trace-to-graph", "--file", str(FIXTURE), "-d", str(store))
+    _relate(
+        env,
+        "run",
+        "trace-to-graph",
+        "--file",
+        str(FIXTURE),
+        "--scores",
+        str(SCORES),
+        "-d",
+        str(store),
+    )
 
     rows = json.loads(
         _relate(
@@ -62,3 +73,16 @@ def test_relate_run_trace_to_graph_writes_a_queryable_store(tmp_path: Path) -> N
             "span": "b100000000000003",
         },
     ]
+
+    scores = json.loads(
+        _relate(
+            env,
+            "query",
+            "-d",
+            str(store),
+            "--read-only",
+            "--json",
+            "MATCH (s:Score)-[:JUDGES]->() RETURN s.id AS id ORDER BY id",
+        ).stdout
+    )["data"]
+    assert scores == [{"id": "sc-1"}, {"id": "sc-2"}, {"id": "sc-3"}]

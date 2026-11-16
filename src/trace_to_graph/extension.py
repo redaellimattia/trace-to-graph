@@ -95,7 +95,10 @@ class ExtensionWriter:
 
 
 def _report(summary: IngestSummary) -> str:
-    return f"{NAME}: wrote {summary.traces} traces and {summary.spans} spans"
+    text = f"{NAME}: wrote {summary.traces} traces and {summary.spans} spans"
+    if summary.scores or summary.skipped_scores:
+        text += f", {summary.scores} scores ({summary.skipped_scores} skipped)"
+    return text
 
 
 def main() -> None:
@@ -103,7 +106,11 @@ def main() -> None:
     envelope = client.start()
     if not envelope.get("file"):
         raise SystemExit(f"{NAME}: --file is required")
-    summary = ingest(Path(envelope["file"]), ExtensionWriter(client))
+    summary = ingest(
+        Path(envelope["file"]),
+        ExtensionWriter(client),
+        scores=Path(envelope["scores"]) if envelope.get("scores") else None,
+    )
     client.call(
         "report_output",
         {

@@ -3,6 +3,7 @@ from datetime import datetime
 from typing import NamedTuple
 
 from trace_to_graph.error_signature import error_signature
+from trace_to_graph.score_record import ScoreRecord
 from trace_to_graph.span_record import SpanRecord
 
 
@@ -90,15 +91,55 @@ _STEPS = (
 )
 
 
-def build_statements(records: Iterable[SpanRecord]) -> list[Statement]:
-    rows = [_row(r) for r in records]
+_SCORE_STEPS = (
+    "MERGE (s:Score {id: row.id}) "
+    "SET s.name = row.name, s.value = row.value, s.string_value = row.string_value, "
+    "s.data_type = row.data_type, s.source = row.source, s.comment = row.comment, "
+    "s.timestamp = row.timestamp",
+    "WITH row WHERE row.author IS NOT NULL MERGE (:Person {id: row.author})",
+    "WITH row WHERE row.author IS NOT NULL "
+    "MATCH (s:Score {id: row.id}), (p:Person {id: row.author}) MERGE (s)-[:GIVEN_BY]->(p)",
+    "WITH row WHERE row.span_id IS NULL "
+    "MATCH (s:Score {id: row.id}), (t:Trace {id: row.trace_id}) MERGE (s)-[:JUDGES]->(t)",
+    "WITH row WHERE row.span_id IS NOT NULL "
+    "MATCH (s:Score {id: row.id}), (p:Span {trace_id: row.trace_id, span_id: row.span_id}) "
+    "MERGE (s)-[:JUDGES]->(p)",
+)
+
+
+def build_statements(
+    records: Iterable[SpanRecord], scores: Iterable[ScoreRecord] = ()
+) -> list[Statement]:
+    return [
+        *_batched(_STEPS, [_row(r) for r in records]),
+        *_batched(_SCORE_STEPS, [_score_row(s) for s in scores]),
+    ]
+
+
+def _batched(steps: tuple[str, ...], rows: list[dict[str, object]]) -> list[Statement]:
     return [
         Statement(
             f"UNWIND $rows AS row {step}", {"rows": rows[start : start + _ROWS_PER_STATEMENT]}
         )
-        for step in _STEPS
+        for step in steps
         for start in range(0, len(rows), _ROWS_PER_STATEMENT)
     ]
+
+
+def _score_row(score: ScoreRecord) -> dict[str, object]:
+    return {
+        "id": score.id,
+        "name": score.name,
+        "value": score.value,
+        "string_value": score.string_value,
+        "data_type": score.data_type,
+        "source": score.source,
+        "comment": score.comment,
+        "timestamp": score.timestamp,
+        "trace_id": score.trace_id,
+        "span_id": score.observation_id,
+        "author": score.author_user_id,
+    }
 
 
 def _row(record: SpanRecord) -> dict[str, object]:

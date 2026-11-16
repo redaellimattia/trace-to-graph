@@ -1,0 +1,51 @@
+[
+  {
+    "id": "sc-1",
+    "name": "user-feedback",
+    "value": 0,
+    "stringValue": "False",
+    "dataType": "BOOLEAN",
+    "source": "ANNOTATION",
+    "traceId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa1",
+    "observationId": null,
+    "comment": "wrong refund window",
+    "authorUserId": "reviewer-ann",
+    "timestamp": "2023-11-14T22:14:00.000Z"
+  },
+  {
+    "id": "sc-2",
+    "name": "relevance",
+    "value": 0.25,
+    "dataType": "NUMERIC",
+    "source": "EVAL",
+    "traceId": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb2",
+    "observationId": "b100000000000003",
+    "timestamp": "2023-11-14T22:15:00.000Z"
+  },
+  {
+    "id": "sc-3",
+    "name": "tone",
+    "value": "curt",
+    "dataType": "CATEGORICAL",
+    "source": "API",
+    "traceId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa1",
+    "observationId": "a100000000000003"
+  },
+  {
+    "id": "sc-4",
+    "name": "orphan-trace",
+    "value": 1,
+    "dataType": "NUMERIC",
+    "source": "API",
+    "traceId": "cccccccccccccccccccccccccccccccc"
+  },
+  {
+    "id": "sc-5",
+    "name": "orphan-span",
+    "value": 1,
+    "dataType": "NUMERIC",
+    "source": "API",
+    "traceId": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb2",
+    "observationId": "ffffffffffffffff"
+  }
+]
