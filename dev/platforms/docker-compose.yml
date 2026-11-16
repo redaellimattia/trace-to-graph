@@ -1,0 +1,24 @@
+services:
+  phoenix:
+    image: ${PHOENIX_IMAGE:?set by stack.py}
+    ports:
+      - 127.0.0.1:6006:6006
+    volumes:
+      - phoenix_data:/mnt/data
+    environment:
+      PHOENIX_WORKING_DIR: /mnt/data
+      PHOENIX_ENABLE_AUTH: "false"
+
+  otel-collector:
+    image: ${COLLECTOR_IMAGE:?set by stack.py}
+    command: ["--config=/etc/otelcol/config.yaml"]
+    user: "0:0"
+    ports:
+      - 127.0.0.1:4318:4318
+    volumes:
+      - ./collector.yaml:/etc/otelcol/config.yaml:ro
+      - collector_out:/out
+
+volumes:
+  phoenix_data:
+  collector_out:

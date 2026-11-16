@@ -1,0 +1,8 @@
+{
+  "langfuse": {
+    "version": "4.80.0",
+    "compose_sha256": "c70d77f1b450435bc9539a8824555c0c90d31037b53a28cbd26205b3ccff0652"
+  },
+  "phoenix_image": "arizephoenix/phoenix:version-21.1.0",
+  "collector_image": "otel/opentelemetry-collector-contrib:0.165.0"
+}

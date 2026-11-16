@@ -162,7 +162,13 @@ trace-to-graph: wrote 100 traces and 675 spans, 86 scores (0 skipped)
 | `extension/`, `scripts/` | Extension manifest and the stdlib build script |
 | `sample/` | Export, Scores, prebuilt `agent.rl`, coding-agent config, the `trace-forensics` skill |
 | `generator/` | Sample generator and Oracle (maintainers) |
+| `dev/platforms/` | Local Langfuse, Phoenix and OTel Collector for Round Trips (maintainers only) |
+| `sample/roundtrips/` | Real Exports pulled back from Langfuse and Phoenix (maintainers only) |
 | `docs/` | [Design](docs/design.md), [ADRs](docs/adr/), [demo script](docs/demo-script.md), [Devpost draft](docs/devpost.md) |
+
+## Maintainers only: dev platforms
+
+`dev/platforms/` runs Langfuse, Phoenix and an OTel Collector in Docker to produce the Round Trip Exports in `sample/roundtrips/`. Judges and users never need it. See [dev/platforms/README.md](dev/platforms/README.md).
 
 ## Status
 

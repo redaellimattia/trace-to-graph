@@ -9,3 +9,4 @@ __pycache__/
 .pyright/
 dist/
 !sample/agent.rl
+dev/platforms/.cache/

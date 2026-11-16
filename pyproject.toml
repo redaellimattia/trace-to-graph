@@ -9,24 +9,25 @@ dependencies = []
 [dependency-groups]
 dev = ["pytest>=8", "ruff", "pyright", "relate-db"]
 generator = ["opentelemetry-sdk>=1.27"]
+platforms = ["opentelemetry-proto>=1.27"]
 
 [tool.uv]
-default-groups = ["dev", "generator"]
+default-groups = ["dev", "generator", "platforms"]
 
 [tool.pytest.ini_options]
-pythonpath = ["src", "."]
+pythonpath = ["src", ".", "dev/platforms"]
 testpaths = ["tests"]
 markers = ["integration: needs the relate CLI on PATH"]
 
 [tool.pyright]
-include = ["src", "tests", "generator", "scripts"]
-extraPaths = ["src", "."]
+include = ["src", "tests", "generator", "scripts", "dev"]
+extraPaths = ["src", ".", "dev/platforms"]
 pythonVersion = "3.12"
 
 [tool.ruff]
 line-length = 100
 target-version = "py312"
-src = ["src", "tests", "generator"]
+src = ["src", "tests", "generator", "dev/platforms"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B", "TID251"]
@@ -39,3 +40,4 @@ select = ["E", "F", "I", "UP", "B", "TID251"]
 "src/**" = ["TID251"]
 "tests/**" = ["TID251"]
 "scripts/**" = ["TID251"]
+"dev/**" = ["TID251"]
