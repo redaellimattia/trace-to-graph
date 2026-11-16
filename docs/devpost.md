@@ -1,0 +1,73 @@
+# Devpost draft
+
+Project: trace-to-graph. Repository: `github.com/redaellimattia/trace-to-graph` (not published yet). Licence: Apache-2.0. The Sample is synthetic.
+
+Items marked **planned** or **placeholder** are not done. Remove or update them before submitting; do not claim results that do not exist.
+
+## Tagline
+
+Give your coding agent a connected graph of every Trace your agent produced, so it can answer why something went wrong.
+
+## Inspiration
+
+Trace UIs show one Trace at a time. Debugging an agent usually needs a question across all of them: which Document do the thumbs-down Traces share, which Prompt Version makes a Tool loop, which Release routes a segment to an expensive Model. Those are paths through shared things, which is what a graph is for. Relate is a local, agent-native graph database, so a coding agent can query it directly.
+
+## What it does
+
+`relate run trace-to-graph --file <Export>` reads an Export of agent Traces (OTLP collector files and Phoenix span lists, with an optional Scores file) and writes a single Relate `.rl` file. Recurring values (Tools, Models, Documents, Prompt Versions, Releases, Error Signatures and more) become Shared Entity nodes that connect Traces. A coding agent then queries the graph read-only through Relate's MCP server or the `relate` CLI, using the bundled `trace-forensics` skill and its Cookbook of reference queries, and writes an Investigation Report with the answer, the Cypher and a Mermaid diagram.
+
+The `sample/` folder holds a synthetic support agent: 100 Traces, two Services using different Conventions, and five Planted Bugs with a known answer. `cd sample && claude` works with no setup beyond installing `relate` and the extension.
+
+## How we built it
+
+- A stdlib-only Python Relate extension (ADR-0001), so judges install only `relate` and `python3`.
+- Adapters turn each Export record into one platform-independent Span Record; the graph builder knows nothing about Source Platforms (ADR-0002).
+- An 18-label Relate graph type with keys, and batched Cypher writes through the extension's MCP channel.
+- A seeded generator on the OTel Python SDK writes the Sample and an Oracle, the record of what was planted. Cookbook queries are tested against the Oracle.
+- Agent config for Claude Code as the reference agent; any MCP- or shell-capable agent works.
+
+## Challenges
+
+- Two Conventions (OpenInference and OTel GenAI) name the same things differently; one Tool must become one node.
+- The `.rl` file has an exclusive lock, so ingest and agent sessions cannot overlap. We documented it rather than hide it.
+- Making answers checkable: the Sample plants bugs with decoys and the Oracle computes answers without querying the graph.
+- Agent terminals do not render Mermaid, so reports are written for GitHub or an editor preview.
+
+## Accomplishments
+
+- A working path from Export to graph to an agent-written Investigation Report, verified from a fresh clone with no Docker and no platform account.
+- Five Planted Bugs, each answered by a Cookbook query that matches the Oracle.
+- Ingestion that reports skipped records and unmapped attribute keys instead of failing quietly.
+
+## What we learned
+
+- Relate extensions are a small surface: a manifest, an executable and batched Cypher.
+- Promoting recurring values to nodes is what turns a Trace store into something you can ask "why" of.
+- Telling an agent when to say "the graph cannot answer" (a Schema Gap) matters as much as the queries.
+
+## What's next
+
+- **Planned (M5):** Langfuse Adapter, Score and Person nodes, Round Trips through Langfuse and Phoenix with equivalence tests.
+- **Planned (M6, M7):** a Benchmark of about 50 questions comparing Relate through MCP and CLI with Langfuse's MCP server and ClickHouse. **Placeholder:** no results yet; add the table here only once measured.
+- **Stretch (M8):** `--embed` vectors, Braintrust Adapter, datasets and experiments, a conventions metagraph.
+
+## Judging criteria
+
+| Criterion | Weight | How the project answers it |
+|---|---|---|
+| Relate and connected context | 30 | Shared Entities connect Traces across Services and Conventions; a typed graph with keys; a full-text index; ships as a Relate extension; agents use Relate's MCP server and CLI read-only. |
+| Functionality and completeness | 25 | End to end today: OTLP in both Conventions, Scores sidecar, five Planted Bugs answered correctly, agent skill and example report. Langfuse and Braintrust Adapters are planned, not claimed. |
+| Usefulness | 20 | One user (an agent developer debugging locally) and one problem (why, across Traces). The Benchmark is the intended evidence and is planned, not done. |
+| Documentation and reproducibility | 15 | README quickstart without Docker, committed Sample and prebuilt graph, design doc, ADRs, a glossary, and a clean-clone verification. |
+| Creativity | 10 | "OTLP into a graph" has prior art (below); we do not claim novelty there. The angle is agent-first forensics with a skill, Cookbook and checkable Planted Bugs. |
+
+## Prior art
+
+- [decision-graph/otel-to-neo4j](https://github.com/decision-graph/otel-to-neo4j): loads OpenTelemetry agent traces into Neo4j for Cypher analysis.
+- [kums1234/otel_genai_graph_exporter](https://github.com/kums1234/otel_genai_graph_exporter): turns OTel GenAI traces into a graph in Neo4j or DuckDB. This is the closest match we could verify for "otel-genai-graph".
+- [jexp/relate-ideas, agent-trace-warehouse](https://github.com/jexp/relate-ideas/blob/main/Project/agent-trace-warehouse.md): the idea of agent spans, tools and prompts as a graph in Relate.
+- [relatedb/relate](https://github.com/relatedb/relate): lists the first-party `git-to-graph` and `fs-to-graph` extensions, which this project follows as a pattern.
+
+## Built with
+
+Relate, Python (standard library), OpenTelemetry Python SDK (generator only), Claude Code.

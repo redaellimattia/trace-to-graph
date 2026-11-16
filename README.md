@@ -1,0 +1,181 @@
+# trace-to-graph
+
+Turn exported agent Traces into one connected graph, so your coding agent can answer *why* an agent misbehaved across every Trace, not one at a time.
+
+Built for the [Relate hackathon](https://relate.devpost.com/). It ships as a [Relate](https://github.com/relatedb/relate) extension: `relate run trace-to-graph` reads an Export file and writes a single `.rl` graph file. The sample data is synthetic.
+
+## The problem and who it is for
+
+You build an AI agent and watch it through a trace UI such as Langfuse or Phoenix. Those UIs show one Trace at a time. "Why are refund answers wrong?" needs a path from many thumbs-down Scores back to the one Document that caused them, and clicking through Traces does not find it.
+
+This is for an agent developer debugging their own agent, locally, from a coding agent. The graph links every Trace through Shared Entities (Documents, Prompt Versions, Tools, Models, Releases, Error Signatures), so a graph query follows the path in one step.
+
+Terms such as Trace, Span, Export, Adapter and Shared Entity are defined in [GLOSSARY.md](GLOSSARY.md). The design is in [docs/design.md](docs/design.md).
+
+## Quickstart
+
+You need `python3` (3.12 or newer), `git`, and a coding agent. No Docker, no platform account and no API key beyond your coding agent's own. The extension uses only the Python standard library, so building it needs no `uv` and no `pip`.
+
+The repository is not published yet, so these steps work from a local clone.
+
+```bash
+# 1. Install the relate CLI (read the script first if you prefer)
+curl -sSfL https://relatedb.ai/install.sh | bash
+export PATH="$HOME/.local/bin:$PATH"
+
+# 2. Build and install the extension from this clone
+python3 scripts/build_extension.py
+relate extension install trace-to-graph --from dist/trace-to-graph
+
+# 3. Open your coding agent in the sample folder
+cd sample && claude
+```
+
+`sample/agent.rl` is a prebuilt graph of the Sample, so step 3 works without ingesting anything. Ask it a question from [Suggested questions](#suggested-questions-and-expected-answers).
+
+To rebuild the graph from the Export instead, run this from the repository root (close any agent session first):
+
+```bash
+relate run trace-to-graph --file sample/traces.jsonl --scores sample/scores.json -d sample/agent.rl
+```
+
+Check the graph without an agent:
+
+```bash
+relate query -d sample/agent.rl --read-only --json "MATCH (t:Trace) RETURN count(t) AS traces"
+```
+
+### Eventual install path (not verified)
+
+Once the repository is published with a tagged release, this should replace step 2. It has not been tested.
+
+```bash
+relate extension install trace-to-graph --github redaellimattia/trace-to-graph@<tag>
+```
+
+### Things that trip people up
+
+- `relate` must be on `PATH`. The installer puts it in `~/.local/bin`.
+- Run `claude` from `sample/`. The MCP config and `agent.rl` path are relative to that folder.
+- Accept the workspace trust dialog the first time. Until you do, the settings allowlist in `sample/.claude/settings.json` is ignored and every query asks for permission.
+- Mermaid does not render in the terminal. Open Investigation Reports (`sample/investigations/`) on GitHub or in an editor preview.
+- Never ingest into `agent.rl` while an agent has it open. The `.rl` file has an exclusive lock: a writer cannot start while any reader holds it, and readers fail with `storage locked` while ingest runs.
+
+### Other coding agents
+
+Any agent that speaks MCP or can run a shell command works, such as Codex, Cursor, Goose or opencode. Claude Code is the reference agent: the Sample's configuration, the demo and the Benchmark use it. For other agents, [sample/AGENTS.md](sample/AGENTS.md) gives the MCP and CLI commands. In short:
+
+- MCP: `relate serve --mcp stdio --database agent.rl --read-only` (tools `get_schema` and `read_cypher`), started from `sample/`.
+- CLI: `relate query -d agent.rl --read-only --json "<cypher>"`.
+
+Point the agent at `sample/.claude/skills/trace-forensics/SKILL.md`. It holds the graph model, the Cookbook of reference queries and how to write an Investigation Report.
+
+## Suggested questions and expected answers
+
+Open `claude` in `sample/` and ask these. The Sample has 100 Traces over 7 days from two Services, with five Planted Bugs. The expected answers come from the Oracle in `generator/oracle.json`. The agent's wording varies between runs, but the named entity should match.
+
+| Ask | Expected answer |
+|---|---|
+| Why are refund answers wrong? | The outdated Document `kb/refund-policy-2023` ("refunded within 60 days") is retrieved first. 10 of the 12 Traces that retrieved it got a thumbs-down. The current policy says 30 days. |
+| Which Prompt Version makes the agent loop on `search_kb`? | Prompt Version `v2` of `support-answer`. 8 of its Traces call `search_kb` four or more times in a row. |
+| What is inflating cost around `crm_lookup` failures? | The Error Signature `TimeoutError: crm_lookup timed out after <n> ms for account <n>`. Its retries and fallback LLM calls cost about 0.89 extra across 9 Traces. |
+| Why are `plan:enterprise` Traces so expensive? | From Release `2.4.0` in `production-eu`, that segment is routed to the Model `claude-opus-4`. 9 Traces. |
+| Which Tools are called from more than one Service? | `crm_lookup`, `search_kb` and `track_shipment`. Each is one Tool node fed by both Conventions. `issue_refund` and `send_receipt_sms` come from one Service only. |
+| Which payment processor handled the refunds in those Traces? | The graph cannot answer. This is a Schema Gap: there is no `Payment` node. A good agent says so instead of guessing. |
+
+[sample/investigations/2026-11-16-wrong-refund-answers.md](sample/investigations/2026-11-16-wrong-refund-answers.md) is an example Investigation Report for the first question.
+
+## Graph model
+
+One node per Shared Entity, one Trace node per Trace. The source of truth is [src/trace_to_graph/graph_type.py](src/trace_to_graph/graph_type.py); `get_schema` shows it live.
+
+Nodes, with key properties in brackets:
+
+| Group | Labels |
+|---|---|
+| Structure | `Trace` [id], `Span` [trace_id, span_id] |
+| Who | `User` [id], `Session` [id], `Person` [id] |
+| Ran on | `Model` [name], `Provider` [name], `Agent` [name], `Service` [name], `Environment` [name], `Release` [name] |
+| Used | `Tool` [name], `Prompt` [name], `PromptVersion` [prompt, version], `Document` [id] |
+| Outcome | `Score` [id], `ErrorSignature` [name], `Tag` [name] |
+
+`Span` carries name, kind, start and end time, `duration_ms`, status, input, output, token counts and cost. `Score` carries name, value, source and comment. A thumbs-down is a `Score` named `user_feedback` with value 0.
+
+Relationships:
+
+```
+(Trace)-[:ROOT]->(Span)-[:CHILD]->(Span)
+(Trace)-[:FOR_USER]->(User)              (Trace)-[:IN_SESSION]->(Session)
+(Trace)-[:FROM_SERVICE]->(Service)       (Trace)-[:IN_ENVIRONMENT]->(Environment)
+(Trace)-[:ON_RELEASE]->(Release)         (Trace)-[:TAGGED]->(Tag)
+(Span)-[:BY_AGENT]->(Agent)              (Span)-[:CALLED]->(Tool)
+(Span)-[:USED_MODEL]->(Model)-[:FROM_PROVIDER]->(Provider)
+(Span)-[:USED_PROMPT]->(PromptVersion)-[:VERSION_OF]->(Prompt)
+(Span)-[:RETRIEVED {rank, score}]->(Document)
+(Span)-[:FAILED_WITH]->(ErrorSignature)
+(Score)-[:JUDGES]->(Trace or Span)       (Score)-[:GIVEN_BY]->(Person)
+```
+
+A full-text index `span_text` covers `Span.input` and `Span.output`. A value becomes a node when it recurs across Traces and someone would ask "which Traces share X?" ([ADR-0003](docs/adr/0003-shared-values-become-nodes.md)). An Export only creates what it carries: a missing value makes no node.
+
+## Supported Export formats
+
+| Format | Status |
+|---|---|
+| OTLP collector `file` exporter, enveloped `resourceSpans`, as JSON or JSONL | Supported |
+| Phoenix flat span list (`spans/otlpv1`), without Service, Environment or Release | Supported |
+| Scores sidecar (`--scores`), in Langfuse score shape | Supported |
+| OpenInference and OTel GenAI Conventions | Supported |
+| Langfuse `observations_v2` | Planned (milestone M5) |
+| Braintrust span NDJSON | Planned (milestone M8) |
+
+Only JSON and JSONL Exports are read. There are no live receivers.
+
+## Bring your own Export
+
+```bash
+relate run trace-to-graph --file my-export.jsonl [--scores my-scores.json] [--hash-user-ids] -d my-agent.rl
+```
+
+- `--file` is the Export. The format is detected from its content.
+- `--scores` is an optional file of Scores in Langfuse's score shape. OTLP has no standard place for Scores, so they come separately.
+- `--hash-user-ids` replaces User ids with a SHA-256 hash before anything is written. To salt the hash, set the `TRACE_TO_GRAPH_USER_ID_SALT` environment variable. The salt is never taken from a flag or a file.
+- `-d` is the graph file. Copy `sample/AGENTS.md` and the `trace-forensics` skill next to it to query it the same way.
+
+The command prints a summary. Read it before trusting the graph:
+
+```
+trace-to-graph: wrote 100 traces and 675 spans, 86 scores (0 skipped)
+  nodes: Trace 100, Span 675, ...
+  unmapped attribute keys: gen_ai.request.model (90)
+```
+
+- `skipped` after the Scores count is the number of Scores that did not match a Trace or Span.
+- `N skipped records: line 3: <reason>; ...` lists lines the Adapter could not read, with the first few reasons. Skipped records are not in the graph.
+- `unmapped attribute keys` are span attributes the Adapter saw but does not map, with how many Spans carried each. A key you care about showing up here means a Schema Gap.
+
+## Repository layout
+
+| Path | Contents |
+|---|---|
+| `src/` | Adapters, graph builder, extension entry point |
+| `extension/`, `scripts/` | Extension manifest and the stdlib build script |
+| `sample/` | Export, Scores, prebuilt `agent.rl`, coding-agent config, the `trace-forensics` skill |
+| `generator/` | Sample generator and Oracle (maintainers) |
+| `docs/` | [Design](docs/design.md), [ADRs](docs/adr/), [demo script](docs/demo-script.md), [Devpost draft](docs/devpost.md) |
+
+## Status
+
+Working: OTLP ingestion in both Conventions, Scores, the Sample with five Planted Bugs and Oracle, the agent path and Cookbook. Planned: the Langfuse Adapter (M5), the Benchmark against Langfuse (M6 and M7), and stretch work (M8). No Benchmark results exist yet.
+
+## Development
+
+```bash
+uv run pytest -q     # needs relate on PATH for the integration test
+uv run pyright
+uv run ruff check .
+```
+
+## Licence
+
+Apache-2.0. See [LICENSE](LICENSE).
