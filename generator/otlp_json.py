@@ -34,6 +34,8 @@ def _span(span: ReadableSpan) -> dict[str, Any]:
         "attributes": _attributes(span.attributes or {}),
         "status": {"code": _STATUS[span.status.status_code.name]},
     }
+    if span.status.description:
+        document["status"]["message"] = span.status.description
     if span.events:
         document["events"] = [
             {

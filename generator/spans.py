@@ -148,7 +148,7 @@ class _Trace:
             {"exception.type": error_type, "exception.message": message},
             timestamp=_nanos(self.now),
         )
-        span.set_status(Status(StatusCode.ERROR))
+        span.set_status(Status(StatusCode.ERROR, message))
         span.end(end_time=_nanos(self.now))
 
     def _retrieve(self, context: Any) -> None:
