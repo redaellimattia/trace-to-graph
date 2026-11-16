@@ -35,7 +35,7 @@ def _to_record(entry: dict[str, Any]) -> ScoreRecord:
         data_type=_text(entry, "dataType", "data_type"),
         source=_text(entry, "source"),
         trace_id=_text(entry, "traceId", "trace_id"),
-        observation_id=_text(entry, "observationId", "observation_id"),
+        span_id=_text(entry, "observationId", "observation_id"),
         comment=_text(entry, "comment"),
         author_user_id=_text(entry, "authorUserId", "author_user_id"),
         timestamp=_text(entry, "timestamp"),

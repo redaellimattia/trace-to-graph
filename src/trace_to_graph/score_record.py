@@ -10,7 +10,7 @@ class ScoreRecord:
     data_type: str | None
     source: str | None
     trace_id: str | None
-    observation_id: str | None
+    span_id: str | None
     comment: str | None
     author_user_id: str | None
     timestamp: str | None

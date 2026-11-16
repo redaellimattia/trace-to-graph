@@ -96,9 +96,9 @@ _SCORE_STEPS = (
     "SET s.name = row.name, s.value = row.value, s.string_value = row.string_value, "
     "s.data_type = row.data_type, s.source = row.source, s.comment = row.comment, "
     "s.timestamp = row.timestamp",
-    "WITH row WHERE row.author IS NOT NULL MERGE (:Person {id: row.author})",
-    "WITH row WHERE row.author IS NOT NULL "
-    "MATCH (s:Score {id: row.id}), (p:Person {id: row.author}) MERGE (s)-[:GIVEN_BY]->(p)",
+    "WITH row WHERE row.person IS NOT NULL MERGE (:Person {id: row.person})",
+    "WITH row WHERE row.person IS NOT NULL "
+    "MATCH (s:Score {id: row.id}), (p:Person {id: row.person}) MERGE (s)-[:GIVEN_BY]->(p)",
     "WITH row WHERE row.span_id IS NULL "
     "MATCH (s:Score {id: row.id}), (t:Trace {id: row.trace_id}) MERGE (s)-[:JUDGES]->(t)",
     "WITH row WHERE row.span_id IS NOT NULL "
@@ -137,8 +137,8 @@ def _score_row(score: ScoreRecord) -> dict[str, object]:
         "comment": score.comment,
         "timestamp": score.timestamp,
         "trace_id": score.trace_id,
-        "span_id": score.observation_id,
-        "author": score.author_user_id,
+        "span_id": score.span_id,
+        "person": score.author_user_id,
     }
 
 

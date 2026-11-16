@@ -44,9 +44,7 @@ def _judging_known_targets(records: list[SpanRecord], scores: Iterable[ScoreReco
     skipped = 0
     for score in scores:
         known = score.id is not None and (
-            (score.trace_id, score.observation_id) in spans
-            if score.observation_id
-            else score.trace_id in traces
+            (score.trace_id, score.span_id) in spans if score.span_id else score.trace_id in traces
         )
         if known:
             kept.append(score)
