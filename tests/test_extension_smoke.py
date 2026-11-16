@@ -119,3 +119,37 @@ def test_relate_run_trace_to_graph_ingests_a_flat_phoenix_export(tmp_path: Path)
         ).stdout
     )["data"]
     assert rows == [{"n": 5}]
+
+
+def test_relate_run_reports_the_summary_and_honours_hash_user_ids(tmp_path: Path) -> None:
+    env = {**os.environ, "XDG_CONFIG_HOME": str(tmp_path / "config")}
+    store = tmp_path / "agent.rl"
+    package = tmp_path / "package"
+    subprocess.run(
+        [sys.executable, str(ROOT / "scripts" / "build_extension.py"), str(package)], check=True
+    )
+    _relate(env, "extension", "install", "trace-to-graph", "--from", str(package), "--force")
+    export = tmp_path / "export.jsonl"
+    export.write_text(
+        (ROOT / "tests" / "fixtures" / "who_and_where.jsonl").read_text() + "{not json\n"
+    )
+
+    run = _relate(
+        env, "run", "trace-to-graph", "--file", str(export), "--hash-user-ids", "-d", str(store)
+    )
+
+    assert "1 skipped" in run.stdout + run.stderr
+    assert "line 4: not valid JSON" in run.stdout + run.stderr
+    users = json.loads(
+        _relate(
+            env,
+            "query",
+            "-d",
+            str(store),
+            "--read-only",
+            "--json",
+            "MATCH (u:User) RETURN u.id AS id",
+        ).stdout
+    )["data"]
+    assert len(users) == 1
+    assert users[0]["id"].startswith("u_")

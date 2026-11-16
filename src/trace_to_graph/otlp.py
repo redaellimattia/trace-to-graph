@@ -3,6 +3,7 @@ from collections.abc import Iterable, Iterator
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
+from trace_to_graph.reading import Document, MalformedRecord, ReadReport, SkippedRecord
 from trace_to_graph.span_record import RetrievedDocument, SpanRecord
 
 _EPOCH = datetime(1970, 1, 1, tzinfo=UTC)
@@ -19,6 +20,7 @@ _MODEL_KEYS = ("llm.model_name", "gen_ai.response.model", "gen_ai.request.model"
 _PROVIDER_KEYS = ("llm.provider", "gen_ai.provider.name")
 _PROMPT_NAME_KEYS = ("prompt.id", "gen_ai.prompt.name")
 _DOCUMENT_KEY = re.compile(r"retrieval\.documents\.(\d+)\.document\.(\w+)")
+_DOCUMENT_FIELDS = ("id", "score", "content")
 _STATUS_BY_NAME = {"STATUS_CODE_UNSET": 0, "STATUS_CODE_OK": 1, "STATUS_CODE_ERROR": 2}
 
 
@@ -30,19 +32,32 @@ def is_flat(document: Any) -> bool:
     return _flat_spans(document) is not None
 
 
-def enveloped_records(documents: Iterable[Any]) -> Iterator[SpanRecord]:
+def enveloped_records(documents: Iterable[Document], report: ReadReport) -> Iterator[SpanRecord]:
     for document in documents:
-        for resource in document["resourceSpans"]:
+        for resource in document.value["resourceSpans"]:
             resource_attributes = _attributes(resource.get("resource", {}).get("attributes", []))
             for scope in resource.get("scopeSpans", []):
                 for span in scope.get("spans", []):
-                    yield _to_record(span, resource_attributes)
+                    yield from _read(span, resource_attributes, document.line, report)
 
 
-def flat_records(documents: Iterable[Any]) -> Iterator[SpanRecord]:
+def flat_records(documents: Iterable[Document], report: ReadReport) -> Iterator[SpanRecord]:
     for document in documents:
-        for span in _flat_spans(document) or []:
-            yield _to_record(span, {})
+        for span in _flat_spans(document.value) or []:
+            yield from _read(span, {}, document.line, report)
+
+
+def _read(
+    span: Any, resource: dict[str, Any], line: int, report: ReadReport
+) -> Iterator[SpanRecord]:
+    try:
+        if not isinstance(span, dict):
+            raise MalformedRecord("not a span object")
+        yield _to_record(span, resource, report)
+    except MalformedRecord as error:
+        report.skipped.append(SkippedRecord(line, str(error)))
+    except (KeyError, TypeError, AttributeError):
+        report.skipped.append(SkippedRecord(line, "malformed span structure"))
 
 
 def _flat_spans(document: Any) -> list[dict[str, Any]] | None:
@@ -53,9 +68,7 @@ def _flat_spans(document: Any) -> list[dict[str, Any]] | None:
     if not isinstance(document, list):
         return None
     spans = [_camel_keys(span) for span in document]
-    if spans and all(
-        isinstance(span, dict) and "traceId" in span and "spanId" in span for span in spans
-    ):
+    if any(isinstance(span, dict) and "traceId" in span and "spanId" in span for span in spans):
         return spans
     return None
 
@@ -73,20 +86,47 @@ def _camel(key: str) -> str:
     return head + "".join(part.capitalize() for part in rest)
 
 
-def _to_record(span: dict[str, Any], resource: dict[str, Any]) -> SpanRecord:
-    attributes = _attributes(span.get("attributes", []))
+class _Attributes(dict[str, Any]):
+    def __init__(self, values: dict[str, Any]) -> None:
+        super().__init__(values)
+        self._read: set[str] = set()
+
+    def __getitem__(self, key: str) -> Any:
+        self._read.add(key)
+        return super().__getitem__(key)
+
+    def __contains__(self, key: object) -> bool:
+        self._read.add(str(key))
+        return super().__contains__(key)
+
+    def get(self, key: str, default: Any = None) -> Any:
+        self._read.add(key)
+        return super().get(key, default)
+
+    def mark_read(self, key: str) -> None:
+        self._read.add(key)
+
+    def unread(self) -> set[str]:
+        return set(self) - self._read
+
+
+def _to_record(
+    span: dict[str, Any], resource_values: dict[str, Any], report: ReadReport
+) -> SpanRecord:
+    attributes = _Attributes(_attributes(span.get("attributes", [])))
+    resource = _Attributes(resource_values)
     status = _status(span.get("status", {}))
     exception = _exception(span.get("events", [])) if status == "ERROR" else {}
     kind = _kind(attributes)
     is_llm = kind == "LLM"
-    return SpanRecord(
-        trace_id=span["traceId"],
-        span_id=span["spanId"],
+    record = SpanRecord(
+        trace_id=_required(span, "traceId"),
+        span_id=_required(span, "spanId"),
         parent_span_id=span.get("parentSpanId") or None,
-        name=span["name"],
+        name=_required(span, "name", allow_empty=True),
         kind=kind,
-        start=_from_unix_nano(span["startTimeUnixNano"]),
-        end=_from_unix_nano(span["endTimeUnixNano"]),
+        start=_from_unix_nano(span, "startTimeUnixNano"),
+        end=_from_unix_nano(span, "endTimeUnixNano"),
         status=status,
         input=attributes.get("input.value"),
         output=attributes.get("output.value"),
@@ -95,13 +135,13 @@ def _to_record(span: dict[str, Any], resource: dict[str, Any]) -> SpanRecord:
         else None,
         model=_first_present(attributes, *_MODEL_KEYS) if is_llm else None,
         provider=_first_present(attributes, *_PROVIDER_KEYS) if is_llm else None,
-        input_tokens=_first_present(
+        input_tokens=_token_count(
             attributes, "llm.token_count.prompt", "gen_ai.usage.input_tokens"
         ),
-        output_tokens=_first_present(
+        output_tokens=_token_count(
             attributes, "llm.token_count.completion", "gen_ai.usage.output_tokens"
         ),
-        cost=_as_float(attributes.get("llm.cost.total")),
+        cost=_as_float(attributes.get("llm.cost.total"), "invalid cost"),
         user_id=_text(attributes, "user.id"),
         session_id=_text(attributes, "session.id", "gen_ai.conversation.id"),
         service=_text(resource, "service.name"),
@@ -116,6 +156,8 @@ def _to_record(span: dict[str, Any], resource: dict[str, Any]) -> SpanRecord:
         error_message=_text(exception, "exception.message")
         or (_text(span.get("status", {}), "message") if status == "ERROR" else None),
     )
+    report.unmapped_keys.update(attributes.unread() | resource.unread())
+    return record
 
 
 def _kind(attributes: dict[str, Any]) -> str | None:
@@ -129,17 +171,18 @@ def _text(attributes: dict[str, Any], *keys: str) -> str | None:
     return str(value) if value is not None and str(value).strip() else None
 
 
-def _documents(attributes: dict[str, Any]) -> tuple[RetrievedDocument, ...]:
+def _documents(attributes: _Attributes) -> tuple[RetrievedDocument, ...]:
     fields: dict[int, dict[str, Any]] = {}
     for key, value in attributes.items():
         match = _DOCUMENT_KEY.fullmatch(key)
-        if match:
+        if match and match[2] in _DOCUMENT_FIELDS:
+            attributes.mark_read(key)
             fields.setdefault(int(match[1]), {})[match[2]] = value
     return tuple(
         RetrievedDocument(
             id=str(doc["id"]),
             rank=index + 1,
-            score=_as_float(doc.get("score")),
+            score=_as_float(doc.get("score"), "invalid document score"),
             content=_text(doc, "content"),
         )
         for index, doc in sorted(fields.items())
@@ -160,8 +203,25 @@ def _tags(value: Any) -> tuple[str, ...]:
     return tuple(value or ())
 
 
-def _as_float(value: Any) -> float | None:
-    return None if value is None else float(value)
+def _as_float(value: Any, reason: str) -> float | None:
+    if value is None:
+        return None
+    try:
+        return float(value)
+    except (TypeError, ValueError):
+        raise MalformedRecord(reason) from None
+
+
+def _token_count(attributes: dict[str, Any], *keys: str) -> int | None:
+    value = _as_float(_first_present(attributes, *keys), "invalid token count")
+    return None if value is None else int(value)
+
+
+def _required(span: dict[str, Any], key: str, allow_empty: bool = False) -> str:
+    value = span.get(key)
+    if value is None or (value == "" and not allow_empty):
+        raise MalformedRecord(f"missing {key}")
+    return str(value)
 
 
 def _first_present(attributes: dict[str, Any], *keys: str) -> Any:
@@ -192,5 +252,8 @@ def _status(status: dict[str, Any]) -> str:
     return _STATUS_BY_CODE.get(code, "UNSET")
 
 
-def _from_unix_nano(value: str | int) -> datetime:
-    return _EPOCH + timedelta(microseconds=int(value) // 1000)
+def _from_unix_nano(span: dict[str, Any], key: str) -> datetime:
+    try:
+        return _EPOCH + timedelta(microseconds=int(span[key]) // 1000)
+    except (KeyError, TypeError, ValueError, OverflowError):
+        raise MalformedRecord(f"invalid {key}") from None

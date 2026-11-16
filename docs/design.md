@@ -79,7 +79,7 @@ Initial relationships, refined in M1:
 ```
 
 - **Missing data:** an Adapter emits only what its format carries. A missing value creates no node.
-- **Privacy:** `--hash-user-ids` replaces User ids with a stable hash before anything is written.
+- **Privacy:** `--hash-user-ids` replaces User ids with a stable hash before anything is written. An optional salt comes only from the `TRACE_TO_GRAPH_USER_ID_SALT` environment variable.
 - **Schema Gaps:** a Benchmark question the graph can't answer is a Schema Gap. It gets logged, and fixed by adding a node or relationship plus a Cookbook query.
 
 ### Search

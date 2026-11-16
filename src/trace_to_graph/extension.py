@@ -14,6 +14,7 @@ VERSION = "0.1.0"
 _DEFAULT_MAX_STATEMENTS = 4096
 _DEFAULT_MAX_REQUEST_BYTES = 50_000_000
 _REQUEST_HEADROOM_BYTES = 1_000_000
+_SKIPS_SHOWN = 5
 
 
 class Client:
@@ -96,10 +97,23 @@ class ExtensionWriter:
 
 
 def _report(summary: IngestSummary) -> str:
-    text = f"{NAME}: wrote {summary.traces} traces and {summary.spans} spans"
+    lines = [f"{NAME}: wrote {summary.traces} traces and {summary.spans} spans"]
     if summary.scores or summary.skipped_scores:
-        text += f", {summary.scores} scores ({summary.skipped_scores} skipped)"
-    return text
+        lines[0] += f", {summary.scores} scores ({summary.skipped_scores} skipped)"
+    if summary.nodes:
+        lines.append("  nodes: " + ", ".join(f"{label} {n}" for label, n in summary.nodes.items()))
+    if summary.skipped_records:
+        shown = summary.skipped_records[:_SKIPS_SHOWN]
+        details = "; ".join(f"line {skip.line}: {skip.reason}" for skip in shown)
+        more = len(summary.skipped_records) - len(shown)
+        lines.append(
+            f"  {len(summary.skipped_records)} skipped records: {details}"
+            + (f"; and {more} more" if more else "")
+        )
+    if summary.unmapped_keys:
+        keys = ", ".join(f"{key} ({n})" for key, n in summary.unmapped_keys.items())
+        lines.append(f"  unmapped attribute keys: {keys}")
+    return "\n".join(lines)
 
 
 def main() -> None:
@@ -112,6 +126,7 @@ def main() -> None:
             Path(envelope["file"]),
             ExtensionWriter(client),
             scores=Path(envelope["scores"]) if envelope.get("scores") else None,
+            hash_user_ids=bool(envelope.get("hash-user-ids")),
         )
     except UnknownFormatError as error:
         raise SystemExit(f"{NAME}: {error}") from error

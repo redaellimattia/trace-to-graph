@@ -1,14 +1,19 @@
+from collections import Counter
 from collections.abc import Iterable
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 
 from trace_to_graph.formats import read_span_records
-from trace_to_graph.graph import build_statements
+from trace_to_graph.graph import build_statements, count_nodes
 from trace_to_graph.graph_type import GRAPH_TYPE, SPAN_TEXT_INDEX
+from trace_to_graph.privacy import user_id_hasher
+from trace_to_graph.reading import SkippedRecord
 from trace_to_graph.score_record import ScoreRecord
 from trace_to_graph.scores import read_score_records
 from trace_to_graph.span_record import SpanRecord
 from trace_to_graph.writers import Writer
+
+_UNMAPPED_KEYS_SHOWN = 10
 
 
 @dataclass(frozen=True)
@@ -17,18 +22,34 @@ class IngestSummary:
     spans: int
     scores: int = 0
     skipped_scores: int = 0
+    nodes: dict[str, int] = field(default_factory=dict)
+    skipped_records: tuple[SkippedRecord, ...] = ()
+    unmapped_keys: dict[str, int] = field(default_factory=dict)
 
 
-def ingest(path: Path, writer: Writer, scores: Path | None = None) -> IngestSummary:
-    records = list(read_span_records(path))
+def ingest(
+    path: Path, writer: Writer, scores: Path | None = None, hash_user_ids: bool = False
+) -> IngestSummary:
+    records, report = read_span_records(path)
+    hash_user_id = user_id_hasher() if hash_user_ids else None
     judging = _judging_known_targets(records, read_score_records(scores) if scores else [])
-    writer.write([GRAPH_TYPE, SPAN_TEXT_INDEX, *build_statements(records, judging.kept)])
+    writer.write(
+        [GRAPH_TYPE, SPAN_TEXT_INDEX, *build_statements(records, judging.kept, hash_user_id)]
+    )
     return IngestSummary(
         traces=len({record.trace_id for record in records}),
         spans=len(records),
         scores=len(judging.kept),
         skipped_scores=judging.skipped,
+        nodes=count_nodes(records, judging.kept),
+        skipped_records=tuple(report.skipped),
+        unmapped_keys=_most_frequent(report.unmapped_keys),
     )
+
+
+def _most_frequent(counts: Counter[str]) -> dict[str, int]:
+    ranked = sorted(counts.items(), key=lambda item: (-item[1], item[0]))
+    return dict(ranked[:_UNMAPPED_KEYS_SHOWN])
 
 
 @dataclass(frozen=True)

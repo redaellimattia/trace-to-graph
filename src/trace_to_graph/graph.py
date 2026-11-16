@@ -1,6 +1,6 @@
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable
 from datetime import datetime
-from typing import NamedTuple
+from typing import Any, NamedTuple
 
 from trace_to_graph.error_signature import error_signature
 from trace_to_graph.score_record import ScoreRecord
@@ -91,6 +91,19 @@ _STEPS = (
 )
 
 
+_SHARED_ENTITY_COLUMNS = (
+    ("Tool", "tool"),
+    ("Model", "model"),
+    ("Provider", "provider"),
+    ("User", "user_id"),
+    ("Session", "session_id"),
+    ("Service", "service"),
+    ("Environment", "environment"),
+    ("Release", "release"),
+    ("Agent", "agent"),
+    ("ErrorSignature", "error_name"),
+)
+
 _SCORE_STEPS = (
     "MERGE (s:Score {id: row.id}) "
     "SET s.name = row.name, s.value = row.value, s.string_value = row.string_value, "
@@ -108,12 +121,42 @@ _SCORE_STEPS = (
 
 
 def build_statements(
-    records: Iterable[SpanRecord], scores: Iterable[ScoreRecord] = ()
+    records: Iterable[SpanRecord],
+    scores: Iterable[ScoreRecord] = (),
+    hash_user_id: Callable[[str], str] | None = None,
 ) -> list[Statement]:
     return [
-        *_batched(_STEPS, [_row(r) for r in records]),
+        *_batched(_STEPS, [_row(r, hash_user_id) for r in records]),
         *_batched(_SCORE_STEPS, [_score_row(s) for s in scores]),
     ]
+
+
+def count_nodes(
+    records: Iterable[SpanRecord], scores: Iterable[ScoreRecord] = ()
+) -> dict[str, int]:
+    keys: dict[str, set[object]] = {}
+
+    def add(label: str, key: object) -> None:
+        keys.setdefault(label, set()).add(key)
+
+    for row in (_row(record) for record in records):
+        add("Trace", row["trace_id"])
+        add("Span", (row["trace_id"], row["span_id"]))
+        for label, column in _SHARED_ENTITY_COLUMNS:
+            if row[column] is not None:
+                add(label, row[column])
+        for tag in row["tags"]:
+            add("Tag", tag)
+        for doc in row["documents"]:
+            add("Document", doc["id"])
+        if row["prompt"] is not None and row["prompt_version"] is not None:
+            add("Prompt", row["prompt"])
+            add("PromptVersion", (row["prompt"], row["prompt_version"]))
+    for score in (_score_row(score) for score in scores):
+        add("Score", score["id"])
+        if score["person"] is not None:
+            add("Person", score["person"])
+    return {label: len(found) for label, found in keys.items()}
 
 
 def _batched(steps: tuple[str, ...], rows: list[dict[str, object]]) -> list[Statement]:
@@ -126,7 +169,7 @@ def _batched(steps: tuple[str, ...], rows: list[dict[str, object]]) -> list[Stat
     ]
 
 
-def _score_row(score: ScoreRecord) -> dict[str, object]:
+def _score_row(score: ScoreRecord) -> dict[str, Any]:
     return {
         "id": score.id,
         "name": score.name,
@@ -142,7 +185,7 @@ def _score_row(score: ScoreRecord) -> dict[str, object]:
     }
 
 
-def _row(record: SpanRecord) -> dict[str, object]:
+def _row(record: SpanRecord, hash_user_id: Callable[[str], str] | None = None) -> dict[str, Any]:
     signature = error_signature(record.error_type, record.error_message)
     return {
         "error_name": signature.name if signature else None,
@@ -165,7 +208,9 @@ def _row(record: SpanRecord) -> dict[str, object]:
         "input_tokens": record.input_tokens,
         "output_tokens": record.output_tokens,
         "cost": record.cost,
-        "user_id": record.user_id,
+        "user_id": hash_user_id(record.user_id)
+        if hash_user_id and record.user_id
+        else record.user_id,
         "session_id": record.session_id,
         "service": record.service,
         "environment": record.environment,

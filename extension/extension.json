@@ -13,6 +13,11 @@
       "kind": "string",
       "name": "scores",
       "default": ""
+    },
+    {
+      "kind": "boolean",
+      "name": "hash-user-ids",
+      "default": false
     }
   ],
   "commit": "per-batch",
