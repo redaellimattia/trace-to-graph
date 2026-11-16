@@ -1,0 +1,64 @@
+import json
+import os
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+import pytest
+
+pytestmark = [
+    pytest.mark.integration,
+    pytest.mark.skipif(shutil.which("relate") is None, reason="relate CLI not on PATH"),
+]
+
+ROOT = Path(__file__).parent.parent
+FIXTURE = ROOT / "tests" / "fixtures" / "openinference_enveloped.jsonl"
+
+
+def _relate(env: dict[str, str], *args: str) -> subprocess.CompletedProcess[str]:
+    return subprocess.run(
+        ["relate", *args], env=env, capture_output=True, text=True, check=True, timeout=120
+    )
+
+
+def test_relate_run_trace_to_graph_writes_a_queryable_store(tmp_path: Path) -> None:
+    env = {**os.environ, "XDG_CONFIG_HOME": str(tmp_path / "config")}
+    store = tmp_path / "agent.rl"
+    package = tmp_path / "package"
+    subprocess.run(
+        [sys.executable, str(ROOT / "scripts" / "build_extension.py"), str(package)], check=True
+    )
+    _relate(env, "extension", "install", "trace-to-graph", "--from", str(package), "--force")
+
+    _relate(env, "run", "trace-to-graph", "--file", str(FIXTURE), "-d", str(store))
+
+    rows = json.loads(
+        _relate(
+            env,
+            "query",
+            "-d",
+            str(store),
+            "--read-only",
+            "--json",
+            "MATCH (t:Trace)-[:ROOT]->(:Span)-[:CHILD*]->(s:Span)-[:CALLED]->(tool:Tool) "
+            "RETURN t.id AS trace, tool.name AS tool, s.span_id AS span ORDER BY span",
+        ).stdout
+    )["data"]
+    assert rows == [
+        {
+            "trace": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa1",
+            "tool": "search_kb",
+            "span": "a100000000000003",
+        },
+        {
+            "trace": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb2",
+            "tool": "search_kb",
+            "span": "b100000000000002",
+        },
+        {
+            "trace": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb2",
+            "tool": "crm_lookup",
+            "span": "b100000000000003",
+        },
+    ]

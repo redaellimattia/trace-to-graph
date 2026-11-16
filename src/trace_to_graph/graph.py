@@ -1,0 +1,64 @@
+from collections.abc import Iterable
+from datetime import datetime
+from typing import NamedTuple
+
+from trace_to_graph.span_record import SpanRecord
+
+
+class Statement(NamedTuple):
+    text: str
+    parameters: dict[str, object]
+
+
+_ROWS_PER_STATEMENT = 1000
+
+_STEPS = (
+    "MERGE (:Trace {id: row.trace_id})",
+    "MERGE (s:Span {trace_id: row.trace_id, span_id: row.span_id}) "
+    "SET s.name = row.name, s.kind = row.kind, s.start_time = row.start_time, "
+    "s.end_time = row.end_time, s.duration_ms = row.duration_ms, "
+    "s.status = row.status, s.input = row.input, s.output = row.output",
+    "WITH row WHERE row.tool IS NOT NULL MERGE (:Tool {name: row.tool})",
+    "WITH row WHERE row.parent IS NULL "
+    "MATCH (t:Trace {id: row.trace_id}), (s:Span {trace_id: row.trace_id, span_id: row.span_id}) "
+    "MERGE (t)-[:ROOT]->(s)",
+    "WITH row WHERE row.parent IS NOT NULL "
+    "MATCH (p:Span {trace_id: row.trace_id, span_id: row.parent}), "
+    "(c:Span {trace_id: row.trace_id, span_id: row.span_id}) "
+    "MERGE (p)-[:CHILD]->(c)",
+    "WITH row WHERE row.tool IS NOT NULL "
+    "MATCH (s:Span {trace_id: row.trace_id, span_id: row.span_id}), (t:Tool {name: row.tool}) "
+    "MERGE (s)-[:CALLED]->(t)",
+)
+
+
+def build_statements(records: Iterable[SpanRecord]) -> list[Statement]:
+    rows = [_row(r) for r in records]
+    return [
+        Statement(
+            f"UNWIND $rows AS row {step}", {"rows": rows[start : start + _ROWS_PER_STATEMENT]}
+        )
+        for step in _STEPS
+        for start in range(0, len(rows), _ROWS_PER_STATEMENT)
+    ]
+
+
+def _row(record: SpanRecord) -> dict[str, object]:
+    return {
+        "trace_id": record.trace_id,
+        "span_id": record.span_id,
+        "parent": record.parent_span_id,
+        "name": record.name,
+        "kind": record.kind,
+        "start_time": _iso(record.start),
+        "end_time": _iso(record.end),
+        "duration_ms": (record.end - record.start).total_seconds() * 1000,
+        "status": record.status,
+        "input": record.input,
+        "output": record.output,
+        "tool": record.tool_name,
+    }
+
+
+def _iso(moment: datetime) -> str:
+    return moment.strftime("%Y-%m-%dT%H:%M:%S.%fZ")

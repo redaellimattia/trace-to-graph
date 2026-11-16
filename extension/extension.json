@@ -1,0 +1,15 @@
+{
+  "kind": "command",
+  "name": "trace-to-graph",
+  "version": "0.1.0",
+  "protocol": "2025-06-18",
+  "flags": [
+    {
+      "kind": "string",
+      "name": "file",
+      "default": ""
+    }
+  ],
+  "commit": "per-batch",
+  "executable": "trace-to-graph.pyz"
+}
