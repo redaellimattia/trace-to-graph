@@ -8,6 +8,14 @@ from trace_to_graph.span_record import SpanRecord
 
 _EPOCH = datetime(1970, 1, 1, tzinfo=UTC)
 _STATUS_BY_CODE = {0: "UNSET", 1: "OK", 2: "ERROR"}
+_KIND_BY_OPERATION = {
+    "chat": "LLM",
+    "text_completion": "LLM",
+    "generate_content": "LLM",
+    "embeddings": "EMBEDDING",
+    "execute_tool": "TOOL",
+    "invoke_agent": "AGENT",
+}
 _STATUS_BY_NAME = {"STATUS_CODE_UNSET": 0, "STATUS_CODE_OK": 1, "STATUS_CODE_ERROR": 2}
 
 
@@ -23,19 +31,41 @@ def read_span_records(path: Path) -> Iterator[SpanRecord]:
 
 def _to_record(span: dict[str, Any]) -> SpanRecord:
     attributes = _attributes(span.get("attributes", []))
+    kind = _kind(attributes)
     return SpanRecord(
         trace_id=span["traceId"],
         span_id=span["spanId"],
         parent_span_id=span.get("parentSpanId") or None,
         name=span["name"],
-        kind=attributes.get("openinference.span.kind"),
+        kind=kind,
         start=_from_unix_nano(span["startTimeUnixNano"]),
         end=_from_unix_nano(span["endTimeUnixNano"]),
         status=_status(span.get("status", {})),
         input=attributes.get("input.value"),
         output=attributes.get("output.value"),
-        tool_name=attributes.get("tool.name"),
+        tool_name=_first(attributes, "tool.name", "gen_ai.tool.name") if kind == "TOOL" else None,
+        model=_first(attributes, "llm.model_name", "gen_ai.response.model", "gen_ai.request.model"),
+        provider=_first(attributes, "llm.provider", "gen_ai.provider.name"),
+        input_tokens=_first(attributes, "llm.token_count.prompt", "gen_ai.usage.input_tokens"),
+        output_tokens=_first(
+            attributes, "llm.token_count.completion", "gen_ai.usage.output_tokens"
+        ),
+        cost=_as_float(attributes.get("llm.cost.total")),
     )
+
+
+def _kind(attributes: dict[str, Any]) -> str | None:
+    if "openinference.span.kind" in attributes:
+        return attributes["openinference.span.kind"]
+    return _KIND_BY_OPERATION.get(str(attributes.get("gen_ai.operation.name")))
+
+
+def _as_float(value: Any) -> float | None:
+    return None if value is None else float(value)
+
+
+def _first(attributes: dict[str, Any], *keys: str) -> Any:
+    return next((attributes[key] for key in keys if key in attributes), None)
 
 
 def _attributes(entries: list[dict[str, Any]]) -> dict[str, Any]:

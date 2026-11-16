@@ -17,8 +17,11 @@ _STEPS = (
     "MERGE (s:Span {trace_id: row.trace_id, span_id: row.span_id}) "
     "SET s.name = row.name, s.kind = row.kind, s.start_time = row.start_time, "
     "s.end_time = row.end_time, s.duration_ms = row.duration_ms, "
-    "s.status = row.status, s.input = row.input, s.output = row.output",
+    "s.status = row.status, s.input = row.input, s.output = row.output, "
+    "s.input_tokens = row.input_tokens, s.output_tokens = row.output_tokens, s.cost = row.cost",
     "WITH row WHERE row.tool IS NOT NULL MERGE (:Tool {name: row.tool})",
+    "WITH row WHERE row.model IS NOT NULL MERGE (:Model {name: row.model})",
+    "WITH row WHERE row.provider IS NOT NULL MERGE (:Provider {name: row.provider})",
     "WITH row WHERE row.parent IS NULL "
     "MATCH (t:Trace {id: row.trace_id}), (s:Span {trace_id: row.trace_id, span_id: row.span_id}) "
     "MERGE (t)-[:ROOT]->(s)",
@@ -29,6 +32,12 @@ _STEPS = (
     "WITH row WHERE row.tool IS NOT NULL "
     "MATCH (s:Span {trace_id: row.trace_id, span_id: row.span_id}), (t:Tool {name: row.tool}) "
     "MERGE (s)-[:CALLED]->(t)",
+    "WITH row WHERE row.model IS NOT NULL "
+    "MATCH (s:Span {trace_id: row.trace_id, span_id: row.span_id}), (m:Model {name: row.model}) "
+    "MERGE (s)-[:USED_MODEL]->(m)",
+    "WITH row WHERE row.model IS NOT NULL AND row.provider IS NOT NULL "
+    "MATCH (m:Model {name: row.model}), (p:Provider {name: row.provider}) "
+    "MERGE (m)-[:FROM_PROVIDER]->(p)",
 )
 
 
@@ -57,6 +66,11 @@ def _row(record: SpanRecord) -> dict[str, object]:
         "input": record.input,
         "output": record.output,
         "tool": record.tool_name,
+        "model": record.model,
+        "provider": record.provider,
+        "input_tokens": record.input_tokens,
+        "output_tokens": record.output_tokens,
+        "cost": record.cost,
     }
 
 

@@ -15,3 +15,8 @@ class SpanRecord:
     input: str | None
     output: str | None
     tool_name: str | None
+    model: str | None
+    provider: str | None
+    input_tokens: int | None
+    output_tokens: int | None
+    cost: float | None
