@@ -102,7 +102,7 @@ def _base_plan(order: int, start: datetime, rng: random.Random) -> TracePlan:
     )
     if intent == "refund":
         plan.documents = [CURRENT_REFUND_POLICY, "kb/returns-faq", rng.choice(GENERAL_DOCUMENTS)]
-    elif intent == "how_to" or rng.random() < 0.3:
+    elif intent == "how_to":
         plan.documents = rng.sample(GENERAL_DOCUMENTS, 3)
     if rng.random() < 0.6:
         plan.feedback = Feedback(thumbs_up=True)
