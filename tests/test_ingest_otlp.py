@@ -1,6 +1,7 @@
 from pathlib import Path
 
 import pytest
+import relate
 
 from trace_to_graph.ingest import ingest
 from trace_to_graph.writers import InMemoryWriter
@@ -100,12 +101,12 @@ def test_each_tool_name_is_one_node_called_by_its_tool_spans(graph: InMemoryWrit
     ],
 )
 def test_graph_type_keys_reject_a_duplicate_node(graph: InMemoryWriter, duplicate: str) -> None:
-    with pytest.raises(Exception, match="(?i)constraint"):
+    with pytest.raises(relate.Error):
         graph.query(duplicate)
 
 
 def test_graph_type_rejects_a_wrongly_typed_span_property(graph: InMemoryWriter) -> None:
-    with pytest.raises(Exception, match="(?i)constraint"):
+    with pytest.raises(relate.Error):
         graph.query("CREATE (:Span {trace_id: 't', span_id: 's', duration_ms: 'slow'})")
 
 
