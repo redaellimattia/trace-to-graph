@@ -8,6 +8,9 @@ DAYS = 7
 TRACES = 100
 USERS = [f"cust-{1000 + 17 * n}" for n in range(24)]
 FEEDBACK_SCORE = "user_feedback"
+REVIEW_SCORE = "answer_quality"
+REVIEWERS = ("reviewer-ana", "reviewer-ben", "reviewer-chloe")
+REVIEWED_TRACES = 15
 THUMBS_DOWN, THUMBS_UP = 0, 1
 
 CURRENT_REFUND_POLICY = "kb/refund-policy-2024"
@@ -59,6 +62,8 @@ class TracePlan:
     order: int
     documents: list[str] = field(default_factory=list)
     feedback: Feedback | None = None
+    reviewer: str | None = None
+    review_rating: int = 0
 
     @property
     def session(self) -> str:
@@ -87,6 +92,7 @@ def plan_traces(seed: int, bugs: list[PlantedBug]) -> list[TracePlan]:
     _scatter_unrelated_thumbs_down(plans, rng)
     for bug in bugs:
         bug.plant(plans, rng)
+    _assign_reviews(plans, random.Random(f"{seed}-review"))
     return plans
 
 
@@ -116,3 +122,9 @@ UNRELATED_COMMENTS = ("too slow", "answer was generic", "did not address my ques
 def _scatter_unrelated_thumbs_down(plans: list[TracePlan], rng: random.Random) -> None:
     for plan in rng.sample(plans, UNRELATED_THUMBS_DOWN):
         plan.feedback = Feedback(thumbs_up=False, comment=rng.choice(UNRELATED_COMMENTS))
+
+
+def _assign_reviews(plans: list[TracePlan], rng: random.Random) -> None:
+    for plan in rng.sample(plans, REVIEWED_TRACES):
+        plan.reviewer = rng.choice(REVIEWERS)
+        plan.review_rating = rng.randint(1, 5)

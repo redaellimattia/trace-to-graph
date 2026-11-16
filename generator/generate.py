@@ -6,6 +6,7 @@ from generator.bug1 import OutdatedRefundPolicy
 from generator.otlp_json import trace_document
 from generator.plan import (
     FEEDBACK_SCORE,
+    REVIEW_SCORE,
     THUMBS_DOWN,
     THUMBS_UP,
     PlantedBug,
@@ -41,21 +42,35 @@ def generate(seed: int, sample_dir: Path, oracle_path: Path) -> None:
 
 def _scores(plans: list[TracePlan]) -> list[dict[str, object]]:
     rated = [plan for plan in plans if plan.feedback is not None]
-    return [
+    feedback = [
         {
             "id": f"score-{number:03d}",
             "name": FEEDBACK_SCORE,
             "value": THUMBS_DOWN if plan.thumbs_down else THUMBS_UP,
             "stringValue": "False" if plan.thumbs_down else "True",
             "dataType": "BOOLEAN",
-            "source": "ANNOTATION",
+            "source": "API",
             "traceId": plan.trace_id,
             "comment": plan.feedback.comment if plan.feedback else None,
-            "authorUserId": plan.user,
             "timestamp": _iso(plan.start + timedelta(minutes=5 + plan.order % 25)),
         }
         for number, plan in enumerate(rated, start=1)
     ]
+    reviewed = [plan for plan in plans if plan.reviewer is not None]
+    reviews = [
+        {
+            "id": f"review-{number:03d}",
+            "name": REVIEW_SCORE,
+            "value": plan.review_rating,
+            "dataType": "NUMERIC",
+            "source": "ANNOTATION",
+            "traceId": plan.trace_id,
+            "authorUserId": plan.reviewer,
+            "timestamp": _iso(plan.start + timedelta(hours=1 + plan.order % 12)),
+        }
+        for number, plan in enumerate(reviewed, start=1)
+    ]
+    return feedback + reviews
 
 
 def _iso(moment: datetime) -> str:
