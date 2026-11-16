@@ -4,9 +4,11 @@ Agreed design for the [Relate hackathon](https://relate.devpost.com/) entry (dea
 
 ## Pitch
 
-Give Claude Code a connected graph of every Trace your agent produced, so it can answer *why* something went wrong, which trace UIs can't. The graph is the product. The Benchmark against Langfuse is supporting evidence.
+Give your coding agent a connected graph of every Trace your agent produced, so it can answer *why* something went wrong, which trace UIs can't. The graph is the product. The Benchmark against Langfuse is supporting evidence.
 
 **Primary user:** an agent developer debugging their own agent, locally, from a coding agent.
+
+**Which coding agent:** any agent that speaks MCP or can run a shell command works, such as Claude Code, Codex, Cursor, Goose or opencode. Claude Code is the reference agent: the Sample's configuration, the demo and the Benchmark use it.
 
 **Goals:** place in the hackathon, and learn Relate properly. A real user must never hit anything faked for the demo.
 
@@ -27,7 +29,7 @@ Give Claude Code a connected graph of every Trace your agent produced, so it can
 ```
 Export file ──► Adapter ──► Span Records ──► graph builder ──► Cypher batches ──► Relate store (.rl)
                                                                                        │
-                                            Claude Code ◄── relate serve --mcp / relate CLI
+                                           coding agent ◄── relate serve --mcp / relate CLI
 ```
 
 - **Input is an Export file, never a live stream.** JSON and JSONL only. See [ADR-0002](adr/0002-exports-in-span-records-out.md).
@@ -42,6 +44,8 @@ Export file ──► Adapter ──► Span Records ──► graph builder ─
 | OTLP | Collector `file` exporter (enveloped `resourceSpans`), Phoenix `spans/otlpv1` (flat list); OpenInference and OTel GenAI Conventions | M1 |
 | Langfuse | `observations_v2` plus `scores`, as JSON or JSONL from the UI, API v2 or blob export | M5 |
 | Braintrust | Span NDJSON from `bt sync pull` or S3 export | M8 |
+
+**Scores:** OTLP has no standard field for Scores, and platforms keep them separately. An OTLP Export can come with an optional Scores sidecar file (`--scores`), in the same record shape as Langfuse's score Export. The Langfuse Adapter reads its real scores file the same way.
 
 LangSmith (Parquet only) and Arize AX (flat dataframe) are listed as future work. Claude Code's own OTel traces are out of scope for now.
 
@@ -84,7 +88,9 @@ Initial relationships, refined in M1:
 - **Vectors (later):** an optional `--embed` that calls any OpenAI-compatible embeddings endpoint, with local Ollama documented as the default. It uses stdlib HTTP, so the extension stays dependency-free.
 - **How vectors are queried:** only as "similar to this node". Relate has no built-in embedding function, so a free-text query vector would need an extra tool next to Relate's MCP server.
 
-## Querying from Claude Code
+## Querying from a coding agent
+
+Nothing below depends on one agent. Claude Code is used for the Sample configuration because it's the reference agent; other agents need only their own MCP config or shell permission.
 
 - **Two first-class paths:**
   - Relate's MCP server: `relate serve --mcp stdio --database agent.rl --read-only`, which exposes `get_schema` and `read_cypher`.
@@ -113,10 +119,16 @@ The Planted Bugs also use `Release`, `Environment` and `Agent`, so every Shared 
 
 ## Testing
 
-1. **Adapter tests:** the mapping from each Export format and Convention to Span Records. Written test-first.
-2. **Graph tests:** ingest a small fixture into an in-memory `relate-db`, then check counts and key paths.
-3. **Cookbook tests:** every Cookbook query must reproduce the Oracle's answer on the Sample.
-4. **Equivalence tests (M5):** the Sample ingested as OTLP, as a Langfuse Round Trip export and as a Phoenix Round Trip export must give the same graph.
+Tests check public behaviour only. The Span Record stays internal, so it can be refactored without breaking tests.
+
+1. **Main seam: Export in, graph out.** Give an Export to the ingestion entry point, writing into an in-memory `relate-db`, then check the graph with Cypher. Written test-first. It covers:
+   - every Adapter and Convention, with one small fixture per format;
+   - **equivalence (M5):** the Sample as OTLP, as a Langfuse Round Trip and as a Phoenix Round Trip gives the same graph;
+   - **Cookbook against Oracle:** every Cookbook query returns the Oracle's answer on the Sample.
+
+   A lower-level test is added only when a format edge case can't be seen through the graph.
+2. **Extension smoke test:** the real `relate run trace-to-graph` on a small Export. It needs the `relate` CLI and is marked as an integration test.
+3. **Benchmark seam:** a question and a System in, a scored Trial out. A fake `claude` executable checks the isolation setup and returns canned output, so tests make no API calls.
 
 ## Benchmark
 
@@ -146,7 +158,7 @@ The Planted Bugs also use `Release`, `Environment` and `Agent`, so every Shared 
 | Path | Contents | Who needs it |
 |---|---|---|
 | `src/` | Adapters, graph builder, extension entry point | Everyone |
-| `sample/` | Exports, prebuilt `agent.rl`, Claude Code config, `trace-forensics` skill | Judges and users |
+| `sample/` | Exports, prebuilt `agent.rl`, coding-agent config (Claude Code as reference), `trace-forensics` skill | Judges and users |
 | `generator/` | Sample generator and Oracle | Maintainers |
 | `bench/` | Questions, Trial runner, published results | Maintainers |
 | `dev/platforms/` | OTel Collector, Phoenix, pinned download of Langfuse's official compose file | Maintainers, only for Round Trips and Benchmark stage 2 |
@@ -164,7 +176,7 @@ Each milestone is one PR into `main`, and `main` always has a working state.
 | M0 | Spike | Confirm a Python extension runs under `relate run`; Claude Code queries the store through MCP and through the CLI; read-only access works; two readers can open one `.rl` together. If the extension path fails, ADR-0001 is reopened. |
 | M1 | Core | Span Record, OTLP Adapter (both Conventions), graph builder, graph type, extension. Adapter and graph tests pass. |
 | M2 | Sample | Generator with the five Planted Bugs, the Oracle, committed OTLP Sample and `agent.rl` |
-| M3 | Claude path | `sample/` config, the `trace-forensics` skill and Cookbook, Investigation Reports with Mermaid. Cookbook tests pass. |
+| M3 | Agent path | `sample/` config, the `trace-forensics` skill and Cookbook, Investigation Reports with Mermaid. Cookbook tests pass. |
 | M4 | Submittable | README quickstart, demo script, Devpost draft |
 | M5 | Langfuse | Langfuse Adapter, Score and Person nodes, Round Trips through Langfuse and Phoenix, equivalence tests |
 | M6 | Benchmark stage 1 | Written comparison over about 50 questions |
