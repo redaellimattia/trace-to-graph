@@ -1,0 +1,102 @@
+{
+  "data": [
+    {
+      "trace_id": "c1000000000000000000000000000000",
+      "span_id": "c100000000000001",
+      "parent_span_id": null,
+      "name": "answer",
+      "kind": "SPAN_KIND_INTERNAL",
+      "start_time_unix_nano": "1700001000000000000",
+      "end_time_unix_nano": "1700001004000000000",
+      "attributes": [
+        {"key": "openinference.span.kind", "value": {"string_value": "CHAIN"}},
+        {"key": "user.id", "value": {"string_value": "u-77"}},
+        {"key": "session.id", "value": {"string_value": "s-77"}}
+      ],
+      "status": {"code": 1, "message": ""},
+      "events": []
+    },
+    {
+      "trace_id": "c1000000000000000000000000000000",
+      "span_id": "c100000000000002",
+      "parent_span_id": "c100000000000001",
+      "name": "draft",
+      "kind": "SPAN_KIND_CLIENT",
+      "start_time_unix_nano": "1700001000500000000",
+      "end_time_unix_nano": "1700001002500000000",
+      "attributes": [
+        {"key": "openinference.span.kind", "value": {"string_value": "LLM"}},
+        {"key": "llm.model_name", "value": {"string_value": "gpt-4o"}},
+        {"key": "llm.provider", "value": {"string_value": "openai"}},
+        {"key": "llm.token_count.prompt", "value": {"int_value": 120}},
+        {"key": "llm.token_count.completion", "value": {"int_value": 45}},
+        {"key": "llm.cost.total", "value": {"double_value": 0.0031}},
+        {"key": "prompt.id", "value": {"string_value": "refund-answer"}},
+        {"key": "llm.prompt_template.version", "value": {"string_value": "v3"}},
+        {"key": "input.value", "value": {"string_value": "Explain the refund window"}},
+        {"key": "output.value", "value": {"string_value": "Refunds are accepted within 30 days"}}
+      ],
+      "status": {"code": 1, "message": ""},
+      "events": []
+    },
+    {
+      "trace_id": "c1000000000000000000000000000000",
+      "span_id": "c100000000000003",
+      "parent_span_id": "c100000000000001",
+      "name": "kb_search",
+      "kind": "SPAN_KIND_INTERNAL",
+      "start_time_unix_nano": "1700001000100000000",
+      "end_time_unix_nano": "1700001000400000000",
+      "attributes": [
+        {"key": "openinference.span.kind", "value": {"string_value": "RETRIEVER"}},
+        {"key": "retrieval.documents.0.document.id", "value": {"string_value": "kb/refunds"}},
+        {"key": "retrieval.documents.0.document.score", "value": {"double_value": 0.9}},
+        {"key": "retrieval.documents.0.document.content", "value": {"string_value": "Refunds within 30 days."}},
+        {"key": "retrieval.documents.1.document.id", "value": {"string_value": "kb/shipping"}},
+        {"key": "retrieval.documents.1.document.score", "value": {"double_value": 0.4}}
+      ],
+      "status": {"code": 1, "message": ""},
+      "events": []
+    },
+    {
+      "trace_id": "c1000000000000000000000000000000",
+      "span_id": "c100000000000004",
+      "parent_span_id": "c100000000000001",
+      "name": "crm_lookup",
+      "kind": "SPAN_KIND_INTERNAL",
+      "start_time_unix_nano": "1700001002600000000",
+      "end_time_unix_nano": "1700001003000000000",
+      "attributes": [
+        {"key": "openinference.span.kind", "value": {"string_value": "TOOL"}},
+        {"key": "tool.name", "value": {"string_value": "crm_lookup"}}
+      ],
+      "status": {"code": 2, "message": "boom"},
+      "events": [
+        {
+          "name": "exception",
+          "time_unix_nano": "1700001002900000000",
+          "attributes": [
+            {"key": "exception.type", "value": {"string_value": "TimeoutError"}},
+            {"key": "exception.message", "value": {"string_value": "crm_lookup timed out"}}
+          ]
+        }
+      ]
+    },
+    {
+      "trace_id": "c1000000000000000000000000000000",
+      "span_id": "c100000000000005",
+      "parent_span_id": "c100000000000001",
+      "name": "planner",
+      "kind": "SPAN_KIND_INTERNAL",
+      "start_time_unix_nano": "1700001003100000000",
+      "end_time_unix_nano": "1700001003900000000",
+      "attributes": [
+        {"key": "openinference.span.kind", "value": {"string_value": "AGENT"}},
+        {"key": "agent.name", "value": {"string_value": "planner"}}
+      ],
+      "status": {"code": 1, "message": ""},
+      "events": []
+    }
+  ],
+  "next_cursor": null
+}

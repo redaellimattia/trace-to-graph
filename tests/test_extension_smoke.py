@@ -86,3 +86,36 @@ def test_relate_run_trace_to_graph_writes_a_queryable_store(tmp_path: Path) -> N
         ).stdout
     )["data"]
     assert scores == [{"id": "sc-1"}, {"id": "sc-2"}, {"id": "sc-3"}]
+
+
+def test_relate_run_trace_to_graph_ingests_a_flat_phoenix_export(tmp_path: Path) -> None:
+    env = {**os.environ, "XDG_CONFIG_HOME": str(tmp_path / "config")}
+    store = tmp_path / "agent.rl"
+    package = tmp_path / "package"
+    subprocess.run(
+        [sys.executable, str(ROOT / "scripts" / "build_extension.py"), str(package)], check=True
+    )
+    _relate(env, "extension", "install", "trace-to-graph", "--from", str(package), "--force")
+
+    _relate(
+        env,
+        "run",
+        "trace-to-graph",
+        "--file",
+        str(ROOT / "tests" / "fixtures" / "phoenix_equivalence_flat.json"),
+        "-d",
+        str(store),
+    )
+
+    rows = json.loads(
+        _relate(
+            env,
+            "query",
+            "-d",
+            str(store),
+            "--read-only",
+            "--json",
+            "MATCH (s:Span) RETURN count(s) AS n",
+        ).stdout
+    )["data"]
+    assert rows == [{"n": 5}]

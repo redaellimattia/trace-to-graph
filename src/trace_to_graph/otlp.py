@@ -1,8 +1,6 @@
-import json
 import re
-from collections.abc import Iterator
+from collections.abc import Iterable, Iterator
 from datetime import UTC, datetime, timedelta
-from pathlib import Path
 from typing import Any
 
 from trace_to_graph.span_record import RetrievedDocument, SpanRecord
@@ -24,15 +22,55 @@ _DOCUMENT_KEY = re.compile(r"retrieval\.documents\.(\d+)\.document\.(\w+)")
 _STATUS_BY_NAME = {"STATUS_CODE_UNSET": 0, "STATUS_CODE_OK": 1, "STATUS_CODE_ERROR": 2}
 
 
-def read_span_records(path: Path) -> Iterator[SpanRecord]:
-    for line in path.read_text().splitlines():
-        if not line.strip():
-            continue
-        for resource in json.loads(line).get("resourceSpans", []):
+def is_enveloped(document: Any) -> bool:
+    return isinstance(document, dict) and isinstance(document.get("resourceSpans"), list)
+
+
+def is_flat(document: Any) -> bool:
+    return _flat_spans(document) is not None
+
+
+def enveloped_records(documents: Iterable[Any]) -> Iterator[SpanRecord]:
+    for document in documents:
+        for resource in document["resourceSpans"]:
             resource_attributes = _attributes(resource.get("resource", {}).get("attributes", []))
             for scope in resource.get("scopeSpans", []):
                 for span in scope.get("spans", []):
                     yield _to_record(span, resource_attributes)
+
+
+def flat_records(documents: Iterable[Any]) -> Iterator[SpanRecord]:
+    for document in documents:
+        for span in _flat_spans(document) or []:
+            yield _to_record(span, {})
+
+
+def _flat_spans(document: Any) -> list[dict[str, Any]] | None:
+    if isinstance(document, dict) and isinstance(document.get("data"), list):
+        document = document["data"]
+    if isinstance(document, dict):
+        document = [document]
+    if not isinstance(document, list):
+        return None
+    spans = [_camel_keys(span) for span in document]
+    if spans and all(
+        isinstance(span, dict) and "traceId" in span and "spanId" in span for span in spans
+    ):
+        return spans
+    return None
+
+
+def _camel_keys(value: Any) -> Any:
+    if isinstance(value, dict):
+        return {_camel(key): _camel_keys(item) for key, item in value.items()}
+    if isinstance(value, list):
+        return [_camel_keys(item) for item in value]
+    return value
+
+
+def _camel(key: str) -> str:
+    head, *rest = key.split("_")
+    return head + "".join(part.capitalize() for part in rest)
 
 
 def _to_record(span: dict[str, Any], resource: dict[str, Any]) -> SpanRecord:

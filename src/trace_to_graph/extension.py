@@ -4,6 +4,7 @@ from collections.abc import Iterator, Sequence
 from pathlib import Path
 from typing import Any
 
+from trace_to_graph.formats import UnknownFormatError
 from trace_to_graph.graph import Statement
 from trace_to_graph.ingest import IngestSummary, ingest
 
@@ -106,11 +107,14 @@ def main() -> None:
     envelope = client.start()
     if not envelope.get("file"):
         raise SystemExit(f"{NAME}: --file is required")
-    summary = ingest(
-        Path(envelope["file"]),
-        ExtensionWriter(client),
-        scores=Path(envelope["scores"]) if envelope.get("scores") else None,
-    )
+    try:
+        summary = ingest(
+            Path(envelope["file"]),
+            ExtensionWriter(client),
+            scores=Path(envelope["scores"]) if envelope.get("scores") else None,
+        )
+    except UnknownFormatError as error:
+        raise SystemExit(f"{NAME}: {error}") from error
     client.call(
         "report_output",
         {

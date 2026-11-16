@@ -2,9 +2,9 @@ from collections.abc import Iterable
 from dataclasses import dataclass
 from pathlib import Path
 
+from trace_to_graph.formats import read_span_records
 from trace_to_graph.graph import build_statements
 from trace_to_graph.graph_type import GRAPH_TYPE, SPAN_TEXT_INDEX
-from trace_to_graph.otlp import read_span_records
 from trace_to_graph.score_record import ScoreRecord
 from trace_to_graph.scores import read_score_records
 from trace_to_graph.span_record import SpanRecord
