@@ -2,42 +2,51 @@
 
 ## Answer
 
-Refund answers are wrong when the `retrieve` Span ranks the outdated Document `kb/refund-policy-2023` first. That Document says refunds are allowed within 60 days, but the current `kb/refund-policy-2024` says 30. All 12 Traces that retrieved the 2023 Document answered "60 days", and 10 of them got a thumbs-down: `0a35c94e`, `324e219f`, `37db066e`, `6ccf1177`, `80f18beb`, `8caac4ec`, `ba4c42b5`, `d6853cba`, `e5938f43`, `fa94ff91`. Release and Model do not explain it: the stale Document appears on both releases and with both Models at about the same rate.
+The `retrieve` Span ranks the outdated Document `kb/refund-policy-2023` ("refunded within 60 days") first in 12 Traces, and the agent quotes it word for word. In every one of those 12 Traces the answer gives the 60-day window, while the current `kb/refund-policy-2024` says 30 days. 10 of the 12 Traces got a thumbs-down, all with the comment "refund window was wrong". The 23 Traces that retrieved only the 2024 policy all answered "30 days" and got 2 thumbs-down. The problem shows up on all four Releases (1.8.1, 1.9.0, 2.3.0, 2.4.0), so no single Release introduced it. The 10 thumbs-down Traces are `d6853cba`, `e5938f43`, `324e219f`, `37db066e`, `80f18beb`, `8caac4ec`, `ba4c42b5`, `0a35c94e`, `fa94ff91` and `6ccf1177`.
 
 ## Evidence
 
-| Document at rank 1 | Traces | With feedback | Thumbs-down | Thumbs-down rate | Answer says |
-|---|---|---|---|---|---|
-| `kb/refund-policy-2023` ("60 days") | 12 | 12 | 10 | 83% | 60 days in 12 of 12 |
-| `kb/refund-policy-2024` ("30 days") | 23 | 13 | 2 | 15% | 30 days in 23 of 23 |
+Thumbs-down rate per retrieved Document (top rows):
 
-- No Trace retrieved both refund Documents. Each refund Trace saw exactly one version, always at rank 1. The 2023 retrieval scores were 0.900 to 0.919.
-- Baseline: 18 of the 71 Traces with feedback got a thumbs-down, out of 100 Traces in total. The 2023 Document alone accounts for 10 of those 18.
-- All 12 stale answers read "According to our policy: Refund policy (2023): purchases can be refunded within 60 days." The agent repeated the retrieved text exactly, so the problem is what was retrieved, not how the LLM used it.
-- The stale Document shows up the same way across releases and Models: release 1.8.1 / gpt-4o-mini had 7 stale of 20 refund Traces, and release 2.3.0 / claude-sonnet-4 had 5 stale of 15.
-- In the Cookbook ranking, the next Documents are `kb/returns-faq` at a 29% thumbs-down rate and `kb/account-setup` at 25%. Both are near the baseline, and the returns-faq figure includes the stale-refund Traces.
+| Document | Traces | Thumbs-down | Rate |
+|---|---|---|---|
+| kb/refund-policy-2023 | 12 | 10 | 83% |
+| kb/returns-faq | 58 | 17 | 29% |
+| kb/account-setup | 28 | 7 | 25% |
+| kb/billing-cycles | 38 | 7 | 18% |
+| kb/refund-policy-2024 | 23 | 2 | 9% |
+
+Refund Traces, grouped by which policy Document was retrieved:
+
+| Retrieved | Traces | Thumbs-down | Thumbs-up | Answer says "60 days" | Answer says "30 days" | Rank of 2023 doc |
+|---|---|---|---|---|---|---|
+| 2023 only | 12 | 10 | 2 | 12 | 0 | 1 |
+| 2024 only | 23 | 2 | 11 | 0 | 23 | n/a |
+
+No Trace retrieved both versions. Release split of 2023-policy Traces: 1.8.1 = 3, 1.9.0 = 4, 2.3.0 = 2, 2.4.0 = 3.
+
+Example Trace `0a35c94e`: the user asks "I was charged for order 10210 and want my money back. Can I get a refund?" The `retrieve` Span returns `kb/refund-policy-2023` at rank 1, and the agent answers "According to our policy: Refund policy (2023): purchases can be refunded within 60 days." The Score comment is "refund window was wrong".
 
 ## Diagram
 
 ```mermaid
 flowchart LR
   SC1(["Score user_feedback=0"]) -->|JUDGES| T1["Trace 0a35c94e"]
-  T1 -->|ROOT| S1("Span support_agent")
+  T1 -->|ROOT| S1("Span invoke_agent support_agent")
   S1 -->|CHILD| S2("Span retrieve")
-  S2 -->|RETRIEVED| D1[("kb/refund-policy-2023")]
-  SC2(["Score user_feedback=0"]) -->|JUDGES| T2["Trace 324e219f"]
-  T2 -->|ROOT| S3("Span support_agent")
+  S2 -->|RETRIEVED rank 1| D1[("kb/refund-policy-2023")]
+  SC2(["Score user_feedback=0"]) -->|JUDGES| T2["Trace d6853cba"]
+  T2 -->|ROOT| S3("Span invoke_agent support_agent")
   S3 -->|CHILD| S4("Span retrieve")
-  S4 -->|RETRIEVED| D1
-  SCX(["+8 more thumbs-down Scores"]) -->|JUDGES| TX["+8 more Traces"]
-  TX -->|ROOT| SX("+8 more Spans")
-  SX -->|RETRIEVED| D1
+  S4 -->|RETRIEVED rank 1| D1
+  X["+8 more thumbs-down Traces"] -.->|RETRIEVED| D1
+  T3["23 Traces with 2024 policy"] -.->|RETRIEVED| D2[("kb/refund-policy-2024")]
   style D1 fill:#fdd,stroke:#c00
 ```
 
 ## Cypher
 
-Cookbook `document-behind-thumbs-down.cypher`: Documents ranked by thumbs-down rate.
+Cookbook `document-behind-thumbs-down.cypher`: find the Documents with the highest thumbs-down rate.
 
 ```cypher
 MATCH (d:Document)<-[:RETRIEVED]-(:Span)<-[:CHILD*0..]-(:Span)<-[:ROOT]-(t:Trace)
@@ -51,67 +60,51 @@ ORDER BY thumbs_down_rate DESC
 LIMIT 3
 ```
 
-Content of each Document, to see the 60-day and 30-day conflict.
+Count Traces and thumbs-down for every Document, with its content.
 
 ```cypher
-MATCH (d:Document) RETURN d.id AS id, substring(d.content, 0, 200) AS content
+MATCH (d:Document)<-[r:RETRIEVED]-(:Span)<-[:CHILD*0..]-(:Span)<-[:ROOT]-(t:Trace)
+OPTIONAL MATCH (t)<-[:JUDGES]-(s:Score {name: 'user_feedback', value: 0})
+WITH d, count(DISTINCT t) AS traces, count(DISTINCT CASE WHEN s IS NULL THEN NULL ELSE t END) AS thumbs_down
+RETURN d.id AS document, traces, thumbs_down, substring(d.content, 0, 160) AS content
+ORDER BY thumbs_down DESC
 ```
 
-Thumbs-down rate and retrieval rank for the 2023 and 2024 refund Documents.
+Compare feedback and the refund window in the answer, 2023 policy against 2024 policy.
 
 ```cypher
-MATCH (t:Trace)-[:ROOT]->(:Span)-[:CHILD*0..]->(s:Span)-[r:RETRIEVED]->(d:Document)
+MATCH (t:Trace)-[:ROOT]->(root:Span)-[:CHILD*0..]->(s:Span)-[r:RETRIEVED]->(d:Document)
 WHERE d.id STARTS WITH 'kb/refund-policy'
-WITH d.id AS doc, t, min(r.rank) AS best_rank
 OPTIONAL MATCH (t)<-[:JUDGES]-(sc:Score {name: 'user_feedback'})
-WITH doc, t, best_rank, max(CASE WHEN sc.value = 0 THEN 1 ELSE 0 END) AS down, count(sc) AS scored
-RETURN doc, count(t) AS traces, sum(down) AS thumbs_down, sum(CASE WHEN scored > 0 THEN 1 ELSE 0 END) AS with_feedback, collect(DISTINCT best_rank) AS ranks
-ORDER BY doc
+WITH t, root, collect(DISTINCT d.id) AS policies, min(CASE WHEN d.id = 'kb/refund-policy-2023' THEN r.rank END) AS rank_2023, collect(DISTINCT sc.value) AS feedback
+WITH t, root, CASE WHEN 'kb/refund-policy-2023' IN policies AND 'kb/refund-policy-2024' IN policies THEN 'both' WHEN 'kb/refund-policy-2023' IN policies THEN '2023 only' ELSE '2024 only' END AS retrieved, rank_2023, feedback
+RETURN retrieved, count(*) AS traces,
+  sum(CASE WHEN 0.0 IN feedback THEN 1 ELSE 0 END) AS thumbs_down,
+  sum(CASE WHEN 1.0 IN feedback THEN 1 ELSE 0 END) AS thumbs_up,
+  sum(CASE WHEN root.output CONTAINS '60 days' THEN 1 ELSE 0 END) AS says_60_days,
+  sum(CASE WHEN root.output CONTAINS '30 days' THEN 1 ELSE 0 END) AS says_30_days,
+  collect(DISTINCT rank_2023) AS ranks_2023
+ORDER BY retrieved
 ```
 
-Checks that the answer text follows the retrieved Document, split by feedback.
+Split policy retrievals by Release, to rule out a single bad Release.
 
 ```cypher
-MATCH (t:Trace)-[:ROOT]->(root:Span)-[:CHILD*0..]->(s:Span)-[:RETRIEVED]->(d:Document)
+MATCH (t:Trace)-[:ROOT]->(root:Span)-[:CHILD*0..]->(s:Span)-[r:RETRIEVED]->(d:Document)
 WHERE d.id STARTS WITH 'kb/refund-policy'
-WITH t, root, collect(DISTINCT d.id) AS docs
-OPTIONAL MATCH (t)<-[:JUDGES]-(sc:Score {name: 'user_feedback'})
-RETURN docs, root.name AS root_span, sc.value AS feedback,
-  CASE WHEN root.output CONTAINS '60 days' THEN '60' WHEN root.output CONTAINS '30 days' THEN '30' ELSE 'other' END AS answer_days,
-  count(t) AS traces
-ORDER BY traces DESC
+OPTIONAL MATCH (t)-[:ON_RELEASE]->(rel:Release)
+RETURN d.id AS document, rel.name AS release, s.name AS retriever_span, r.rank AS rank, count(DISTINCT t) AS traces
+ORDER BY document, release
 ```
 
-Every Trace that retrieved the stale Document, with rank, score, feedback and answer.
+List the feedback comments on thumbs-down Traces that retrieved the 2023 policy.
 
 ```cypher
-MATCH (t:Trace)-[:ROOT]->(:Span)-[:CHILD*0..]->(s:Span)-[r:RETRIEVED]->(d:Document {id: 'kb/refund-policy-2023'})
-MATCH (t)-[:ROOT]->(root:Span)
-OPTIONAL MATCH (t)<-[:JUDGES]-(sc:Score {name: 'user_feedback'})
-RETURN t.id AS trace, s.name AS retriever_span, r.rank AS rank, r.score AS score, sc.value AS feedback, substring(root.output, 0, 120) AS answer
-ORDER BY feedback, trace
-```
-
-Rules out Release and Model as the cause.
-
-```cypher
-MATCH (t:Trace)-[:ROOT]->(:Span)-[:CHILD*0..]->(s:Span)-[:RETRIEVED]->(d:Document)
-WHERE d.id STARTS WITH 'kb/refund-policy'
-WITH DISTINCT t, d.id AS doc
-OPTIONAL MATCH (t)-[:ON_RELEASE]->(r:Release)
-OPTIONAL MATCH (t)-[:ROOT]->(:Span)-[:CHILD*0..]->(:Span)-[:USED_MODEL]->(m:Model)
-RETURN doc, r.name AS release, collect(DISTINCT m.name) AS models, count(DISTINCT t) AS traces
-ORDER BY doc, release
-```
-
-Baseline feedback across all Traces.
-
-```cypher
-MATCH (t:Trace)
-OPTIONAL MATCH (t)<-[:JUDGES]-(sc:Score {name: 'user_feedback'})
-RETURN count(DISTINCT t) AS traces, count(DISTINCT CASE WHEN sc IS NOT NULL THEN t END) AS with_feedback, count(DISTINCT CASE WHEN sc.value = 0 THEN t END) AS thumbs_down
+MATCH (t:Trace)-[:ROOT]->(:Span)-[:CHILD*0..]->(:Span)-[:RETRIEVED]->(:Document {id: 'kb/refund-policy-2023'})
+MATCH (t)<-[:JUDGES]-(sc:Score {name: 'user_feedback', value: 0})
+RETURN sc.comment AS comment, count(DISTINCT t) AS traces
 ```
 
 ## Schema Gaps
 
-The graph shows that the stale Document is retrieved, but not why the retriever picks it over the 2024 version. There is no index or Document version metadata: no `Document.valid_from`/`superseded` property and no `(Document)-[:SUPERSEDED_BY]->(Document)`. The retrieval query text is also not stored on `RETRIEVED`. The fix is outside the graph: remove or deprecate `kb/refund-policy-2023` in the knowledge base index.
+The graph shows which policy Document caused the wrong answers. It cannot show why the retriever picked the 2023 version over the 2024 one for these 12 queries. `Document` has no validity date or status property, and there is no `(Document)-[:SUPERSEDED_BY]->(Document)` relationship. The `retrieve` Span's index or filter configuration is not modelled either. Related fact the graph does show: the 2023 Document is still in the retrievable corpus, and it ranks first whenever it is returned.
