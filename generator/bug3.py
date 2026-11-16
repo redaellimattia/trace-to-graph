@@ -7,7 +7,6 @@ from generator.plan import (
     FALLBACK_TOKENS,
     RECOVERY_RETRIES,
     RETRY_TOKENS,
-    SERVICES,
     TracePlan,
     llm_cost,
 )
@@ -43,18 +42,13 @@ class CrmTimeoutCascade:
 
     def oracle(self, plans: list[TracePlan]) -> dict[str, Any]:
         affected = [p for p in plans if p.crm_failure == "timeout"]
-        model = SERVICES[0].model
-        assert all(p.service.model == model for p in affected)
-        extra_per_trace = round(
-            RECOVERY_RETRIES * llm_cost(model, *RETRY_TOKENS) + llm_cost(model, *FALLBACK_TOKENS), 6
-        )
+        extra_total = round(sum(_recovery_cost(p.model) for p in affected), 6)
         return {
             "name": "crm_lookup timeouts cause retries and fallbacks that inflate cost",
             "tool": "crm_lookup",
             "error_signature": ERROR_SIGNATURE,
             "affected_traces": sorted(p.trace_id for p in affected),
-            "extra_cost_per_trace": extra_per_trace,
-            "extra_cost_total": round(extra_per_trace * len(affected), 6),
+            "extra_cost_total": extra_total,
             "answer_definition": (
                 "The Error Signature whose failed Spans have the highest total cost over their "
                 "subtrees (the failed Span and its descendants). Affected Traces are the Traces "
@@ -66,3 +60,7 @@ class CrmTimeoutCascade:
                 "Spans are decoys."
             ),
         }
+
+
+def _recovery_cost(model: str) -> float:
+    return RECOVERY_RETRIES * llm_cost(model, *RETRY_TOKENS) + llm_cost(model, *FALLBACK_TOKENS)

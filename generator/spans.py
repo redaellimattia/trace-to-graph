@@ -19,7 +19,6 @@ from generator.plan import (
     RECOVERY_RETRIES,
     RETRY_REPLY,
     RETRY_TOKENS,
-    TOOLS,
     TracePlan,
     crm_timeout_message,
     llm_cost,
@@ -58,23 +57,23 @@ class Renderer:
     def __init__(self, seed: int, plans: list[TracePlan]) -> None:
         self._ids = PlannedIds(seed)
         self._rng = random.Random(f"{seed}-render")
-        services = {plan.service.name: plan.service for plan in plans}
+        deployments = {(p.service.name, p.release, p.environment) for p in plans}
         self._recorders = {
-            name: _Recorder(
+            (name, release, environment): _Recorder(
                 Resource(
                     {
-                        "service.name": service.name,
-                        "service.version": service.version,
-                        "deployment.environment.name": service.environment,
+                        "service.name": name,
+                        "service.version": release,
+                        "deployment.environment.name": environment,
                     }
                 ),
                 self._ids,
             )
-            for name, service in services.items()
+            for name, release, environment in sorted(deployments)
         }
 
     def render(self, plan: TracePlan) -> tuple[Resource, list[ReadableSpan]]:
-        recorder = self._recorders[plan.service.name]
+        recorder = self._recorders[plan.service.name, plan.release, plan.environment]
         recorder.exporter.clear()
         self._ids.next_trace_id = int(plan.trace_id, 16)
         _Trace(plan, recorder.tracer, self._rng).build()
@@ -96,7 +95,7 @@ class _Trace:
         root = self._start(name, self._agent_attributes(), parent=None)
         context = trace.set_span_in_context(root)
         self._llm(context, "plan", "Look up the knowledge base and the account.")
-        for tool in TOOLS[plan.intent]:
+        for tool in plan.tools:
             for _ in range(plan.search_kb_calls if tool == "search_kb" else 1):
                 self._tool(context, tool)
         final = self._answer()
@@ -175,15 +174,16 @@ class _Trace:
         tokens: tuple[int, int] | None = None,
     ) -> None:
         service = self.plan.service
+        model = self.plan.model
         tokens_in, tokens_out = tokens or (self.rng.randint(300, 900), self.rng.randint(40, 260))
         if self.openinference:
             attributes: dict[str, Any] = {
                 "openinference.span.kind": "LLM",
-                "llm.model_name": service.model,
+                "llm.model_name": model,
                 "llm.provider": service.provider,
                 "llm.token_count.prompt": tokens_in,
                 "llm.token_count.completion": tokens_out,
-                "llm.cost.total": llm_cost(service.model, tokens_in, tokens_out),
+                "llm.cost.total": llm_cost(model, tokens_in, tokens_out),
             }
             if prompt:
                 attributes["prompt.id"] = PROMPT_NAME
@@ -193,12 +193,12 @@ class _Trace:
             attributes = {
                 "gen_ai.operation.name": "chat",
                 "gen_ai.provider.name": service.provider,
-                "gen_ai.request.model": service.model,
-                "gen_ai.response.model": service.model,
+                "gen_ai.request.model": model,
+                "gen_ai.response.model": model,
                 "gen_ai.usage.input_tokens": tokens_in,
                 "gen_ai.usage.output_tokens": tokens_out,
             }
-            name = f"chat {service.model}"
+            name = f"chat {model}"
         span = self._start(name, {**attributes, "input.value": self.question}, context)
         self._tick(0.4, 2.2)
         self._finish(span, reply)
@@ -211,7 +211,7 @@ class _Trace:
                 "openinference.span.kind": "AGENT",
                 "agent.name": "support_agent",
                 "session.id": plan.session,
-                "tag.tags": [plan.intent],
+                "tag.tags": plan.tags,
                 **common,
             }
         return {

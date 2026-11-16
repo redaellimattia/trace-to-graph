@@ -28,7 +28,16 @@ DOCUMENTS = {
 GENERAL_DOCUMENTS = [d for d in DOCUMENTS if "refund-policy" not in d]
 
 
-PRICE_PER_TOKEN = {"claude-sonnet-4": 0.000006, "gpt-4o-mini": 0.0000004}
+PRICE_PER_TOKEN = {
+    "claude-sonnet-4": 0.000006,
+    "claude-opus-4": 0.00003,
+    "gpt-4o-mini": 0.0000004,
+}
+ENVIRONMENTS = ("production-eu", "production-us")
+RELEASE_CHANGE = EPOCH + timedelta(days=3)
+ENTERPRISE_USERS = USERS[::2]
+ENTERPRISE_TAG = "plan:enterprise"
+FREE_TAG = "plan:free"
 CRM_TIMEOUT_SECONDS = 30
 RECOVERY_RETRIES = 2
 RETRY_TOKENS = (700, 90)
@@ -37,10 +46,11 @@ RETRY_REPLY = "Retrying the account lookup."
 FALLBACK_REPLY = "The account system is unavailable, so I will answer from general policy."
 PROMPT_NAME = "support-answer"
 TOOLS = {
-    "refund": ("search_kb", "crm_lookup", "issue_refund"),
-    "order_status": ("crm_lookup",),
+    "refund": ("search_kb", "crm_lookup", "issue_refund", "send_receipt_sms"),
+    "order_status": ("crm_lookup", "track_shipment"),
     "how_to": ("search_kb",),
 }
+ONLY_FOR_SERVICE = {"issue_refund": "support-web", "send_receipt_sms": "support-mobile"}
 
 
 def crm_timeout_message(account: str) -> str:
@@ -54,9 +64,8 @@ def llm_cost(model: str, tokens_in: int, tokens_out: int) -> float:
 @dataclass(frozen=True)
 class ServiceProfile:
     name: str
-    version: str
+    releases: tuple[str, str]
     convention: str
-    environment: str
     model: str
     provider: str
 
@@ -67,9 +76,9 @@ class ServiceProfile:
 
 SERVICES = (
     ServiceProfile(
-        "support-web", "2.3.0", "openinference", "production", "claude-sonnet-4", "anthropic"
+        "support-web", ("2.3.0", "2.4.0"), "openinference", "claude-sonnet-4", "anthropic"
     ),
-    ServiceProfile("support-mobile", "1.8.1", "genai", "production", "gpt-4o-mini", "openai"),
+    ServiceProfile("support-mobile", ("1.8.1", "1.9.0"), "genai", "gpt-4o-mini", "openai"),
 )
 
 
@@ -87,6 +96,9 @@ class TracePlan:
     intent: str
     start: datetime
     order: int
+    release: str
+    environment: str
+    model: str
     documents: list[str] = field(default_factory=list)
     feedback: Feedback | None = None
     prompt_version: str = "v1"
@@ -98,6 +110,18 @@ class TracePlan:
     @property
     def session(self) -> str:
         return f"sess-{self.user}-{self.start:%m%d}"
+
+    @property
+    def tools(self) -> tuple[str, ...]:
+        return tuple(
+            t
+            for t in TOOLS[self.intent]
+            if ONLY_FOR_SERVICE.get(t, self.service.name) == self.service.name
+        )
+
+    @property
+    def tags(self) -> list[str]:
+        return [self.intent, ENTERPRISE_TAG if self.user in ENTERPRISE_USERS else FREE_TAG]
 
     @property
     def uses_search_kb(self) -> bool:
@@ -127,6 +151,7 @@ def plan_traces(seed: int, bugs: list[PlantedBug]) -> list[TracePlan]:
         for _ in range(TRACES)
     )
     plans = [_base_plan(n, start, rng) for n, start in enumerate(starts)]
+    _assign_deployments(plans, random.Random(f"{seed}-deploy"))
     _scatter_unrelated_thumbs_down(plans, rng)
     for bug in bugs:
         bug.plant(plans, rng)
@@ -136,13 +161,18 @@ def plan_traces(seed: int, bugs: list[PlantedBug]) -> list[TracePlan]:
 
 def _base_plan(order: int, start: datetime, rng: random.Random) -> TracePlan:
     intent = rng.choices(["refund", "order_status", "how_to"], weights=[40, 30, 30])[0]
+    trace_id = f"{rng.getrandbits(128):032x}"
+    service = rng.choice(SERVICES)
     plan = TracePlan(
-        trace_id=f"{rng.getrandbits(128):032x}",
-        service=rng.choice(SERVICES),
+        trace_id=trace_id,
+        service=service,
         user=rng.choice(USERS),
         intent=intent,
         start=start,
         order=order,
+        release=service.releases[start >= RELEASE_CHANGE],
+        environment=ENVIRONMENTS[0],
+        model=service.model,
     )
     if intent == "refund":
         plan.documents = [CURRENT_REFUND_POLICY, "kb/returns-faq", rng.choice(GENERAL_DOCUMENTS)]
@@ -160,6 +190,11 @@ UNRELATED_COMMENTS = ("too slow", "answer was generic", "did not address my ques
 def _scatter_unrelated_thumbs_down(plans: list[TracePlan], rng: random.Random) -> None:
     for plan in rng.sample(plans, UNRELATED_THUMBS_DOWN):
         plan.feedback = Feedback(thumbs_up=False, comment=rng.choice(UNRELATED_COMMENTS))
+
+
+def _assign_deployments(plans: list[TracePlan], rng: random.Random) -> None:
+    for plan in plans:
+        plan.environment = rng.choice(ENVIRONMENTS)
 
 
 def _assign_reviews(plans: list[TracePlan], rng: random.Random) -> None:

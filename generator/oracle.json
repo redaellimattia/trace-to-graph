@@ -52,10 +52,53 @@
       ],
       "answer_definition": "The Error Signature whose failed Spans have the highest total cost over their subtrees (the failed Span and its descendants). Affected Traces are the Traces with a Span failed with that Error Signature. Extra cost is that subtree cost: a healthy crm_lookup Span has no costed descendants, so the baseline is zero. It covers two retry Spans, each with one LLM Span, and one fallback LLM Span. Only OpenInference Traces are affected, because OTel GenAI has no cost attribute. Other crm_lookup failures with a different Error Signature and no recovery Spans are decoys.",
       "error_signature": "TimeoutError: crm_lookup timed out after <n> ms for account <n>",
-      "extra_cost_per_trace": 0.02688,
-      "extra_cost_total": 0.24192,
+      "extra_cost_total": 0.88704,
       "name": "crm_lookup timeouts cause retries and fallbacks that inflate cost",
       "tool": "crm_lookup"
+    },
+    "4": {
+      "affected_traces": [
+        "324e219ff94b589b30840b2e4f10edcf",
+        "685f834293cd7a975a46726019692797",
+        "68fec09359049a0f898ff63e67dc829f",
+        "719b0271012997930bfcdbb2683ffaf4",
+        "800dcda7239945c4a539db243765823d",
+        "832ddce8977c96b2c2fa8fe406aaee39",
+        "86a2b606a9d35e57c4409de1ca0d66b6",
+        "8caac4ec16889c3f18a9686b2312af2b",
+        "c710e3b800382bc74f2187e17327f5ea"
+      ],
+      "answer_definition": "Among combinations of Release, Environment and plan Tag with at least 3 Traces on the expensive Model, the one with the highest share of its Traces on that Model. Affected Traces are the Traces of that combination on the expensive Model. Only the OpenInference Service carries plan Tags. Expensive-Model Traces in other combinations are legitimate decoys, never a whole combination.",
+      "environment": "production-eu",
+      "min_expensive_traces": 3,
+      "model": "claude-opus-4",
+      "name": "Enterprise Traces are routed to the expensive Model from one Release",
+      "release": "2.4.0",
+      "release_change": "2025-03-06T00:00:00+00:00",
+      "segment": "plan:enterprise"
+    },
+    "5": {
+      "answer_definition": "The Tools called from more than one Service, each with the Services that call it. Each Service uses one Convention, so a Tool shared by both Services is one Tool node fed by tool.name and gen_ai.tool.name. Tools called from a single Service are decoys.",
+      "conventions": {
+        "support-mobile": "genai",
+        "support-web": "openinference"
+      },
+      "name": "One Tool is reported under both Conventions",
+      "shared_tools": {
+        "crm_lookup": [
+          "support-mobile",
+          "support-web"
+        ],
+        "search_kb": [
+          "support-mobile",
+          "support-web"
+        ],
+        "track_shipment": [
+          "support-mobile",
+          "support-web"
+        ]
+      },
+      "tool": "track_shipment"
     }
   },
   "seed": 20250303

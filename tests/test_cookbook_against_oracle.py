@@ -67,3 +67,44 @@ def test_the_error_signature_behind_the_cost_inflation_is_the_one_the_oracle_pla
     assert rows[0]["error_signature"] == oracle["error_signature"]
     assert sorted(rows[0]["affected_traces"]) == oracle["affected_traces"]
     assert rows[0]["subtree_cost"] == pytest.approx(oracle["extra_cost_total"])
+
+
+def test_the_release_environment_and_segment_behind_the_expensive_model_are_the_planted_ones(
+    tmp_path: Path,
+) -> None:
+    writer, planted = _ingested_sample(tmp_path)
+    oracle = planted["4"]
+
+    rows = writer.query((COOKBOOK / "release-behind-expensive-model-routing.cypher").read_text())
+
+    assert rows[0]["release"] == oracle["release"]
+    assert rows[0]["environment"] == oracle["environment"]
+    assert rows[0]["segment"] == oracle["segment"]
+    assert rows[0]["model"] == oracle["model"]
+    assert sorted(rows[0]["expensive_traces"]) == oracle["affected_traces"]
+
+
+def test_the_tools_called_from_more_than_one_service_are_the_ones_the_oracle_planted(
+    tmp_path: Path,
+) -> None:
+    writer, planted = _ingested_sample(tmp_path)
+    oracle = planted["5"]
+
+    rows = writer.query((COOKBOOK / "tools-called-from-several-services.cypher").read_text())
+
+    assert {row["tool"]: sorted(row["services"]) for row in rows} == oracle["shared_tools"]
+
+
+ALL_LABELS = {
+    "Agent", "Document", "Environment", "ErrorSignature", "Model", "Person", "Prompt",
+    "PromptVersion", "Provider", "Release", "Score", "Service", "Session", "Span", "Tag",
+    "Tool", "Trace", "User",
+}  # fmt: skip
+
+
+def test_every_label_in_the_graph_type_has_nodes_in_the_sample(tmp_path: Path) -> None:
+    writer, _ = _ingested_sample(tmp_path)
+
+    rows = writer.query("MATCH (n) RETURN labels(n)[0] AS label, count(n) AS nodes")
+
+    assert {row["label"] for row in rows} == ALL_LABELS
