@@ -33,7 +33,7 @@ cd sample && claude
 
 `sample/agent.rl` is a prebuilt graph of the Sample, so step 3 works without ingesting anything. Ask it a question from [Suggested questions](#suggested-questions-and-expected-answers).
 
-To rebuild the graph from the Export instead, run this from the repository root (close any agent session first):
+To rebuild the graph from the Export instead, run this from the repository root (close any agent session first). It rewrites the tracked `agent.rl` in place and is safe to repeat; it does not duplicate data:
 
 ```bash
 relate run trace-to-graph --file sample/traces.jsonl --scores sample/scores.json -d sample/agent.rl
