@@ -60,6 +60,10 @@ class ServiceProfile:
     model: str
     provider: str
 
+    @property
+    def is_openinference(self) -> bool:
+        return self.convention == "openinference"
+
 
 SERVICES = (
     ServiceProfile(

@@ -7,6 +7,7 @@ from generator.plan import (
     FALLBACK_TOKENS,
     RECOVERY_RETRIES,
     RETRY_TOKENS,
+    SERVICES,
     TracePlan,
     llm_cost,
 )
@@ -26,7 +27,7 @@ class CrmTimeoutCascade:
         window = [
             p
             for p in plans
-            if p.service.convention == "openinference"
+            if p.service.is_openinference
             and p.uses_crm_lookup
             and CLUSTER_START <= p.start < CLUSTER_END
         ]
@@ -42,10 +43,10 @@ class CrmTimeoutCascade:
 
     def oracle(self, plans: list[TracePlan]) -> dict[str, Any]:
         affected = [p for p in plans if p.crm_failure == "timeout"]
+        model = SERVICES[0].model
+        assert all(p.service.model == model for p in affected)
         extra_per_trace = round(
-            sum(llm_cost(affected[0].service.model, *RETRY_TOKENS) for _ in range(RECOVERY_RETRIES))
-            + llm_cost(affected[0].service.model, *FALLBACK_TOKENS),
-            6,
+            RECOVERY_RETRIES * llm_cost(model, *RETRY_TOKENS) + llm_cost(model, *FALLBACK_TOKENS), 6
         )
         return {
             "name": "crm_lookup timeouts cause retries and fallbacks that inflate cost",

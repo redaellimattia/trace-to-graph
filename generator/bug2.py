@@ -13,10 +13,14 @@ class SearchLoopUnderPromptV2:
     id = "2"
 
     def plant(self, plans: list[TracePlan], rng: random.Random) -> None:
-        instrumented = [p for p in plans if p.service.convention == "openinference"]
+        instrumented = [p for p in plans if p.service.is_openinference]
         for plan in rng.sample(instrumented, len(instrumented) // 2):
             plan.prompt_version = LOOPING_PROMPT_VERSION
-        candidates = [p for p in instrumented if p.prompt_version == "v2" and p.uses_search_kb]
+        candidates = [
+            p
+            for p in instrumented
+            if p.prompt_version == LOOPING_PROMPT_VERSION and p.uses_search_kb
+        ]
         stale = [p for p in candidates if OUTDATED_REFUND_POLICY in p.documents]
         rest = [p for p in candidates if p not in stale]
         looping = rng.sample(stale, min(LOOPING_ON_STALE_RETRIEVAL, len(stale)))
