@@ -22,7 +22,7 @@ The `sample/` folder holds a synthetic support agent: 100 Traces, two Services u
 
 - A stdlib-only Python Relate extension (ADR-0001), so judges install only `relate` and `python3`.
 - Adapters turn each Export record into one platform-independent Span Record; the graph builder knows nothing about Source Platforms (ADR-0002).
-- An 18-label Relate graph type with keys, and batched Cypher writes through the extension's MCP channel.
+- A Relate graph type with keys, and batched Cypher writes through the extension's MCP channel.
 - A seeded generator on the OTel Python SDK writes the Sample and an Oracle, the record of what was planted. Cookbook queries are tested against the Oracle.
 - Agent config for Claude Code as the reference agent; any MCP- or shell-capable agent works.
 
@@ -35,7 +35,7 @@ The `sample/` folder holds a synthetic support agent: 100 Traces, two Services u
 
 ## Accomplishments
 
-- A working path from Export to graph to an agent-written Investigation Report, verified from a fresh clone with no Docker and no platform account.
+- A working path from Export to graph to an agent-written Investigation Report, verified from a fresh local clone with isolated Relate config, no Docker and no Source Platform account. The repository is not published yet, so the `--github` install path is untested.
 - Five Planted Bugs, each answered by a Cookbook query that matches the Oracle.
 - Ingestion that reports skipped records and unmapped attribute keys instead of failing quietly.
 
@@ -47,7 +47,7 @@ The `sample/` folder holds a synthetic support agent: 100 Traces, two Services u
 
 ## What's next
 
-- **Planned (M5):** Langfuse Adapter, Score and Person nodes, Round Trips through Langfuse and Phoenix with equivalence tests.
+- **Planned (M5):** Langfuse Adapter, Scores and Persons from a real Source Platform's Export, Round Trips through Langfuse and Phoenix with equivalence tests.
 - **Planned (M6, M7):** a Benchmark of about 50 questions comparing Relate through MCP and CLI with Langfuse's MCP server and ClickHouse. **Placeholder:** no results yet; add the table here only once measured.
 - **Stretch (M8):** `--embed` vectors, Braintrust Adapter, datasets and experiments, a conventions metagraph.
 
@@ -58,7 +58,7 @@ The `sample/` folder holds a synthetic support agent: 100 Traces, two Services u
 | Relate and connected context | 30 | Shared Entities connect Traces across Services and Conventions; a typed graph with keys; a full-text index; ships as a Relate extension; agents use Relate's MCP server and CLI read-only. |
 | Functionality and completeness | 25 | End to end today: OTLP in both Conventions, Scores sidecar, five Planted Bugs answered correctly, agent skill and example report. Langfuse and Braintrust Adapters are planned, not claimed. |
 | Usefulness | 20 | One user (an agent developer debugging locally) and one problem (why, across Traces). The Benchmark is the intended evidence and is planned, not done. |
-| Documentation and reproducibility | 15 | README quickstart without Docker, committed Sample and prebuilt graph, design doc, ADRs, a glossary, and a clean-clone verification. |
+| Documentation and reproducibility | 15 | README quickstart without Docker, committed Sample and prebuilt graph, design doc, ADRs, a glossary, and a fresh-clone check of the quickstart (local, not yet from a published release). |
 | Creativity | 10 | "OTLP into a graph" has prior art (below); we do not claim novelty there. The angle is agent-first forensics with a skill, Cookbook and checkable Planted Bugs. |
 
 ## Prior art

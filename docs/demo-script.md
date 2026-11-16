@@ -24,6 +24,6 @@ Use the OTLP Sample in place of the Langfuse steps. Everything on screen is real
 
 ## Notes
 
-- Answers vary in wording between runs. Rehearse once and keep a good take.
+- Answers vary in wording between attempts. Rehearse once and keep a good take.
 - Mermaid does not render in the terminal. Open the report outside it.
 - Keep the Langfuse comparison honest: it shows effort, not that Langfuse cannot answer. The Benchmark decides that.

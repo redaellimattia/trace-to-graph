@@ -14,7 +14,7 @@ Terms such as Trace, Span, Export, Adapter and Shared Entity are defined in [GLO
 
 ## Quickstart
 
-You need `python3` (3.12 or newer), `git`, and a coding agent. No Docker, no platform account and no API key beyond your coding agent's own. The extension uses only the Python standard library, so building it needs no `uv` and no `pip`.
+You need `python3` (3.12 or newer), `git`, and a coding agent. No Docker, no Source Platform account and no API key beyond your coding agent's own. The extension uses only the Python standard library, so building it needs no `uv` and no `pip`.
 
 The repository is not published yet, so these steps work from a local clone.
 
@@ -72,7 +72,7 @@ Point the agent at `sample/.claude/skills/trace-forensics/SKILL.md`. It holds th
 
 ## Suggested questions and expected answers
 
-Open `claude` in `sample/` and ask these. The Sample has 100 Traces over 7 days from two Services, with five Planted Bugs. The expected answers come from the Oracle in `generator/oracle.json`. The agent's wording varies between runs, but the named entity should match.
+Open `claude` in `sample/` and ask these. The Sample has 100 Traces over 7 days from two Services, with five Planted Bugs. The expected answers come from the Oracle in `generator/oracle.json`. The agent's wording varies between attempts, but the named entity should match.
 
 | Ask | Expected answer |
 |---|---|
@@ -166,7 +166,7 @@ trace-to-graph: wrote 100 traces and 675 spans, 86 scores (0 skipped)
 
 ## Status
 
-Working: OTLP ingestion in both Conventions, Scores, the Sample with five Planted Bugs and Oracle, the agent path and Cookbook. Planned: the Langfuse Adapter (M5), the Benchmark against Langfuse (M6 and M7), and stretch work (M8). No Benchmark results exist yet.
+Working: OTLP ingestion in both Conventions, Scores, the Sample with five Planted Bugs and Oracle, the agent path and Cookbook. Planned (milestones in [docs/design.md](docs/design.md)): the Langfuse Adapter with Round Trips (M5), the Benchmark against Langfuse (M6 and M7), and stretch work (M8). No Benchmark results exist yet.
 
 ## Development
 
