@@ -3,6 +3,8 @@ from datetime import datetime, timedelta
 from pathlib import Path
 
 from generator.bug1 import OutdatedRefundPolicy
+from generator.bug2 import SearchLoopUnderPromptV2
+from generator.bug3 import CrmTimeoutCascade
 from generator.otlp_json import trace_document
 from generator.plan import (
     FEEDBACK_SCORE,
@@ -21,7 +23,7 @@ SCORES_FILE = "scores.json"
 
 
 def planted_bugs() -> list[PlantedBug]:
-    return [OutdatedRefundPolicy()]
+    return [OutdatedRefundPolicy(), SearchLoopUnderPromptV2(), CrmTimeoutCascade()]
 
 
 def generate(seed: int, sample_dir: Path, oracle_path: Path) -> None:

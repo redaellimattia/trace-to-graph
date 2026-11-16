@@ -10,19 +10,26 @@ from opentelemetry.sdk.trace.export.in_memory_span_exporter import InMemorySpanE
 from opentelemetry.sdk.trace.id_generator import IdGenerator
 from opentelemetry.trace import Span, Status, StatusCode, Tracer
 
-from generator.plan import DOCUMENTS, TracePlan
+from generator.plan import (
+    CRM_TIMEOUT_SECONDS,
+    DOCUMENTS,
+    FALLBACK_REPLY,
+    FALLBACK_TOKENS,
+    PROMPT_NAME,
+    RECOVERY_RETRIES,
+    RETRY_REPLY,
+    RETRY_TOKENS,
+    TOOLS,
+    TracePlan,
+    crm_timeout_message,
+    llm_cost,
+)
 
 SCOPE = "support-agent"
-_PRICE_PER_TOKEN = {"claude-sonnet-4": 0.000006, "gpt-4o-mini": 0.0000004}
 _QUESTIONS = {
     "refund": "I was charged for order {n} and want my money back. Can I get a refund?",
     "order_status": "Where is order {n}? It has not arrived yet.",
     "how_to": "How do I get started with my new account {n}?",
-}
-_TOOLS = {
-    "refund": ("search_kb", "crm_lookup", "issue_refund"),
-    "order_status": ("crm_lookup",),
-    "how_to": ("search_kb",),
 }
 
 
@@ -89,8 +96,9 @@ class _Trace:
         root = self._start(name, self._agent_attributes(), parent=None)
         context = trace.set_span_in_context(root)
         self._llm(context, "plan", "Look up the knowledge base and the account.")
-        for tool in _TOOLS[plan.intent]:
-            self._tool(context, tool)
+        for tool in TOOLS[plan.intent]:
+            for _ in range(plan.search_kb_calls if tool == "search_kb" else 1):
+                self._tool(context, tool)
         final = self._answer()
         self._llm(context, "answer", final, prompt=True)
         self._finish(root, final)
@@ -109,10 +117,40 @@ class _Trace:
         name = tool if self.openinference else f"execute_tool {tool}"
         span = self._start(name, {**attributes, "input.value": self.question}, context)
         child_context = trace.set_span_in_context(span)
+        if tool == "crm_lookup" and self.plan.crm_failure:
+            self._fail_crm_lookup(span, child_context)
+            return
         if tool == "search_kb" and self.plan.documents:
             self._retrieve(child_context)
         self._tick(0.2, 0.9)
         self._finish(span, f"{tool} done")
+
+    def _fail_crm_lookup(self, span: Span, context: Any) -> None:
+        account = self.plan.user
+        if self.plan.crm_failure == "timeout":
+            self._tick(CRM_TIMEOUT_SECONDS, CRM_TIMEOUT_SECONDS)
+            for _ in range(RECOVERY_RETRIES):
+                retry = self._start(
+                    "retry crm_lookup", {"openinference.span.kind": "CHAIN"}, context
+                )
+                self._llm(
+                    trace.set_span_in_context(retry), "retry_plan", RETRY_REPLY, tokens=RETRY_TOKENS
+                )
+                self._finish(retry, None)
+            self._llm(context, "fallback_answer", FALLBACK_REPLY, tokens=FALLBACK_TOKENS)
+            self._fail(span, "TimeoutError", crm_timeout_message(account))
+        else:
+            self._tick(0.1, 0.3)
+            self._fail(span, "ConnectionError", f"connection reset by peer while reading {account}")
+
+    def _fail(self, span: Span, error_type: str, message: str) -> None:
+        span.add_event(
+            "exception",
+            {"exception.type": error_type, "exception.message": message},
+            timestamp=_nanos(self.now),
+        )
+        span.set_status(Status(StatusCode.ERROR))
+        span.end(end_time=_nanos(self.now))
 
     def _retrieve(self, context: Any) -> None:
         attributes: dict[str, Any] = {
@@ -128,9 +166,16 @@ class _Trace:
         self._tick(0.1, 0.4)
         self._finish(span, None)
 
-    def _llm(self, context: Any, step: str, reply: str, prompt: bool = False) -> None:
+    def _llm(
+        self,
+        context: Any,
+        step: str,
+        reply: str,
+        prompt: bool = False,
+        tokens: tuple[int, int] | None = None,
+    ) -> None:
         service = self.plan.service
-        tokens_in, tokens_out = self.rng.randint(300, 900), self.rng.randint(40, 260)
+        tokens_in, tokens_out = tokens or (self.rng.randint(300, 900), self.rng.randint(40, 260))
         if self.openinference:
             attributes: dict[str, Any] = {
                 "openinference.span.kind": "LLM",
@@ -138,13 +183,11 @@ class _Trace:
                 "llm.provider": service.provider,
                 "llm.token_count.prompt": tokens_in,
                 "llm.token_count.completion": tokens_out,
-                "llm.cost.total": round(
-                    (tokens_in + tokens_out) * _PRICE_PER_TOKEN[service.model], 6
-                ),
+                "llm.cost.total": llm_cost(service.model, tokens_in, tokens_out),
             }
             if prompt:
-                attributes["prompt.id"] = "support-answer"
-                attributes["llm.prompt_template.version"] = "v1"
+                attributes["prompt.id"] = PROMPT_NAME
+                attributes["llm.prompt_template.version"] = self.plan.prompt_version
             name = step
         else:
             attributes = {

@@ -28,6 +28,29 @@ DOCUMENTS = {
 GENERAL_DOCUMENTS = [d for d in DOCUMENTS if "refund-policy" not in d]
 
 
+PRICE_PER_TOKEN = {"claude-sonnet-4": 0.000006, "gpt-4o-mini": 0.0000004}
+CRM_TIMEOUT_SECONDS = 30
+RECOVERY_RETRIES = 2
+RETRY_TOKENS = (700, 90)
+FALLBACK_TOKENS = (2400, 500)
+RETRY_REPLY = "Retrying the account lookup."
+FALLBACK_REPLY = "The account system is unavailable, so I will answer from general policy."
+PROMPT_NAME = "support-answer"
+TOOLS = {
+    "refund": ("search_kb", "crm_lookup", "issue_refund"),
+    "order_status": ("crm_lookup",),
+    "how_to": ("search_kb",),
+}
+
+
+def crm_timeout_message(account: str) -> str:
+    return f"crm_lookup timed out after {CRM_TIMEOUT_SECONDS * 1000} ms for account {account}"
+
+
+def llm_cost(model: str, tokens_in: int, tokens_out: int) -> float:
+    return round((tokens_in + tokens_out) * PRICE_PER_TOKEN[model], 6)
+
+
 @dataclass(frozen=True)
 class ServiceProfile:
     name: str
@@ -62,12 +85,23 @@ class TracePlan:
     order: int
     documents: list[str] = field(default_factory=list)
     feedback: Feedback | None = None
+    prompt_version: str = "v1"
+    search_kb_calls: int = 1
+    crm_failure: str | None = None
     reviewer: str | None = None
     review_rating: int = 0
 
     @property
     def session(self) -> str:
         return f"sess-{self.user}-{self.start:%m%d}"
+
+    @property
+    def uses_search_kb(self) -> bool:
+        return "search_kb" in TOOLS[self.intent]
+
+    @property
+    def uses_crm_lookup(self) -> bool:
+        return "crm_lookup" in TOOLS[self.intent]
 
     @property
     def thumbs_down(self) -> bool:

@@ -20,6 +20,42 @@
         "score_name": "user_feedback",
         "value": 0
       }
+    },
+    "2": {
+      "affected_traces": [
+        "41870bc726ba78766fd07e1e76b571ae",
+        "8caac4ec16889c3f18a9686b2312af2b",
+        "af05e8119e251039ac2aa9ab7a486fda",
+        "b7a1a8e2c0cc44e9f3f742e8f573b001",
+        "ba4c42b5cd0b6c9ede4bb0922aa15b49",
+        "bf7316485256fa5de7884d21977c8eac",
+        "c6deaf9999d018ea851411c5014dbb56",
+        "faa0cf109b8083168f5d2411e2d2d56f"
+      ],
+      "answer_definition": "Among Prompt Versions, the one with the highest share of its Traces that contain 4 or more search_kb Spans. Affected Traces are the Traces of that Prompt Version with 4 or more search_kb Spans, always consecutive under the root Span. Only the OpenInference Service carries Prompt Versions, because OTel GenAI has no attribute for the version, so OTel GenAI Traces are outside this bug.",
+      "loop_threshold": 4,
+      "name": "Prompt Version v2 makes search_kb loop",
+      "prompt": "support-answer",
+      "prompt_version": "v2"
+    },
+    "3": {
+      "affected_traces": [
+        "00be1373f1cb6a5b6d157da5a95ded45",
+        "5088e1ba9a27c5e5bf53216a9e323cd4",
+        "719b0271012997930bfcdbb2683ffaf4",
+        "800dcda7239945c4a539db243765823d",
+        "80f18beba302694bfa9a4a9b1c056949",
+        "832ddce8977c96b2c2fa8fe406aaee39",
+        "86a2b606a9d35e57c4409de1ca0d66b6",
+        "8caac4ec16889c3f18a9686b2312af2b",
+        "ab0958394bb1104f13522d2c5cf15711"
+      ],
+      "answer_definition": "The Error Signature whose failed Spans have the highest total cost over their subtrees (the failed Span and its descendants). Affected Traces are the Traces with a Span failed with that Error Signature. Extra cost is that subtree cost: a healthy crm_lookup Span has no costed descendants, so the baseline is zero. It covers two retry Spans, each with one LLM Span, and one fallback LLM Span. Only OpenInference Traces are affected, because OTel GenAI has no cost attribute. Other crm_lookup failures with a different Error Signature and no recovery Spans are decoys.",
+      "error_signature": "TimeoutError: crm_lookup timed out after <n> ms for account <n>",
+      "extra_cost_per_trace": 0.02688,
+      "extra_cost_total": 0.24192,
+      "name": "crm_lookup timeouts cause retries and fallbacks that inflate cost",
+      "tool": "crm_lookup"
     }
   },
   "seed": 20250303

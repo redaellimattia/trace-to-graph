@@ -34,6 +34,15 @@ def _span(span: ReadableSpan) -> dict[str, Any]:
         "attributes": _attributes(span.attributes or {}),
         "status": {"code": _STATUS[span.status.status_code.name]},
     }
+    if span.events:
+        document["events"] = [
+            {
+                "name": event.name,
+                "timeUnixNano": str(event.timestamp),
+                "attributes": _attributes(event.attributes or {}),
+            }
+            for event in span.events
+        ]
     if span.parent is not None:
         document["parentSpanId"] = f"{span.parent.span_id:016x}"
     return document
