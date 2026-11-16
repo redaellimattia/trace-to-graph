@@ -16,6 +16,7 @@ WHO_WHERE_FIXTURE = Path(__file__).parent / "fixtures" / "who_and_where.jsonl"
 LLM_FIXTURE = Path(__file__).parent / "fixtures" / "openinference_llm.jsonl"
 USED_FIXTURE = Path(__file__).parent / "fixtures" / "prompts_documents_errors.jsonl"
 TRACE_F3 = "f3" + "0" * 30
+STATUS_FIXTURE = Path(__file__).parent / "fixtures" / "status_messages.jsonl"
 
 
 @pytest.fixture(scope="module")
@@ -460,4 +461,21 @@ def test_full_text_search_finds_spans_by_a_keyword_in_their_input_or_output(
         {"span": "f100000000000002"},
         {"span": "f100000000000003"},
         {"span": "f200000000000002"},
+    ]
+
+
+def test_an_errored_span_without_an_exception_event_fails_with_its_status_message() -> None:
+    writer = InMemoryWriter()
+    ingest(STATUS_FIXTURE, writer)
+
+    rows = writer.query(
+        "MATCH (s:Span)-[:FAILED_WITH]->(e:ErrorSignature) "
+        "RETURN s.span_id AS span, e.name AS name, e.kind AS kind ORDER BY span"
+    )
+
+    shared = "Error: upstream returned <n> for <str>"
+    assert rows == [
+        {"span": "d100000000000002", "name": shared, "kind": "Error"},
+        {"span": "d100000000000003", "name": shared, "kind": "Error"},
+        {"span": "d100000000000004", "name": "ValueError: bad input", "kind": "ValueError"},
     ]

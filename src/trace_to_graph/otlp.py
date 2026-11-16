@@ -75,7 +75,8 @@ def _to_record(span: dict[str, Any], resource: dict[str, Any]) -> SpanRecord:
         prompt_version=_text(attributes, "llm.prompt_template.version") if is_llm else None,
         documents=_documents(attributes) if kind == "RETRIEVER" else (),
         error_type=_text(exception, "exception.type"),
-        error_message=_text(exception, "exception.message"),
+        error_message=_text(exception, "exception.message")
+        or (_text(span.get("status", {}), "message") if status == "ERROR" else None),
     )
 
 
@@ -87,7 +88,7 @@ def _kind(attributes: dict[str, Any]) -> str | None:
 
 def _text(attributes: dict[str, Any], *keys: str) -> str | None:
     value = _first_present(attributes, *keys)
-    return str(value) if value not in (None, "") else None
+    return str(value) if value is not None and str(value).strip() else None
 
 
 def _documents(attributes: dict[str, Any]) -> tuple[RetrievedDocument, ...]:
