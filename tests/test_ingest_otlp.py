@@ -15,8 +15,7 @@ TRACE_E3 = "e3" + "0" * 30
 WHO_WHERE_FIXTURE = Path(__file__).parent / "fixtures" / "who_and_where.jsonl"
 LLM_FIXTURE = Path(__file__).parent / "fixtures" / "openinference_llm.jsonl"
 USED_FIXTURE = Path(__file__).parent / "fixtures" / "prompts_documents_errors.jsonl"
-TRACE_F1 = "f1" + "0" * 30
-TRACE_F2 = "f2" + "0" * 30
+TRACE_F3 = "f3" + "0" * 30
 
 
 @pytest.fixture(scope="module")
@@ -436,12 +435,17 @@ def test_only_errored_spans_with_an_exception_link_to_an_error_signature(
     used_and_failed: InMemoryWriter,
 ) -> None:
     rows = used_and_failed.query(
-        "MATCH (:Span {trace_id: '" + "f3" + "0" * 30 + "'})-[:FAILED_WITH]->(e) RETURN e"
+        f"MATCH (:Span {{trace_id: '{TRACE_F3}'}})-[:FAILED_WITH]->(e) RETURN e"
     )
-    signatures = used_and_failed.query("MATCH (e:ErrorSignature) RETURN e.name AS name")
+    signatures = used_and_failed.query(
+        "MATCH (e:ErrorSignature) RETURN e.name AS name ORDER BY name"
+    )
 
     assert rows == []
-    assert len(signatures) == 2
+    assert signatures == [
+        {"name": "TimeoutError: crm_lookup timed out after <n> for customer <str> (request <n>)"},
+        {"name": "ValueError: bad input"},
+    ]
 
 
 def test_full_text_search_finds_spans_by_a_keyword_in_their_input_or_output(

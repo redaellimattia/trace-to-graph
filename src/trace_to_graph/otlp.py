@@ -72,10 +72,10 @@ def _to_record(span: dict[str, Any], resource: dict[str, Any]) -> SpanRecord:
         agent=_text(attributes, "agent.name", "gen_ai.agent.name"),
         release=_text(resource, "service.version"),
         prompt_name=_text(attributes, *_PROMPT_NAME_KEYS) if is_llm else None,
+        prompt_version=_text(attributes, "llm.prompt_template.version") if is_llm else None,
         documents=_documents(attributes) if kind == "RETRIEVER" else (),
         error_type=_text(exception, "exception.type"),
         error_message=_text(exception, "exception.message"),
-        prompt_version=_text(attributes, "llm.prompt_template.version") if is_llm else None,
     )
 
 

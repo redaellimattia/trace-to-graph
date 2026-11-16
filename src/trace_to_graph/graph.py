@@ -2,7 +2,7 @@ from collections.abc import Iterable
 from datetime import datetime
 from typing import NamedTuple
 
-from trace_to_graph.error_signature import normalise_message
+from trace_to_graph.error_signature import error_signature
 from trace_to_graph.span_record import SpanRecord
 
 
@@ -102,14 +102,11 @@ def build_statements(records: Iterable[SpanRecord]) -> list[Statement]:
 
 
 def _row(record: SpanRecord) -> dict[str, object]:
-    error_kind = record.error_type or ("Error" if record.error_message else None)
-    error_message = normalise_message(record.error_message or "")
+    signature = error_signature(record.error_type, record.error_message)
     return {
-        "error_name": f"{error_kind}: {error_message}"
-        if error_kind and error_message
-        else error_kind,
-        "error_kind": error_kind,
-        "error_message": error_message if error_kind else None,
+        "error_name": signature.name if signature else None,
+        "error_kind": signature.kind if signature else None,
+        "error_message": signature.message if signature else None,
         "trace_id": record.trace_id,
         "span_id": record.span_id,
         "parent": record.parent_span_id,
