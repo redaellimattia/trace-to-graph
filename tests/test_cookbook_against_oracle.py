@@ -9,6 +9,11 @@ from trace_to_graph.ingest import ingest
 from trace_to_graph.writers import InMemoryWriter
 
 COOKBOOK = Path(__file__).parent.parent / "sample/.claude/skills/trace-forensics/cookbook"
+ALL_LABELS = {
+    "Agent", "Document", "Environment", "ErrorSignature", "Model", "Person", "Prompt",
+    "PromptVersion", "Provider", "Release", "Score", "Service", "Session", "Span", "Tag",
+    "Tool", "Trace", "User",
+}  # fmt: skip
 
 
 def _ingested_sample(tmp_path: Path) -> tuple[InMemoryWriter, dict[str, Any]]:
@@ -82,6 +87,7 @@ def test_the_release_environment_and_segment_behind_the_expensive_model_are_the_
     assert rows[0]["segment"] == oracle["segment"]
     assert rows[0]["model"] == oracle["model"]
     assert sorted(rows[0]["expensive_traces"]) == oracle["affected_traces"]
+    assert rows[0]["expensive_share"] > rows[1]["expensive_share"]
 
 
 def test_the_tools_called_from_more_than_one_service_are_the_ones_the_oracle_planted(
@@ -93,13 +99,7 @@ def test_the_tools_called_from_more_than_one_service_are_the_ones_the_oracle_pla
     rows = writer.query((COOKBOOK / "tools-called-from-several-services.cypher").read_text())
 
     assert {row["tool"]: sorted(row["services"]) for row in rows} == oracle["shared_tools"]
-
-
-ALL_LABELS = {
-    "Agent", "Document", "Environment", "ErrorSignature", "Model", "Person", "Prompt",
-    "PromptVersion", "Provider", "Release", "Score", "Service", "Session", "Span", "Tag",
-    "Tool", "Trace", "User",
-}  # fmt: skip
+    assert oracle["tool"] in oracle["shared_tools"]
 
 
 def test_every_label_in_the_graph_type_has_nodes_in_the_sample(tmp_path: Path) -> None:

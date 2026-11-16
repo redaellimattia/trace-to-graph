@@ -105,14 +105,14 @@ Nothing below depends on one agent. Claude Code is used for the Sample configura
   - Built on the OTel Python SDK, with explicit timestamps and a fixed seed.
   - Text is templated, never written by an LLM.
   - It writes collector-format OTLP JSON and can send the same spans to a local Source Platform for Round Trips.
-- **The observed agent:** a customer-support agent with tools `search_kb`, `crm_lookup` and `issue_refund`, plus a retriever. It runs as two Services: one instrumented with OpenInference, one with OTel GenAI. That gives about 100 Traces over 7 simulated days, with Planted Bugs overlapping so queries have to tell them apart:
+- **The observed agent:** a customer-support agent with tools `search_kb`, `crm_lookup`, `track_shipment`, `issue_refund` (OpenInference Service only) and `send_receipt_sms` (OTel GenAI Service only), plus a retriever. It runs as two Services: one instrumented with OpenInference, one with OTel GenAI. That gives about 100 Traces over 7 simulated days, with Planted Bugs overlapping so queries have to tell them apart:
 
 | # | Planted Bug | Relate strength it shows |
 |---|---|---|
 | 1 | The outdated document `kb/refund-policy-2023` is retrieved, and those Traces get thumbs-down Scores | Path from a bad answer back to the shared Document that caused it |
 | 2 | Prompt Version v2 makes `search_kb` loop 4 or more times | Pattern matching plus prompt lineage |
 | 3 | A `crm_lookup` timeout causes retries and fallbacks that inflate cost | Cost summed over a subtree, grouping by Error Signature |
-| 4 | A routing bug sends one User segment to the expensive Model | Aggregation over Shared Entities |
+| 4 | From one Release onward, in one Environment, a routing bug sends the `plan:enterprise` segment (a Tag on Traces) to the expensive Model; decoys use it elsewhere | Aggregation over Shared Entities |
 | 5 | The same Tool is reported under both Conventions | One node across two SDKs |
 
 The Planted Bugs also use `Release`, `Environment` and `Agent`, so every Shared Entity label appears in the Sample. The **Oracle** is the generator's own record of what it planted. See [ADR-0004](adr/0004-benchmark-validity.md).

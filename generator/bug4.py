@@ -11,21 +11,20 @@ SCATTERED_EXPENSIVE_TRACES = 4
 MIN_EXPENSIVE_TRACES = 3
 
 
-def _in_segment(plan: TracePlan) -> bool:
+def _in_buggy_release(plan: TracePlan) -> bool:
     return (
         plan.service.is_openinference
         and ENTERPRISE_TAG in plan.tags
         and plan.release == BUGGY_RELEASE
-        and plan.environment == BUGGY_ENVIRONMENT
     )
+
+
+def _in_segment(plan: TracePlan) -> bool:
+    return _in_buggy_release(plan) and plan.environment == BUGGY_ENVIRONMENT
 
 
 def _is_sibling_environment(plan: TracePlan) -> bool:
-    return (
-        ENTERPRISE_TAG in plan.tags
-        and plan.release == BUGGY_RELEASE
-        and plan.environment != BUGGY_ENVIRONMENT
-    )
+    return _in_buggy_release(plan) and plan.environment != BUGGY_ENVIRONMENT
 
 
 class ExpensiveModelRouting:
