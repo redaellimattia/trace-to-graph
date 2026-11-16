@@ -59,15 +59,13 @@ def _to_record(span: dict[str, Any], resource: dict[str, Any]) -> SpanRecord:
             attributes, "llm.token_count.completion", "gen_ai.usage.output_tokens"
         ),
         cost=_as_float(attributes.get("llm.cost.total")),
-        user_id=attributes.get("user.id"),
-        session_id=_first_present(attributes, "session.id", "gen_ai.conversation.id"),
-        service=resource.get("service.name"),
-        environment=_first_present(
-            resource, "deployment.environment.name", "deployment.environment"
-        ),
-        tags=tuple(attributes.get("tag.tags") or ()),
-        agent=_first_present(attributes, "agent.name", "gen_ai.agent.name"),
-        release=resource.get("service.version"),
+        user_id=_text(attributes, "user.id"),
+        session_id=_text(attributes, "session.id", "gen_ai.conversation.id"),
+        service=_text(resource, "service.name"),
+        environment=_text(resource, "deployment.environment.name", "deployment.environment"),
+        tags=_tags(attributes.get("tag.tags")),
+        agent=_text(attributes, "agent.name", "gen_ai.agent.name"),
+        release=_text(resource, "service.version"),
     )
 
 
@@ -75,6 +73,17 @@ def _kind(attributes: dict[str, Any]) -> str | None:
     if "openinference.span.kind" in attributes:
         return attributes["openinference.span.kind"]
     return _KIND_BY_OPERATION.get(str(attributes.get("gen_ai.operation.name")))
+
+
+def _text(attributes: dict[str, Any], *keys: str) -> str | None:
+    value = _first_present(attributes, *keys)
+    return str(value) if value not in (None, "") else None
+
+
+def _tags(value: Any) -> tuple[str, ...]:
+    if isinstance(value, str):
+        return (value,)
+    return tuple(value or ())
 
 
 def _as_float(value: Any) -> float | None:

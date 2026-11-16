@@ -1,3 +1,4 @@
+import json
 from pathlib import Path
 
 import pytest
@@ -8,6 +9,9 @@ from trace_to_graph.writers import InMemoryWriter
 
 FIXTURE = Path(__file__).parent / "fixtures" / "openinference_enveloped.jsonl"
 GENAI_FIXTURE = Path(__file__).parent / "fixtures" / "otel_genai_enveloped.jsonl"
+TRACE_E1 = "e1" + "0" * 30
+TRACE_E2 = "e2" + "0" * 30
+TRACE_E3 = "e3" + "0" * 30
 WHO_WHERE_FIXTURE = Path(__file__).parent / "fixtures" / "who_and_where.jsonl"
 LLM_FIXTURE = Path(__file__).parent / "fixtures" / "openinference_llm.jsonl"
 
@@ -231,12 +235,12 @@ def test_user_and_session_ids_from_either_convention_link_from_their_trace(
     )
 
     assert users == [
-        {"trace": "e1" + "0" * 30, "user": "u-1"},
-        {"trace": "e2" + "0" * 30, "user": "u-1"},
+        {"trace": TRACE_E1, "user": "u-1"},
+        {"trace": TRACE_E2, "user": "u-1"},
     ]
     assert sessions == [
-        {"trace": "e1" + "0" * 30, "session": "s-1"},
-        {"trace": "e2" + "0" * 30, "session": "s-2"},
+        {"trace": TRACE_E1, "session": "s-1"},
+        {"trace": TRACE_E2, "session": "s-2"},
     ]
 
 
@@ -252,13 +256,13 @@ def test_resource_attributes_link_each_trace_to_service_environment_and_release(
 
     assert rows == [
         {
-            "trace": "e1" + "0" * 30,
+            "trace": TRACE_E1,
             "service": "checkout-agent",
             "environment": "staging",
             "release": "1.4.0",
         },
         {
-            "trace": "e2" + "0" * 30,
+            "trace": TRACE_E2,
             "service": "checkout-agent",
             "environment": "qa",
             "release": "1.5.0",
@@ -289,8 +293,8 @@ def test_each_tag_in_a_traces_tag_list_is_a_shared_node_the_trace_links_to(
     )
 
     assert rows == [
-        {"trace": "e1" + "0" * 30, "tag": "beta"},
-        {"trace": "e1" + "0" * 30, "tag": "vip"},
+        {"trace": TRACE_E1, "tag": "beta"},
+        {"trace": TRACE_E1, "tag": "vip"},
     ]
 
 
@@ -298,7 +302,7 @@ def test_a_trace_with_none_of_these_values_links_to_no_shared_entity(
     who_where: InMemoryWriter,
 ) -> None:
     rows = who_where.query(
-        "MATCH (:Trace {id: 'e3" + "0" * 30 + "'})-[r]->(n) WHERE type(r) <> 'ROOT' "
+        "MATCH (:Trace {id: '" + TRACE_E3 + "'})-[r]->(n) WHERE type(r) <> 'ROOT' "
         "RETURN type(r) AS edge"
     )
     nodes = who_where.query(
@@ -327,3 +331,25 @@ def test_graph_type_keys_reject_a_duplicate_shared_entity(
 ) -> None:
     with pytest.raises(relate.Error):
         who_where.query(duplicate)
+
+
+def test_blank_ids_and_names_create_no_shared_entity(tmp_path: Path) -> None:
+    blank = {"stringValue": ""}
+    span = {
+        "traceId": TRACE_E3,
+        "spanId": "e300000000000009",
+        "name": "blank",
+        "startTimeUnixNano": "1700000300000000000",
+        "endTimeUnixNano": "1700000301000000000",
+        "attributes": [{"key": "user.id", "value": blank}, {"key": "agent.name", "value": blank}],
+    }
+    resource = {"attributes": [{"key": "service.name", "value": blank}]}
+    export = {"resourceSpans": [{"resource": resource, "scopeSpans": [{"spans": [span]}]}]}
+    path = tmp_path / "blank.jsonl"
+    path.write_text(json.dumps(export) + "\n")
+    writer = InMemoryWriter()
+    ingest(path, writer)
+
+    nodes = writer.query("MATCH (n) WHERE NOT n:Trace AND NOT n:Span RETURN labels(n) AS label")
+
+    assert nodes == []
