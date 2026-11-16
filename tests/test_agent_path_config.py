@@ -17,7 +17,7 @@ def test_the_sample_mcp_config_serves_agent_rl_read_only_without_absolute_paths(
     assert server["args"] == ["serve", "--mcp", "stdio", "--database", "agent.rl", "--read-only"]
 
 
-def test_agent_settings_allow_the_relate_cli_and_the_mcp_tools_and_enable_the_server() -> None:
+def test_agent_settings_allow_the_relate_cli_and_mcp_tools_and_enable_the_project_server() -> None:
     settings = json.loads((SAMPLE / ".claude/settings.json").read_text())
 
     assert "Bash(relate:*)" in settings["permissions"]["allow"]

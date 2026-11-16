@@ -1,5 +1,4 @@
 {
-  "enableAllProjectMcpServers": false,
   "enabledMcpjsonServers": ["relate"],
   "permissions": {
     "allow": [

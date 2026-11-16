@@ -27,7 +27,7 @@ Keys are in brackets. Run `get_schema` (or `CALL db.schema.visualization()`) if 
 - `Score` [id]: name, value (FLOAT), string_value, data_type, source, comment, timestamp. A thumbs-down is `name = 'user_feedback'` with `value = 0`.
 - `ErrorSignature` [name]: kind, message
 - `PromptVersion` [prompt, version], `Prompt` [name]
-- Shared entities keyed by name or id: `Tool`, `Model`, `Provider`, `User` (id is hashed), `Session`, `Service`, `Environment`, `Release`, `Agent`, `Tag`, `Person`
+- Shared entities keyed by name or id: `Tool`, `Model`, `Provider`, `User`, `Session`, `Service`, `Environment`, `Release`, `Agent`, `Tag`, `Person`
 
 **Relationships**
 - `(Trace)-[:ROOT]->(Span)`, `(Span)-[:CHILD]->(Span)`
