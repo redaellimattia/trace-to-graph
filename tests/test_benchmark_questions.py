@@ -99,3 +99,10 @@ def test_schema_gap_questions_carry_a_note() -> None:
 
     assert gaps
     assert all(q["schema_gap"].strip() for q in gaps)
+
+
+def test_every_clickhouse_query_belongs_to_a_known_question() -> None:
+    ids = {q["id"] for q in _committed()}
+    queries = {path.stem for path in (REFERENCE_DIR.parent / "clickhouse").glob("*.sql")}
+
+    assert queries <= ids

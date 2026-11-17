@@ -10,6 +10,7 @@ Judges and users never need this. It runs real Source Platforms locally so the S
 | `langfuse.override.yml` | Binds Langfuse to localhost and drops unneeded host ports |
 | `send.py`, `export.py` | OTLP and Scores in, Exports out |
 | `roundtrip.py` | The whole Round Trip in one command |
+| `langfuse_sql.py` | Runs the Benchmark's ClickHouse SQL (`bench/clickhouse/`) on a disposable Langfuse holding the Sample; `PYTHONPATH=. uv run python dev/platforms/langfuse_sql.py` |
 
 ## Commands
 
@@ -66,7 +67,18 @@ Trees and Scores are API-verified; screenshots need a human-driven browser. Run 
 2. Langfuse, one Trace tree for a Bug 1 Trace (refund with a thumbs-down), showing the nested `invoke_agent`, retrieval, generation and tool spans and the attached Scores.
 3. Langfuse, one Bug 3 Trace with the `crm_lookup` ERROR observation.
 4. Phoenix, the same Traces in the span tree view, with annotations visible.
-5. Save under `bench/screenshots/` for the Benchmark write-up.
+5. Benchmark write-up (`docs/benchmark-stage-1.md` names each file; UI steps there are to be confirmed during this pass):
+   - `bug1-traces-filtered`: Langfuse Traces table filtered to `user_feedback` = 0, Scores column and filter sidebar visible.
+   - `bug1-trace-tree`: one Bug 1 Trace with the `retrieve` Span selected, its three Document ids and the attached `user_feedback` Score.
+   - `bug2-trace-search-loop`: a looping Trace tree with several consecutive `search_kb` observations.
+   - `bug3-trace-error`: a Bug 3 Trace with the failed `crm_lookup` observation selected, ERROR level and status message visible, retry and fallback children expanded.
+   - `bug4-traces-by-model`: Traces table filtered to Model `claude-opus-4`, with Release, Environment and Tags columns.
+   - `bug5-tool-observations`: observations filtered to type Tool, one observation's metadata showing `attributes.tool.name` and another's `attributes.gen_ai.tool.name`.
+   - `cross-hit-traces`: a Trace hit by two Planted Bugs (for example `8caac4ec16889c3f18a9686b2312af2b`).
+   - `trace-tree-failed-span`: a single Trace tree with the failed Span highlighted.
+   - `agg-cost-dashboard`: the dashboard showing cost by Model.
+   - `agg-users-page`: the Users page sorted by Trace count.
+6. Save under `bench/screenshots/` for the Benchmark write-up.
 
 ## Langfuse Adapter: known gaps against OTLP
 
