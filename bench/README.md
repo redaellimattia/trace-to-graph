@@ -5,9 +5,9 @@ A Trial is one headless `claude -p` run of one question against one System. Syst
 | System | Store and tools |
 |---|---|
 | `R1` | Relate through MCP (`relate serve --mcp stdio --read-only`) |
-| `R1-cli` | Bash limited to `relate query --database <store> --read-only` |
+| `R1-cli` | Bash limited to `relate query --database <store> --read-only` (plus `--help` forms) |
 | `L1` | Langfuse's native MCP server at `/api/public/mcp`; only tools annotated read-only (discovered from the server's tool list, minus the project-skill tools) are allowed, the rest are disallowed |
-| `L2` | Bash limited to the pinned `@langfuse/cli` (installed once into `bench/.cache/`), allowing only the `GET` actions of its schema plus `--help`, `--version` and `api help`/`api schema` |
+| `L2` | Bash limited to commands starting with the pinned `@langfuse/cli` `api` (installed once into `bench/.cache/`); every non-`GET` action and alias in its schema is denied by name |
 | `L3` | optional, self-hosted only: read-only SQL on Langfuse's ClickHouse through `bench/l3_server.py`. Not access a coding agent has by default, so it is outside the default matrix |
 
 `L1`, `L2` and `L3` need a Langfuse, so they run through one command that brings up a disposable pinned stack, round-trips the Sample, runs the Trials and always tears the stack down with its volumes:

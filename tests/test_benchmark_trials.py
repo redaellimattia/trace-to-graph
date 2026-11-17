@@ -13,7 +13,7 @@ from bench.systems import (
     clickhouse_mcp,
     langfuse_cli,
     langfuse_mcp,
-    langfuse_read_rules,
+    langfuse_write_rules,
     relate_cli,
     relate_mcp,
 )
@@ -522,7 +522,14 @@ SCHEMA = {
     "resources": [
         {
             "name": "observations",
-            "actions": [{"name": "list", "method": "GET"}, {"name": "delete", "method": "DELETE"}],
+            "actions": [
+                {"name": "list", "method": "GET", "aliases": []},
+                {
+                    "name": "delete",
+                    "method": "DELETE",
+                    "aliases": [{"resource": "trace", "action": "delete"}],
+                },
+            ],
         },
         {"name": "projects", "actions": [{"name": "create-api-key", "method": "POST"}]},
         {"name": "scores", "actions": [{"name": "list", "method": "GET"}]},
@@ -539,7 +546,11 @@ def test_r1_cli_allows_only_the_read_only_relate_query_prefix_on_the_store_throu
     prefix = "/opt/bin/relate query --database /data/store.rl --read-only"
 
     assert option(argv, "--tools") == "Bash"
-    assert option(argv, "--allowedTools") == f"Bash({prefix}:*)"
+    assert option(argv, "--allowedTools").split(",") == [
+        f"Bash({prefix}:*)",
+        "Bash(/opt/bin/relate --help:*)",
+        "Bash(/opt/bin/relate query --help:*)",
+    ]
     assert json.loads(option(argv, "--mcp-config")) == {"mcpServers": {}}
     assert "--strict-mcp-config" in argv
     assert prefix in option(argv, "-p")
@@ -577,28 +588,37 @@ def test_l1_reaches_langfuse_over_http_with_the_key_only_as_an_env_reference_in_
     assert system.env == {"LANGFUSE_MCP_BASIC_AUTH": "TOKEN123"}
 
 
-def test_l2_allows_only_the_clis_read_actions_and_its_credentials_stay_out_of_argv(
+def test_l2_allows_the_cli_prefix_and_denies_every_non_get_action_and_alias_by_name(
     tmp_path: Path,
 ) -> None:
     system = langfuse_cli(CLI, SCHEMA, "http://127.0.0.1:3000", KEY_ID, KEY_SECRET)
     argv = trial_with(tmp_path, system, good_run())[0].only()["argv"]
-    rules = option(argv, "--allowedTools").split(",")
+    allowed = option(argv, "--allowedTools").split(",")
+    denied = option(argv, "--disallowedTools").split(",")
 
     assert option(argv, "--tools") == "Bash"
-    assert f"Bash({CLI} api observations list:*)" in rules
-    assert f"Bash({CLI} api scores list:*)" in rules
-    assert not any(w in rule for rule in rules for w in ("delete", "projects", "create"))
-    assert all(rule.startswith(f"Bash({CLI} ") for rule in rules)
+    assert f"Bash({CLI} api:*)" in allowed
+    assert all(rule.startswith(f"Bash({CLI} ") for rule in allowed)
+    assert f"Bash({CLI} api observations delete:*)" in denied
+    assert f"Bash({CLI} api projects create-api-key:*)" in denied
+    assert f"Bash({CLI} api trace delete:*)" in denied
+    assert not any("list" in rule for rule in denied)
     assert not any(KEY_SECRET in arg or KEY_ID in arg for arg in argv)
     assert system.env["LANGFUSE_SECRET_KEY"] == KEY_SECRET
     assert KEY_SECRET not in repr(system)
 
 
-def test_read_rules_come_from_the_schemas_get_actions_not_a_hardcoded_list() -> None:
-    rules = langfuse_read_rules(CLI, SCHEMA)
+def test_write_rules_come_from_the_schema_not_a_hardcoded_list() -> None:
+    assert langfuse_write_rules(CLI, {"resources": []}) == ()
+    only_get = {"resources": [{"name": "x", "actions": [{"name": "list", "method": "GET"}]}]}
+    assert langfuse_write_rules(CLI, only_get) == ()
 
-    assert f"Bash({CLI} api observations list:*)" in rules
-    assert f"Bash({CLI} api observations delete:*)" not in rules
-    assert langfuse_read_rules(CLI, {"resources": []}) == tuple(
-        r for r in rules if "observations" not in r and "scores" not in r
-    )
+
+def test_commands_the_permission_system_denied_are_recorded_on_the_trial(
+    tmp_path: Path, r1: System
+) -> None:
+    denial = {"tool_name": "Bash", "tool_input": {"command": "relate query --bad"}}
+    lines = [init_event(), tool_call("t1"), result_event(CORRECT, permission_denials=[denial])]
+
+    assert trial_with(tmp_path, r1, lines)[1].denied == ["relate query --bad"]
+    assert trial_with(tmp_path, r1, good_run())[1].denied == []

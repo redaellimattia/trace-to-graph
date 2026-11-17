@@ -4,7 +4,7 @@ import shutil
 import subprocess
 import tempfile
 import time
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Any
 
@@ -39,6 +39,7 @@ class Trial:
     cost_usd: float = 0.0
     duration_seconds: float = 0.0
     turns: int = 0
+    denied: list[str] = field(default_factory=list)
 
     def to_json(self) -> dict[str, Any]:
         return asdict(self)
@@ -116,6 +117,11 @@ def _tool_call_ids(events: list[dict[str, Any]]) -> set[str]:
     return ids
 
 
+def _denied(denial: dict[str, Any]) -> str:
+    detail = denial.get("tool_input", {}).get("command") or denial.get("tool_name", "")
+    return str(detail)[:200]
+
+
 def _isolation_problem(init: dict[str, Any], system: System) -> str | None:
     tools = set(init.get("tools", []))
     expected_tools = system.visible_tools
@@ -182,6 +188,7 @@ def run_trial(
         trial.cache_read_input_tokens = usage.get("cache_read_input_tokens", 0)
         trial.cost_usd = result.get("total_cost_usd", 0.0)
         trial.turns = result.get("num_turns", 0)
+        trial.denied = [_denied(d) for d in result.get("permission_denials", [])]
 
     if init is None:
         trial.outcome, trial.reason = "isolation-failure", "no init event to verify isolation"

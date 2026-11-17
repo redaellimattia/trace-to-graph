@@ -13,7 +13,6 @@ LANGFUSE_CLI_VERSION = "1.3.1"
 LANGFUSE_CLI_DIR = REPO / "bench" / ".cache" / "langfuse-cli"
 LANGFUSE_URL = "http://127.0.0.1:3000"
 EXCLUDED_MCP_TOOLS = ("listSkills", "getSkill", "loadSkill", "loadSkillResource")
-CLI_META_COMMANDS = ("--help", "--version", "api --help", "api help", "api schema")
 
 
 @dataclass(frozen=True)
@@ -58,7 +57,11 @@ def relate_cli(relate: str, store: Path) -> System:
             f'The only command you may run is `{prefix} "<statement>"`.'
         ),
         mcp_servers={},
-        allowed_tools=(f"Bash({prefix}:*)",),
+        allowed_tools=(
+            f"Bash({prefix}:*)",
+            f"Bash({relate} --help:*)",
+            f"Bash({relate} query --help:*)",
+        ),
         builtin_tools=("Bash",),
     )
 
@@ -81,13 +84,16 @@ def langfuse_mcp(
     )
 
 
-def langfuse_read_rules(cli: str, schema: Mapping[str, Any]) -> tuple[str, ...]:
-    rules = [f"Bash({cli} {command}:*)" for command in CLI_META_COMMANDS]
+def langfuse_write_rules(cli: str, schema: Mapping[str, Any]) -> tuple[str, ...]:
+    rules = []
     for resource in schema["resources"]:
         for action in resource["actions"]:
             if action["method"] == "GET":
-                rules.append(f"Bash({cli} api {resource['name']} {action['name']}:*)")
-    return tuple(rules)
+                continue
+            names = [(resource["name"], action["name"])]
+            names += [(a["resource"], a["action"]) for a in action.get("aliases", [])]
+            rules += [f"Bash({cli} api {res} {act}:*)" for res, act in names]
+    return tuple(dict.fromkeys(rules))
 
 
 def langfuse_cli(cli: str, schema: Mapping[str, Any], url: str, public: str, secret: str) -> System:
@@ -98,7 +104,8 @@ def langfuse_cli(cli: str, schema: Mapping[str, Any], url: str, public: str, sec
             f"The only commands you may run start with `{cli} api`."
         ),
         mcp_servers={},
-        allowed_tools=langfuse_read_rules(cli, schema),
+        allowed_tools=(f"Bash({cli} api:*)", f"Bash({cli} --help:*)", f"Bash({cli} --version:*)"),
+        disallowed_tools=langfuse_write_rules(cli, schema),
         builtin_tools=("Bash",),
         env={
             "LANGFUSE_PUBLIC_KEY": public,
