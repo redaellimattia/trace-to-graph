@@ -73,7 +73,6 @@ OTHER_QUERIES = (
 )
 
 
-# Phoenix drops resource attributes, so these never come through
 NO_RESOURCE_LABELS = ("Service", "Environment", "Release")
 NO_RESOURCE_RELATIONSHIPS = ("FROM_SERVICE", "IN_ENVIRONMENT", "ON_RELEASE")
 NO_RESOURCE_QUERIES = tuple(q for q in OTHER_QUERIES if "IN_ENVIRONMENT" in q)
