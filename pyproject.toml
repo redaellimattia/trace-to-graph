@@ -20,14 +20,14 @@ testpaths = ["tests"]
 markers = ["integration: needs the relate CLI on PATH"]
 
 [tool.pyright]
-include = ["src", "tests", "generator", "scripts", "dev"]
+include = ["src", "tests", "generator", "bench", "scripts", "dev"]
 extraPaths = ["src", ".", "dev/platforms"]
 pythonVersion = "3.12"
 
 [tool.ruff]
 line-length = 100
 target-version = "py312"
-src = ["src", "tests", "generator", "dev/platforms"]
+src = ["src", "tests", "generator", "bench", "dev/platforms"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B", "TID251"]

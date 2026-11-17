@@ -18,5 +18,7 @@ class InMemoryWriter:
         for statement in statements:
             self._connection.execute(statement.text, statement.parameters)
 
-    def query(self, cypher: str) -> list[dict[str, Any]]:
-        return [dict(row) for row in self._connection.execute(cypher).fetchall()]
+    def query(
+        self, cypher: str, parameters: dict[str, object] | None = None
+    ) -> list[dict[str, Any]]:
+        return [dict(row) for row in self._connection.execute(cypher, parameters or {}).fetchall()]

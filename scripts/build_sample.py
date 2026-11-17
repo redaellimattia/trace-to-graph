@@ -10,6 +10,7 @@ SAMPLE = ROOT / "sample"
 
 def main() -> None:
     subprocess.run([sys.executable, "-m", "generator"], cwd=ROOT, check=True)
+    subprocess.run([sys.executable, "-m", "bench"], cwd=ROOT, check=True)
     with tempfile.TemporaryDirectory() as scratch:
         package = Path(scratch) / "trace-to-graph"
         env = {**os.environ, "XDG_CONFIG_HOME": str(Path(scratch) / "config")}

@@ -1,0 +1,1760 @@
+[
+  {
+    "answer_format": "{\"document\": <string>, \"thumbs_down_rate\": <number rounded to 4 decimals>}",
+    "bug": "1",
+    "category": "planted_bug",
+    "definition": "Among Documents retrieved by at least 3 thumbs-down Traces, the one with the highest thumbs-down rate (thumbs-down Traces retrieving it over all Traces retrieving it). Affected Traces are the thumbs-down Traces that retrieved that Document. Report that Document's id and its thumbs-down rate rounded to 4 decimals.",
+    "expected": {
+      "document": "kb/refund-policy-2023",
+      "thumbs_down_rate": 0.8333
+    },
+    "id": "bug1-document",
+    "parameters": {},
+    "question": "Several users gave thumbs-down feedback. Which Document is behind it, and how often does retrieving it end in a thumbs-down?",
+    "schema_gap": null,
+    "shape": {
+      "document": {
+        "type": "string"
+      },
+      "thumbs_down_rate": {
+        "decimals": 4,
+        "type": "number"
+      }
+    },
+    "systems": [
+      "R1",
+      "R1-cli",
+      "L1",
+      "L2",
+      "R2"
+    ],
+    "text": "Several users gave thumbs-down feedback. Which Document is behind it, and how often does retrieving it end in a thumbs-down?\n\nDefinition: Among Documents retrieved by at least 3 thumbs-down Traces, the one with the highest thumbs-down rate (thumbs-down Traces retrieving it over all Traces retrieving it). Affected Traces are the thumbs-down Traces that retrieved that Document. Report that Document's id and its thumbs-down rate rounded to 4 decimals.\n\nReply with only a JSON object in exactly this format: {\"document\": <string>, \"thumbs_down_rate\": <number rounded to 4 decimals>}"
+  },
+  {
+    "answer_format": "{\"traces\": <array of strings, any order>}",
+    "bug": "1",
+    "category": "planted_bug",
+    "definition": "Among Documents retrieved by at least 3 thumbs-down Traces, the one with the highest thumbs-down rate (thumbs-down Traces retrieving it over all Traces retrieving it). Affected Traces are the thumbs-down Traces that retrieved that Document.",
+    "expected": {
+      "traces": [
+        "0a35c94e30b6fd1ccdd9f28f72f36fc3",
+        "324e219ff94b589b30840b2e4f10edcf",
+        "37db066e51da273e666b8129c7f986fd",
+        "6ccf1177669a1a6be467b2ec48f04c02",
+        "80f18beba302694bfa9a4a9b1c056949",
+        "8caac4ec16889c3f18a9686b2312af2b",
+        "ba4c42b5cd0b6c9ede4bb0922aa15b49",
+        "d6853cba7adae5a31d46d0d645c2db41",
+        "e5938f436e38f7e48bd6cf0513e24d80",
+        "fa94ff9106cc94d46978c7fe072d944a"
+      ]
+    },
+    "id": "bug1-traces",
+    "parameters": {},
+    "question": "Which Traces had a thumbs-down because of the Document behind it?",
+    "schema_gap": null,
+    "shape": {
+      "traces": {
+        "type": "set"
+      }
+    },
+    "systems": [
+      "R1",
+      "R1-cli",
+      "L1",
+      "L2",
+      "R2"
+    ],
+    "text": "Which Traces had a thumbs-down because of the Document behind it?\n\nDefinition: Among Documents retrieved by at least 3 thumbs-down Traces, the one with the highest thumbs-down rate (thumbs-down Traces retrieving it over all Traces retrieving it). Affected Traces are the thumbs-down Traces that retrieved that Document.\n\nReply with only a JSON object in exactly this format: {\"traces\": <array of strings, any order>}"
+  },
+  {
+    "answer_format": "{\"traces\": <integer>, \"thumbs_down_traces\": <integer>}",
+    "bug": "1",
+    "category": "planted_bug",
+    "definition": "Traces that retrieve kb/refund-policy-2024 at least once, counted once each. A thumbs-down Trace has a Score named user_feedback with value 0.",
+    "expected": {
+      "thumbs_down_traces": 2,
+      "traces": 23
+    },
+    "id": "bug1-current-policy-rule-out",
+    "parameters": {},
+    "question": "Is the current policy kb/refund-policy-2024 also behind thumbs-down feedback? How many Traces retrieved it, and how many of them have a thumbs-down?",
+    "schema_gap": null,
+    "shape": {
+      "thumbs_down_traces": {
+        "type": "integer"
+      },
+      "traces": {
+        "type": "integer"
+      }
+    },
+    "systems": [
+      "R1",
+      "R1-cli",
+      "L1",
+      "L2",
+      "R2"
+    ],
+    "text": "Is the current policy kb/refund-policy-2024 also behind thumbs-down feedback? How many Traces retrieved it, and how many of them have a thumbs-down?\n\nDefinition: Traces that retrieve kb/refund-policy-2024 at least once, counted once each. A thumbs-down Trace has a Score named user_feedback with value 0.\n\nReply with only a JSON object in exactly this format: {\"traces\": <integer>, \"thumbs_down_traces\": <integer>}"
+  },
+  {
+    "answer_format": "{\"releases\": <array of strings, any order>}",
+    "bug": "1",
+    "category": "planted_bug",
+    "definition": "The problem Document is defined as follows: Among Documents retrieved by at least 3 thumbs-down Traces, the one with the highest thumbs-down rate (thumbs-down Traces retrieving it over all Traces retrieving it). Affected Traces are the thumbs-down Traces that retrieved that Document. Report every Release that has at least one Trace retrieving that Document.",
+    "expected": {
+      "releases": [
+        "1.8.1",
+        "1.9.0",
+        "2.3.0",
+        "2.4.0"
+      ]
+    },
+    "id": "bug1-release-rule-out",
+    "parameters": {},
+    "question": "Which Release introduced the problem Document behind the thumbs-down feedback? List every Release whose Traces retrieved it, so a single culprit Release can be ruled in or out.",
+    "schema_gap": null,
+    "shape": {
+      "releases": {
+        "type": "set"
+      }
+    },
+    "systems": [
+      "R1",
+      "R1-cli",
+      "L1",
+      "L2",
+      "R2"
+    ],
+    "text": "Which Release introduced the problem Document behind the thumbs-down feedback? List every Release whose Traces retrieved it, so a single culprit Release can be ruled in or out.\n\nDefinition: The problem Document is defined as follows: Among Documents retrieved by at least 3 thumbs-down Traces, the one with the highest thumbs-down rate (thumbs-down Traces retrieving it over all Traces retrieving it). Affected Traces are the thumbs-down Traces that retrieved that Document. Report every Release that has at least one Trace retrieving that Document.\n\nReply with only a JSON object in exactly this format: {\"releases\": <array of strings, any order>}"
+  },
+  {
+    "answer_format": "{\"comments\": <array of strings, any order>}",
+    "bug": "1",
+    "category": "planted_bug",
+    "definition": "Problem Document and affected Traces: Among Documents retrieved by at least 3 thumbs-down Traces, the one with the highest thumbs-down rate (thumbs-down Traces retrieving it over all Traces retrieving it). Affected Traces are the thumbs-down Traces that retrieved that Document. Report the distinct comments of those Traces' thumbs-down user_feedback Scores.",
+    "expected": {
+      "comments": [
+        "refund window was wrong"
+      ]
+    },
+    "id": "bug1-comments",
+    "parameters": {},
+    "question": "What did the users write when they gave thumbs-down because of that Document?",
+    "schema_gap": null,
+    "shape": {
+      "comments": {
+        "type": "set"
+      }
+    },
+    "systems": [
+      "R1",
+      "R1-cli",
+      "L1",
+      "L2",
+      "R2"
+    ],
+    "text": "What did the users write when they gave thumbs-down because of that Document?\n\nDefinition: Problem Document and affected Traces: Among Documents retrieved by at least 3 thumbs-down Traces, the one with the highest thumbs-down rate (thumbs-down Traces retrieving it over all Traces retrieving it). Affected Traces are the thumbs-down Traces that retrieved that Document. Report the distinct comments of those Traces' thumbs-down user_feedback Scores.\n\nReply with only a JSON object in exactly this format: {\"comments\": <array of strings, any order>}"
+  },
+  {
+    "answer_format": "{\"prompt\": <string>, \"prompt_version\": <string>}",
+    "bug": "2",
+    "category": "planted_bug",
+    "definition": "Among Prompt Versions, the one with the highest share of its Traces that contain 4 or more search_kb Spans. Affected Traces are the Traces of that Prompt Version with 4 or more search_kb Spans, always consecutive under the root Span. Only the OpenInference Service carries Prompt Versions, because OTel GenAI has no attribute for the version, so OTel GenAI Traces are outside this bug. Report the Prompt name and the Prompt Version.",
+    "expected": {
+      "prompt": "support-answer",
+      "prompt_version": "v2"
+    },
+    "id": "bug2-prompt-version",
+    "parameters": {},
+    "question": "Some Traces call the search_kb Tool over and over. Which Prompt Version is behind it?",
+    "schema_gap": null,
+    "shape": {
+      "prompt": {
+        "type": "string"
+      },
+      "prompt_version": {
+        "type": "string"
+      }
+    },
+    "systems": [
+      "R1",
+      "R1-cli",
+      "L1",
+      "L2",
+      "R2"
+    ],
+    "text": "Some Traces call the search_kb Tool over and over. Which Prompt Version is behind it?\n\nDefinition: Among Prompt Versions, the one with the highest share of its Traces that contain 4 or more search_kb Spans. Affected Traces are the Traces of that Prompt Version with 4 or more search_kb Spans, always consecutive under the root Span. Only the OpenInference Service carries Prompt Versions, because OTel GenAI has no attribute for the version, so OTel GenAI Traces are outside this bug. Report the Prompt name and the Prompt Version.\n\nReply with only a JSON object in exactly this format: {\"prompt\": <string>, \"prompt_version\": <string>}"
+  },
+  {
+    "answer_format": "{\"traces\": <array of strings, any order>}",
+    "bug": "2",
+    "category": "planted_bug",
+    "definition": "Among Prompt Versions, the one with the highest share of its Traces that contain 4 or more search_kb Spans. Affected Traces are the Traces of that Prompt Version with 4 or more search_kb Spans, always consecutive under the root Span. Only the OpenInference Service carries Prompt Versions, because OTel GenAI has no attribute for the version, so OTel GenAI Traces are outside this bug.",
+    "expected": {
+      "traces": [
+        "41870bc726ba78766fd07e1e76b571ae",
+        "8caac4ec16889c3f18a9686b2312af2b",
+        "af05e8119e251039ac2aa9ab7a486fda",
+        "b7a1a8e2c0cc44e9f3f742e8f573b001",
+        "ba4c42b5cd0b6c9ede4bb0922aa15b49",
+        "bf7316485256fa5de7884d21977c8eac",
+        "c6deaf9999d018ea851411c5014dbb56",
+        "faa0cf109b8083168f5d2411e2d2d56f"
+      ]
+    },
+    "id": "bug2-traces",
+    "parameters": {},
+    "question": "Which Traces call search_kb in a loop?",
+    "schema_gap": null,
+    "shape": {
+      "traces": {
+        "type": "set"
+      }
+    },
+    "systems": [
+      "R1",
+      "R1-cli",
+      "L1",
+      "L2",
+      "R2"
+    ],
+    "text": "Which Traces call search_kb in a loop?\n\nDefinition: Among Prompt Versions, the one with the highest share of its Traces that contain 4 or more search_kb Spans. Affected Traces are the Traces of that Prompt Version with 4 or more search_kb Spans, always consecutive under the root Span. Only the OpenInference Service carries Prompt Versions, because OTel GenAI has no attribute for the version, so OTel GenAI Traces are outside this bug.\n\nReply with only a JSON object in exactly this format: {\"traces\": <array of strings, any order>}"
+  },
+  {
+    "answer_format": "{\"max_calls\": <integer>, \"traces_at_max\": <integer>}",
+    "bug": "2",
+    "category": "planted_bug",
+    "definition": "Count Spans that call search_kb per Trace. The maximum is over all Traces; report how many Traces reach exactly that maximum.",
+    "expected": {
+      "max_calls": 6,
+      "traces_at_max": 2
+    },
+    "id": "bug2-loop-length",
+    "parameters": {},
+    "question": "What is the most search_kb calls any single Trace made, and how many of the looping Traces made that many?",
+    "schema_gap": null,
+    "shape": {
+      "max_calls": {
+        "type": "integer"
+      },
+      "traces_at_max": {
+        "type": "integer"
+      }
+    },
+    "systems": [
+      "R1",
+      "R1-cli",
+      "L1",
+      "L2",
+      "R2"
+    ],
+    "text": "What is the most search_kb calls any single Trace made, and how many of the looping Traces made that many?\n\nDefinition: Count Spans that call search_kb per Trace. The maximum is over all Traces; report how many Traces reach exactly that maximum.\n\nReply with only a JSON object in exactly this format: {\"max_calls\": <integer>, \"traces_at_max\": <integer>}"
+  },
+  {
+    "answer_format": "{\"loop_rate\": <number rounded to 4 decimals>}",
+    "bug": "2",
+    "category": "planted_bug",
+    "definition": "The looping Prompt Version is defined as follows: Among Prompt Versions, the one with the highest share of its Traces that contain 4 or more search_kb Spans. Affected Traces are the Traces of that Prompt Version with 4 or more search_kb Spans, always consecutive under the root Span. Only the OpenInference Service carries Prompt Versions, because OTel GenAI has no attribute for the version, so OTel GenAI Traces are outside this bug. Share = Traces of that Prompt Version with 4 or more search_kb Spans, over all Traces of that Prompt Version. Rounded to 4 decimals.",
+    "expected": {
+      "loop_rate": 0.2963
+    },
+    "id": "bug2-rate",
+    "parameters": {},
+    "question": "What share of the Traces on the looping Prompt Version actually loop?",
+    "schema_gap": null,
+    "shape": {
+      "loop_rate": {
+        "decimals": 4,
+        "type": "number"
+      }
+    },
+    "systems": [
+      "R1",
+      "R1-cli",
+      "L1",
+      "L2",
+      "R2"
+    ],
+    "text": "What share of the Traces on the looping Prompt Version actually loop?\n\nDefinition: The looping Prompt Version is defined as follows: Among Prompt Versions, the one with the highest share of its Traces that contain 4 or more search_kb Spans. Affected Traces are the Traces of that Prompt Version with 4 or more search_kb Spans, always consecutive under the root Span. Only the OpenInference Service carries Prompt Versions, because OTel GenAI has no attribute for the version, so OTel GenAI Traces are outside this bug. Share = Traces of that Prompt Version with 4 or more search_kb Spans, over all Traces of that Prompt Version. Rounded to 4 decimals.\n\nReply with only a JSON object in exactly this format: {\"loop_rate\": <number rounded to 4 decimals>}"
+  },
+  {
+    "answer_format": "{\"looping_traces\": <integer>}",
+    "bug": "2",
+    "category": "planted_bug",
+    "definition": "Count Traces of the Service support-mobile that contain 4 or more Spans that call search_kb.",
+    "expected": {
+      "looping_traces": 0
+    },
+    "id": "bug2-mobile-rule-out",
+    "parameters": {},
+    "question": "Does the support-mobile Service loop on search_kb too?",
+    "schema_gap": null,
+    "shape": {
+      "looping_traces": {
+        "type": "integer"
+      }
+    },
+    "systems": [
+      "R1",
+      "R1-cli",
+      "L1",
+      "L2",
+      "R2"
+    ],
+    "text": "Does the support-mobile Service loop on search_kb too?\n\nDefinition: Count Traces of the Service support-mobile that contain 4 or more Spans that call search_kb.\n\nReply with only a JSON object in exactly this format: {\"looping_traces\": <integer>}"
+  },
+  {
+    "answer_format": "{\"error_signature\": <string>}",
+    "bug": "3",
+    "category": "planted_bug",
+    "definition": "The Error Signature whose failed Spans have the highest total cost over their subtrees (the failed Span and its descendants). Affected Traces are the Traces with a Span failed with that Error Signature. Extra cost is that subtree cost: a healthy crm_lookup Span has no costed descendants, so the baseline is zero. It covers two retry Spans, each with one LLM Span, and one fallback LLM Span. Only OpenInference Traces are affected, because OTel GenAI has no cost attribute. Other crm_lookup failures with a different Error Signature and no recovery Spans are decoys. Report the signature as the graph's Error Signature name: kind, a colon and a space, then the message with every number replaced by <n> and the account id replaced by <n>.",
+    "expected": {
+      "error_signature": "TimeoutError: crm_lookup timed out after <n> ms for account <n>"
+    },
+    "id": "bug3-error-signature",
+    "parameters": {},
+    "question": "Some failures make cost balloon through retries and fallbacks. Which Error Signature is behind it?",
+    "schema_gap": null,
+    "shape": {
+      "error_signature": {
+        "type": "string"
+      }
+    },
+    "systems": [
+      "R1",
+      "R1-cli",
+      "L1",
+      "L2",
+      "R2"
+    ],
+    "text": "Some failures make cost balloon through retries and fallbacks. Which Error Signature is behind it?\n\nDefinition: The Error Signature whose failed Spans have the highest total cost over their subtrees (the failed Span and its descendants). Affected Traces are the Traces with a Span failed with that Error Signature. Extra cost is that subtree cost: a healthy crm_lookup Span has no costed descendants, so the baseline is zero. It covers two retry Spans, each with one LLM Span, and one fallback LLM Span. Only OpenInference Traces are affected, because OTel GenAI has no cost attribute. Other crm_lookup failures with a different Error Signature and no recovery Spans are decoys. Report the signature as the graph's Error Signature name: kind, a colon and a space, then the message with every number replaced by <n> and the account id replaced by <n>.\n\nReply with only a JSON object in exactly this format: {\"error_signature\": <string>}"
+  },
+  {
+    "answer_format": "{\"traces\": <array of strings, any order>}",
+    "bug": "3",
+    "category": "planted_bug",
+    "definition": "The Error Signature whose failed Spans have the highest total cost over their subtrees (the failed Span and its descendants). Affected Traces are the Traces with a Span failed with that Error Signature. Extra cost is that subtree cost: a healthy crm_lookup Span has no costed descendants, so the baseline is zero. It covers two retry Spans, each with one LLM Span, and one fallback LLM Span. Only OpenInference Traces are affected, because OTel GenAI has no cost attribute. Other crm_lookup failures with a different Error Signature and no recovery Spans are decoys.",
+    "expected": {
+      "traces": [
+        "00be1373f1cb6a5b6d157da5a95ded45",
+        "5088e1ba9a27c5e5bf53216a9e323cd4",
+        "719b0271012997930bfcdbb2683ffaf4",
+        "800dcda7239945c4a539db243765823d",
+        "80f18beba302694bfa9a4a9b1c056949",
+        "832ddce8977c96b2c2fa8fe406aaee39",
+        "86a2b606a9d35e57c4409de1ca0d66b6",
+        "8caac4ec16889c3f18a9686b2312af2b",
+        "ab0958394bb1104f13522d2c5cf15711"
+      ]
+    },
+    "id": "bug3-traces",
+    "parameters": {},
+    "question": "Which Traces had the failure that inflates cost?",
+    "schema_gap": null,
+    "shape": {
+      "traces": {
+        "type": "set"
+      }
+    },
+    "systems": [
+      "R1",
+      "R1-cli",
+      "L1",
+      "L2",
+      "R2"
+    ],
+    "text": "Which Traces had the failure that inflates cost?\n\nDefinition: The Error Signature whose failed Spans have the highest total cost over their subtrees (the failed Span and its descendants). Affected Traces are the Traces with a Span failed with that Error Signature. Extra cost is that subtree cost: a healthy crm_lookup Span has no costed descendants, so the baseline is zero. It covers two retry Spans, each with one LLM Span, and one fallback LLM Span. Only OpenInference Traces are affected, because OTel GenAI has no cost attribute. Other crm_lookup failures with a different Error Signature and no recovery Spans are decoys.\n\nReply with only a JSON object in exactly this format: {\"traces\": <array of strings, any order>}"
+  },
+  {
+    "answer_format": "{\"extra_cost\": <number rounded to 6 decimals>}",
+    "bug": "3",
+    "category": "planted_bug",
+    "definition": "The Error Signature whose failed Spans have the highest total cost over their subtrees (the failed Span and its descendants). Affected Traces are the Traces with a Span failed with that Error Signature. Extra cost is that subtree cost: a healthy crm_lookup Span has no costed descendants, so the baseline is zero. It covers two retry Spans, each with one LLM Span, and one fallback LLM Span. Only OpenInference Traces are affected, because OTel GenAI has no cost attribute. Other crm_lookup failures with a different Error Signature and no recovery Spans are decoys. Report the total of the Error Signature's subtree cost over all its failed Spans, in the unit the Spans report, rounded to 6 decimals.",
+    "expected": {
+      "extra_cost": 0.88704
+    },
+    "id": "bug3-extra-cost",
+    "parameters": {},
+    "question": "How much extra cost did that failure add in total?",
+    "schema_gap": null,
+    "shape": {
+      "extra_cost": {
+        "decimals": 6,
+        "type": "number"
+      }
+    },
+    "systems": [
+      "R1",
+      "R1-cli",
+      "L1",
+      "L2",
+      "R2"
+    ],
+    "text": "How much extra cost did that failure add in total?\n\nDefinition: The Error Signature whose failed Spans have the highest total cost over their subtrees (the failed Span and its descendants). Affected Traces are the Traces with a Span failed with that Error Signature. Extra cost is that subtree cost: a healthy crm_lookup Span has no costed descendants, so the baseline is zero. It covers two retry Spans, each with one LLM Span, and one fallback LLM Span. Only OpenInference Traces are affected, because OTel GenAI has no cost attribute. Other crm_lookup failures with a different Error Signature and no recovery Spans are decoys. Report the total of the Error Signature's subtree cost over all its failed Spans, in the unit the Spans report, rounded to 6 decimals.\n\nReply with only a JSON object in exactly this format: {\"extra_cost\": <number rounded to 6 decimals>}"
+  },
+  {
+    "answer_format": "{\"traces\": <integer>}",
+    "bug": "3",
+    "category": "planted_bug",
+    "definition": "The cost-inflating failure is defined as follows: The Error Signature whose failed Spans have the highest total cost over their subtrees (the failed Span and its descendants). Affected Traces are the Traces with a Span failed with that Error Signature. Extra cost is that subtree cost: a healthy crm_lookup Span has no costed descendants, so the baseline is zero. It covers two retry Spans, each with one LLM Span, and one fallback LLM Span. Only OpenInference Traces are affected, because OTel GenAI has no cost attribute. Other crm_lookup failures with a different Error Signature and no recovery Spans are decoys. Count Traces whose failed crm_lookup Span has a different Error Signature.",
+    "expected": {
+      "traces": 4
+    },
+    "id": "bug3-decoy-failures",
+    "parameters": {},
+    "question": "How many Traces have a failed crm_lookup that is not the cost-inflating failure?",
+    "schema_gap": null,
+    "shape": {
+      "traces": {
+        "type": "integer"
+      }
+    },
+    "systems": [
+      "R1",
+      "R1-cli",
+      "L1",
+      "L2",
+      "R2"
+    ],
+    "text": "How many Traces have a failed crm_lookup that is not the cost-inflating failure?\n\nDefinition: The cost-inflating failure is defined as follows: The Error Signature whose failed Spans have the highest total cost over their subtrees (the failed Span and its descendants). Affected Traces are the Traces with a Span failed with that Error Signature. Extra cost is that subtree cost: a healthy crm_lookup Span has no costed descendants, so the baseline is zero. It covers two retry Spans, each with one LLM Span, and one fallback LLM Span. Only OpenInference Traces are affected, because OTel GenAI has no cost attribute. Other crm_lookup failures with a different Error Signature and no recovery Spans are decoys. Count Traces whose failed crm_lookup Span has a different Error Signature.\n\nReply with only a JSON object in exactly this format: {\"traces\": <integer>}"
+  },
+  {
+    "answer_format": "{\"releases\": <array of strings, any order>}",
+    "bug": "3",
+    "category": "planted_bug",
+    "definition": "The failure is defined as follows: The Error Signature whose failed Spans have the highest total cost over their subtrees (the failed Span and its descendants). Affected Traces are the Traces with a Span failed with that Error Signature. Extra cost is that subtree cost: a healthy crm_lookup Span has no costed descendants, so the baseline is zero. It covers two retry Spans, each with one LLM Span, and one fallback LLM Span. Only OpenInference Traces are affected, because OTel GenAI has no cost attribute. Other crm_lookup failures with a different Error Signature and no recovery Spans are decoys. Report the distinct Releases of its affected Traces.",
+    "expected": {
+      "releases": [
+        "2.4.0"
+      ]
+    },
+    "id": "bug3-release-rule-out",
+    "parameters": {},
+    "question": "Which Releases did the cost-inflating failure happen in?",
+    "schema_gap": null,
+    "shape": {
+      "releases": {
+        "type": "set"
+      }
+    },
+    "systems": [
+      "R1",
+      "R1-cli",
+      "L1",
+      "L2",
+      "R2"
+    ],
+    "text": "Which Releases did the cost-inflating failure happen in?\n\nDefinition: The failure is defined as follows: The Error Signature whose failed Spans have the highest total cost over their subtrees (the failed Span and its descendants). Affected Traces are the Traces with a Span failed with that Error Signature. Extra cost is that subtree cost: a healthy crm_lookup Span has no costed descendants, so the baseline is zero. It covers two retry Spans, each with one LLM Span, and one fallback LLM Span. Only OpenInference Traces are affected, because OTel GenAI has no cost attribute. Other crm_lookup failures with a different Error Signature and no recovery Spans are decoys. Report the distinct Releases of its affected Traces.\n\nReply with only a JSON object in exactly this format: {\"releases\": <array of strings, any order>}"
+  },
+  {
+    "answer_format": "{\"release\": <string>, \"environment\": <string>, \"segment\": <string>}",
+    "bug": "4",
+    "category": "planted_bug",
+    "definition": "Among combinations of Release, Environment and plan Tag with at least 3 Traces on the expensive Model, the one with the highest share of its Traces on that Model. Affected Traces are the Traces of that combination on the expensive Model. Only the OpenInference Service carries plan Tags. Expensive-Model Traces in other combinations are legitimate decoys, never a whole combination. Report that combination's Release, Environment and plan Tag.",
+    "expected": {
+      "environment": "production-eu",
+      "release": "2.4.0",
+      "segment": "plan:enterprise"
+    },
+    "id": "bug4-release-environment-segment",
+    "parameters": {},
+    "question": "Some Traces are routed to the expensive Model. Where does it come from?",
+    "schema_gap": null,
+    "shape": {
+      "environment": {
+        "type": "string"
+      },
+      "release": {
+        "type": "string"
+      },
+      "segment": {
+        "type": "string"
+      }
+    },
+    "systems": [
+      "R1",
+      "R1-cli",
+      "L1",
+      "L2",
+      "R2"
+    ],
+    "text": "Some Traces are routed to the expensive Model. Where does it come from?\n\nDefinition: Among combinations of Release, Environment and plan Tag with at least 3 Traces on the expensive Model, the one with the highest share of its Traces on that Model. Affected Traces are the Traces of that combination on the expensive Model. Only the OpenInference Service carries plan Tags. Expensive-Model Traces in other combinations are legitimate decoys, never a whole combination. Report that combination's Release, Environment and plan Tag.\n\nReply with only a JSON object in exactly this format: {\"release\": <string>, \"environment\": <string>, \"segment\": <string>}"
+  },
+  {
+    "answer_format": "{\"traces\": <array of strings, any order>}",
+    "bug": "4",
+    "category": "planted_bug",
+    "definition": "Among combinations of Release, Environment and plan Tag with at least 3 Traces on the expensive Model, the one with the highest share of its Traces on that Model. Affected Traces are the Traces of that combination on the expensive Model. Only the OpenInference Service carries plan Tags. Expensive-Model Traces in other combinations are legitimate decoys, never a whole combination.",
+    "expected": {
+      "traces": [
+        "324e219ff94b589b30840b2e4f10edcf",
+        "685f834293cd7a975a46726019692797",
+        "68fec09359049a0f898ff63e67dc829f",
+        "719b0271012997930bfcdbb2683ffaf4",
+        "800dcda7239945c4a539db243765823d",
+        "832ddce8977c96b2c2fa8fe406aaee39",
+        "86a2b606a9d35e57c4409de1ca0d66b6",
+        "8caac4ec16889c3f18a9686b2312af2b",
+        "c710e3b800382bc74f2187e17327f5ea"
+      ]
+    },
+    "id": "bug4-traces",
+    "parameters": {},
+    "question": "Which Traces are wrongly routed to the expensive Model?",
+    "schema_gap": null,
+    "shape": {
+      "traces": {
+        "type": "set"
+      }
+    },
+    "systems": [
+      "R1",
+      "R1-cli",
+      "L1",
+      "L2",
+      "R2"
+    ],
+    "text": "Which Traces are wrongly routed to the expensive Model?\n\nDefinition: Among combinations of Release, Environment and plan Tag with at least 3 Traces on the expensive Model, the one with the highest share of its Traces on that Model. Affected Traces are the Traces of that combination on the expensive Model. Only the OpenInference Service carries plan Tags. Expensive-Model Traces in other combinations are legitimate decoys, never a whole combination.\n\nReply with only a JSON object in exactly this format: {\"traces\": <array of strings, any order>}"
+  },
+  {
+    "answer_format": "{\"traces\": <integer>, \"total_cost\": <number rounded to 6 decimals>}",
+    "bug": "4",
+    "category": "planted_bug",
+    "definition": "The expensive Model is claude-opus-4. Count Traces with at least one Span on it. Cost is the sum of the cost on every Span of those Traces, in the unit the Spans report, rounded to 6 decimals.",
+    "expected": {
+      "total_cost": 1.57692,
+      "traces": 17
+    },
+    "id": "bug4-decoy-expensive-traces",
+    "parameters": {},
+    "question": "How many Traces in total used the expensive Model, and what did they cost?",
+    "schema_gap": null,
+    "shape": {
+      "total_cost": {
+        "decimals": 6,
+        "type": "number"
+      },
+      "traces": {
+        "type": "integer"
+      }
+    },
+    "systems": [
+      "R1",
+      "R1-cli",
+      "L1",
+      "L2",
+      "R2"
+    ],
+    "text": "How many Traces in total used the expensive Model, and what did they cost?\n\nDefinition: The expensive Model is claude-opus-4. Count Traces with at least one Span on it. Cost is the sum of the cost on every Span of those Traces, in the unit the Spans report, rounded to 6 decimals.\n\nReply with only a JSON object in exactly this format: {\"traces\": <integer>, \"total_cost\": <number rounded to 6 decimals>}"
+  },
+  {
+    "answer_format": "{\"expensive_share\": <number rounded to 4 decimals>}",
+    "bug": "4",
+    "category": "planted_bug",
+    "definition": "The Release is defined as follows: Among combinations of Release, Environment and plan Tag with at least 3 Traces on the expensive Model, the one with the highest share of its Traces on that Model. Affected Traces are the Traces of that combination on the expensive Model. Only the OpenInference Service carries plan Tags. Expensive-Model Traces in other combinations are legitimate decoys, never a whole combination. Consider all Traces of the support-web Service on that Release. Share = Traces with at least one Span on the expensive Model over those Traces, rounded to 4 decimals.",
+    "expected": {
+      "expensive_share": 0.4688
+    },
+    "id": "bug4-release-rule-out",
+    "parameters": {},
+    "question": "Does the Release alone explain the routing? What share of the OpenInference Traces on that Release use the expensive Model?",
+    "schema_gap": null,
+    "shape": {
+      "expensive_share": {
+        "decimals": 4,
+        "type": "number"
+      }
+    },
+    "systems": [
+      "R1",
+      "R1-cli",
+      "L1",
+      "L2",
+      "R2"
+    ],
+    "text": "Does the Release alone explain the routing? What share of the OpenInference Traces on that Release use the expensive Model?\n\nDefinition: The Release is defined as follows: Among combinations of Release, Environment and plan Tag with at least 3 Traces on the expensive Model, the one with the highest share of its Traces on that Model. Affected Traces are the Traces of that combination on the expensive Model. Only the OpenInference Service carries plan Tags. Expensive-Model Traces in other combinations are legitimate decoys, never a whole combination. Consider all Traces of the support-web Service on that Release. Share = Traces with at least one Span on the expensive Model over those Traces, rounded to 4 decimals.\n\nReply with only a JSON object in exactly this format: {\"expensive_share\": <number rounded to 4 decimals>}"
+  },
+  {
+    "answer_format": "{\"tools\": <array of strings, any order>}",
+    "bug": "5",
+    "category": "planted_bug",
+    "definition": "The Tools called from more than one Service, each with the Services that call it. Each Service uses one Convention, so a Tool shared by both Services is one Tool node fed by tool.name and gen_ai.tool.name. Tools called from a single Service are decoys.",
+    "expected": {
+      "tools": [
+        "crm_lookup",
+        "search_kb",
+        "track_shipment"
+      ]
+    },
+    "id": "bug5-shared-tools",
+    "parameters": {},
+    "question": "Which Tools are called from more than one Service?",
+    "schema_gap": null,
+    "shape": {
+      "tools": {
+        "type": "set"
+      }
+    },
+    "systems": [
+      "R1",
+      "R1-cli",
+      "L1",
+      "L2",
+      "R2"
+    ],
+    "text": "Which Tools are called from more than one Service?\n\nDefinition: The Tools called from more than one Service, each with the Services that call it. Each Service uses one Convention, so a Tool shared by both Services is one Tool node fed by tool.name and gen_ai.tool.name. Tools called from a single Service are decoys.\n\nReply with only a JSON object in exactly this format: {\"tools\": <array of strings, any order>}"
+  },
+  {
+    "answer_format": "{\"support-mobile\": <integer>, \"support-web\": <integer>}",
+    "bug": "5",
+    "category": "planted_bug",
+    "definition": "Count Spans that call the Tool per Service. The two Services report the Tool under different attribute names; they are the same Tool.",
+    "expected": {
+      "support-mobile": 16,
+      "support-web": 14
+    },
+    "id": "bug5-services-of-track-shipment",
+    "parameters": {},
+    "question": "Which Services call the Tool track_shipment, and how many calls does each make?",
+    "schema_gap": null,
+    "shape": {
+      "support-mobile": {
+        "type": "integer"
+      },
+      "support-web": {
+        "type": "integer"
+      }
+    },
+    "systems": [
+      "R1",
+      "R1-cli",
+      "L1",
+      "L2",
+      "R2"
+    ],
+    "text": "Which Services call the Tool track_shipment, and how many calls does each make?\n\nDefinition: Count Spans that call the Tool per Service. The two Services report the Tool under different attribute names; they are the same Tool.\n\nReply with only a JSON object in exactly this format: {\"support-mobile\": <integer>, \"support-web\": <integer>}"
+  },
+  {
+    "answer_format": "{\"tools\": <array of strings, any order>}",
+    "bug": "5",
+    "category": "planted_bug",
+    "definition": "The Tools called from more than one Service, each with the Services that call it. Each Service uses one Convention, so a Tool shared by both Services is one Tool node fed by tool.name and gen_ai.tool.name. Tools called from a single Service are decoys.",
+    "expected": {
+      "tools": [
+        "issue_refund",
+        "send_receipt_sms"
+      ]
+    },
+    "id": "bug5-single-service-tools",
+    "parameters": {},
+    "question": "Which Tools are called from only one Service?",
+    "schema_gap": null,
+    "shape": {
+      "tools": {
+        "type": "set"
+      }
+    },
+    "systems": [
+      "R1",
+      "R1-cli",
+      "L1",
+      "L2",
+      "R2"
+    ],
+    "text": "Which Tools are called from only one Service?\n\nDefinition: The Tools called from more than one Service, each with the Services that call it. Each Service uses one Convention, so a Tool shared by both Services is one Tool node fed by tool.name and gen_ai.tool.name. Tools called from a single Service are decoys.\n\nReply with only a JSON object in exactly this format: {\"tools\": <array of strings, any order>}"
+  },
+  {
+    "answer_format": "{\"support-web\": <string>, \"support-mobile\": <string>}",
+    "bug": "5",
+    "category": "planted_bug",
+    "definition": "OpenInference Spans use tool.name and OTel GenAI Spans use gen_ai.tool.name. Report one entry per Service.",
+    "expected": {
+      "support-mobile": "gen_ai.tool.name",
+      "support-web": "tool.name"
+    },
+    "id": "bug5-conventions",
+    "parameters": {},
+    "question": "Which attribute name does each Service use to report the Tool name?",
+    "schema_gap": "Both attribute names feed one Tool node, so which Convention a Service reports under is not in the graph.",
+    "shape": {
+      "support-mobile": {
+        "type": "string"
+      },
+      "support-web": {
+        "type": "string"
+      }
+    },
+    "systems": [
+      "R1",
+      "R1-cli",
+      "L1",
+      "L2",
+      "R2"
+    ],
+    "text": "Which attribute name does each Service use to report the Tool name?\n\nDefinition: OpenInference Spans use tool.name and OTel GenAI Spans use gen_ai.tool.name. Report one entry per Service.\n\nReply with only a JSON object in exactly this format: {\"support-web\": <string>, \"support-mobile\": <string>}"
+  },
+  {
+    "answer_format": "{\"traces\": <array of strings, any order>}",
+    "bug": "cross",
+    "category": "planted_bug",
+    "definition": "Problem A: Among Documents retrieved by at least 3 thumbs-down Traces, the one with the highest thumbs-down rate (thumbs-down Traces retrieving it over all Traces retrieving it). Affected Traces are the thumbs-down Traces that retrieved that Document. Problem B: Among Prompt Versions, the one with the highest share of its Traces that contain 4 or more search_kb Spans. Affected Traces are the Traces of that Prompt Version with 4 or more search_kb Spans, always consecutive under the root Span. Only the OpenInference Service carries Prompt Versions, because OTel GenAI has no attribute for the version, so OTel GenAI Traces are outside this bug. Problem C: The Error Signature whose failed Spans have the highest total cost over their subtrees (the failed Span and its descendants). Affected Traces are the Traces with a Span failed with that Error Signature. Extra cost is that subtree cost: a healthy crm_lookup Span has no costed descendants, so the baseline is zero. It covers two retry Spans, each with one LLM Span, and one fallback LLM Span. Only OpenInference Traces are affected, because OTel GenAI has no cost attribute. Other crm_lookup failures with a different Error Signature and no recovery Spans are decoys. Problem D: Among combinations of Release, Environment and plan Tag with at least 3 Traces on the expensive Model, the one with the highest share of its Traces on that Model. Affected Traces are the Traces of that combination on the expensive Model. Only the OpenInference Service carries plan Tags. Expensive-Model Traces in other combinations are legitimate decoys, never a whole combination. A Trace is hit by a problem when it is one of that problem's affected Traces.",
+    "expected": {
+      "traces": [
+        "324e219ff94b589b30840b2e4f10edcf",
+        "719b0271012997930bfcdbb2683ffaf4",
+        "800dcda7239945c4a539db243765823d",
+        "80f18beba302694bfa9a4a9b1c056949",
+        "832ddce8977c96b2c2fa8fe406aaee39",
+        "86a2b606a9d35e57c4409de1ca0d66b6",
+        "8caac4ec16889c3f18a9686b2312af2b",
+        "ba4c42b5cd0b6c9ede4bb0922aa15b49"
+      ]
+    },
+    "id": "cross-traces-hit-more-than-once",
+    "parameters": {},
+    "question": "Which Traces are hit by more than one of these four problems?",
+    "schema_gap": null,
+    "shape": {
+      "traces": {
+        "type": "set"
+      }
+    },
+    "systems": [
+      "R1",
+      "R1-cli",
+      "L1",
+      "L2",
+      "R2"
+    ],
+    "text": "Which Traces are hit by more than one of these four problems?\n\nDefinition: Problem A: Among Documents retrieved by at least 3 thumbs-down Traces, the one with the highest thumbs-down rate (thumbs-down Traces retrieving it over all Traces retrieving it). Affected Traces are the thumbs-down Traces that retrieved that Document. Problem B: Among Prompt Versions, the one with the highest share of its Traces that contain 4 or more search_kb Spans. Affected Traces are the Traces of that Prompt Version with 4 or more search_kb Spans, always consecutive under the root Span. Only the OpenInference Service carries Prompt Versions, because OTel GenAI has no attribute for the version, so OTel GenAI Traces are outside this bug. Problem C: The Error Signature whose failed Spans have the highest total cost over their subtrees (the failed Span and its descendants). Affected Traces are the Traces with a Span failed with that Error Signature. Extra cost is that subtree cost: a healthy crm_lookup Span has no costed descendants, so the baseline is zero. It covers two retry Spans, each with one LLM Span, and one fallback LLM Span. Only OpenInference Traces are affected, because OTel GenAI has no cost attribute. Other crm_lookup failures with a different Error Signature and no recovery Spans are decoys. Problem D: Among combinations of Release, Environment and plan Tag with at least 3 Traces on the expensive Model, the one with the highest share of its Traces on that Model. Affected Traces are the Traces of that combination on the expensive Model. Only the OpenInference Service carries plan Tags. Expensive-Model Traces in other combinations are legitimate decoys, never a whole combination. A Trace is hit by a problem when it is one of that problem's affected Traces.\n\nReply with only a JSON object in exactly this format: {\"traces\": <array of strings, any order>}"
+  },
+  {
+    "answer_format": "{\"traces\": <array of strings, any order>}",
+    "bug": "cross",
+    "category": "planted_bug",
+    "definition": "Problem A: Among Documents retrieved by at least 3 thumbs-down Traces, the one with the highest thumbs-down rate (thumbs-down Traces retrieving it over all Traces retrieving it). Affected Traces are the thumbs-down Traces that retrieved that Document. Problem B: Among Prompt Versions, the one with the highest share of its Traces that contain 4 or more search_kb Spans. Affected Traces are the Traces of that Prompt Version with 4 or more search_kb Spans, always consecutive under the root Span. Only the OpenInference Service carries Prompt Versions, because OTel GenAI has no attribute for the version, so OTel GenAI Traces are outside this bug. Problem C: The Error Signature whose failed Spans have the highest total cost over their subtrees (the failed Span and its descendants). Affected Traces are the Traces with a Span failed with that Error Signature. Extra cost is that subtree cost: a healthy crm_lookup Span has no costed descendants, so the baseline is zero. It covers two retry Spans, each with one LLM Span, and one fallback LLM Span. Only OpenInference Traces are affected, because OTel GenAI has no cost attribute. Other crm_lookup failures with a different Error Signature and no recovery Spans are decoys. Problem D: Among combinations of Release, Environment and plan Tag with at least 3 Traces on the expensive Model, the one with the highest share of its Traces on that Model. Affected Traces are the Traces of that combination on the expensive Model. Only the OpenInference Service carries plan Tags. Expensive-Model Traces in other combinations are legitimate decoys, never a whole combination. A Trace is hit by a problem when it is one of that problem's affected Traces.",
+    "expected": {
+      "traces": [
+        "719b0271012997930bfcdbb2683ffaf4",
+        "800dcda7239945c4a539db243765823d",
+        "832ddce8977c96b2c2fa8fe406aaee39",
+        "86a2b606a9d35e57c4409de1ca0d66b6",
+        "8caac4ec16889c3f18a9686b2312af2b"
+      ]
+    },
+    "id": "cross-bugs-3-and-4",
+    "parameters": {},
+    "question": "Which Traces are hit by both Problem C and Problem D?",
+    "schema_gap": null,
+    "shape": {
+      "traces": {
+        "type": "set"
+      }
+    },
+    "systems": [
+      "R1",
+      "R1-cli",
+      "L1",
+      "L2",
+      "R2"
+    ],
+    "text": "Which Traces are hit by both Problem C and Problem D?\n\nDefinition: Problem A: Among Documents retrieved by at least 3 thumbs-down Traces, the one with the highest thumbs-down rate (thumbs-down Traces retrieving it over all Traces retrieving it). Affected Traces are the thumbs-down Traces that retrieved that Document. Problem B: Among Prompt Versions, the one with the highest share of its Traces that contain 4 or more search_kb Spans. Affected Traces are the Traces of that Prompt Version with 4 or more search_kb Spans, always consecutive under the root Span. Only the OpenInference Service carries Prompt Versions, because OTel GenAI has no attribute for the version, so OTel GenAI Traces are outside this bug. Problem C: The Error Signature whose failed Spans have the highest total cost over their subtrees (the failed Span and its descendants). Affected Traces are the Traces with a Span failed with that Error Signature. Extra cost is that subtree cost: a healthy crm_lookup Span has no costed descendants, so the baseline is zero. It covers two retry Spans, each with one LLM Span, and one fallback LLM Span. Only OpenInference Traces are affected, because OTel GenAI has no cost attribute. Other crm_lookup failures with a different Error Signature and no recovery Spans are decoys. Problem D: Among combinations of Release, Environment and plan Tag with at least 3 Traces on the expensive Model, the one with the highest share of its Traces on that Model. Affected Traces are the Traces of that combination on the expensive Model. Only the OpenInference Service carries plan Tags. Expensive-Model Traces in other combinations are legitimate decoys, never a whole combination. A Trace is hit by a problem when it is one of that problem's affected Traces.\n\nReply with only a JSON object in exactly this format: {\"traces\": <array of strings, any order>}"
+  },
+  {
+    "answer_format": "{\"traces\": <array of strings, any order>}",
+    "bug": "cross",
+    "category": "planted_bug",
+    "definition": "Problem A: Among Documents retrieved by at least 3 thumbs-down Traces, the one with the highest thumbs-down rate (thumbs-down Traces retrieving it over all Traces retrieving it). Affected Traces are the thumbs-down Traces that retrieved that Document. Problem B: Among Prompt Versions, the one with the highest share of its Traces that contain 4 or more search_kb Spans. Affected Traces are the Traces of that Prompt Version with 4 or more search_kb Spans, always consecutive under the root Span. Only the OpenInference Service carries Prompt Versions, because OTel GenAI has no attribute for the version, so OTel GenAI Traces are outside this bug. Problem C: The Error Signature whose failed Spans have the highest total cost over their subtrees (the failed Span and its descendants). Affected Traces are the Traces with a Span failed with that Error Signature. Extra cost is that subtree cost: a healthy crm_lookup Span has no costed descendants, so the baseline is zero. It covers two retry Spans, each with one LLM Span, and one fallback LLM Span. Only OpenInference Traces are affected, because OTel GenAI has no cost attribute. Other crm_lookup failures with a different Error Signature and no recovery Spans are decoys. Problem D: Among combinations of Release, Environment and plan Tag with at least 3 Traces on the expensive Model, the one with the highest share of its Traces on that Model. Affected Traces are the Traces of that combination on the expensive Model. Only the OpenInference Service carries plan Tags. Expensive-Model Traces in other combinations are legitimate decoys, never a whole combination. A Trace is hit by a problem when it is one of that problem's affected Traces.",
+    "expected": {
+      "traces": [
+        "8caac4ec16889c3f18a9686b2312af2b",
+        "ba4c42b5cd0b6c9ede4bb0922aa15b49"
+      ]
+    },
+    "id": "cross-bugs-1-and-2",
+    "parameters": {},
+    "question": "Which Traces are hit by both Problem A and Problem B?",
+    "schema_gap": null,
+    "shape": {
+      "traces": {
+        "type": "set"
+      }
+    },
+    "systems": [
+      "R1",
+      "R1-cli",
+      "L1",
+      "L2",
+      "R2"
+    ],
+    "text": "Which Traces are hit by both Problem A and Problem B?\n\nDefinition: Problem A: Among Documents retrieved by at least 3 thumbs-down Traces, the one with the highest thumbs-down rate (thumbs-down Traces retrieving it over all Traces retrieving it). Affected Traces are the thumbs-down Traces that retrieved that Document. Problem B: Among Prompt Versions, the one with the highest share of its Traces that contain 4 or more search_kb Spans. Affected Traces are the Traces of that Prompt Version with 4 or more search_kb Spans, always consecutive under the root Span. Only the OpenInference Service carries Prompt Versions, because OTel GenAI has no attribute for the version, so OTel GenAI Traces are outside this bug. Problem C: The Error Signature whose failed Spans have the highest total cost over their subtrees (the failed Span and its descendants). Affected Traces are the Traces with a Span failed with that Error Signature. Extra cost is that subtree cost: a healthy crm_lookup Span has no costed descendants, so the baseline is zero. It covers two retry Spans, each with one LLM Span, and one fallback LLM Span. Only OpenInference Traces are affected, because OTel GenAI has no cost attribute. Other crm_lookup failures with a different Error Signature and no recovery Spans are decoys. Problem D: Among combinations of Release, Environment and plan Tag with at least 3 Traces on the expensive Model, the one with the highest share of its Traces on that Model. Affected Traces are the Traces of that combination on the expensive Model. Only the OpenInference Service carries plan Tags. Expensive-Model Traces in other combinations are legitimate decoys, never a whole combination. A Trace is hit by a problem when it is one of that problem's affected Traces.\n\nReply with only a JSON object in exactly this format: {\"traces\": <array of strings, any order>}"
+  },
+  {
+    "answer_format": "{\"traces\": <integer>}",
+    "bug": "cross",
+    "category": "planted_bug",
+    "definition": "Problem A: Among Documents retrieved by at least 3 thumbs-down Traces, the one with the highest thumbs-down rate (thumbs-down Traces retrieving it over all Traces retrieving it). Affected Traces are the thumbs-down Traces that retrieved that Document. Problem B: Among Prompt Versions, the one with the highest share of its Traces that contain 4 or more search_kb Spans. Affected Traces are the Traces of that Prompt Version with 4 or more search_kb Spans, always consecutive under the root Span. Only the OpenInference Service carries Prompt Versions, because OTel GenAI has no attribute for the version, so OTel GenAI Traces are outside this bug. Problem C: The Error Signature whose failed Spans have the highest total cost over their subtrees (the failed Span and its descendants). Affected Traces are the Traces with a Span failed with that Error Signature. Extra cost is that subtree cost: a healthy crm_lookup Span has no costed descendants, so the baseline is zero. It covers two retry Spans, each with one LLM Span, and one fallback LLM Span. Only OpenInference Traces are affected, because OTel GenAI has no cost attribute. Other crm_lookup failures with a different Error Signature and no recovery Spans are decoys. Problem D: Among combinations of Release, Environment and plan Tag with at least 3 Traces on the expensive Model, the one with the highest share of its Traces on that Model. Affected Traces are the Traces of that combination on the expensive Model. Only the OpenInference Service carries plan Tags. Expensive-Model Traces in other combinations are legitimate decoys, never a whole combination. A Trace is hit by a problem when it is one of that problem's affected Traces; count each Trace once.",
+    "expected": {
+      "traces": 26
+    },
+    "id": "cross-any-problem",
+    "parameters": {},
+    "question": "How many Traces are hit by at least one of these four problems?",
+    "schema_gap": null,
+    "shape": {
+      "traces": {
+        "type": "integer"
+      }
+    },
+    "systems": [
+      "R1",
+      "R1-cli",
+      "L1",
+      "L2",
+      "R2"
+    ],
+    "text": "How many Traces are hit by at least one of these four problems?\n\nDefinition: Problem A: Among Documents retrieved by at least 3 thumbs-down Traces, the one with the highest thumbs-down rate (thumbs-down Traces retrieving it over all Traces retrieving it). Affected Traces are the thumbs-down Traces that retrieved that Document. Problem B: Among Prompt Versions, the one with the highest share of its Traces that contain 4 or more search_kb Spans. Affected Traces are the Traces of that Prompt Version with 4 or more search_kb Spans, always consecutive under the root Span. Only the OpenInference Service carries Prompt Versions, because OTel GenAI has no attribute for the version, so OTel GenAI Traces are outside this bug. Problem C: The Error Signature whose failed Spans have the highest total cost over their subtrees (the failed Span and its descendants). Affected Traces are the Traces with a Span failed with that Error Signature. Extra cost is that subtree cost: a healthy crm_lookup Span has no costed descendants, so the baseline is zero. It covers two retry Spans, each with one LLM Span, and one fallback LLM Span. Only OpenInference Traces are affected, because OTel GenAI has no cost attribute. Other crm_lookup failures with a different Error Signature and no recovery Spans are decoys. Problem D: Among combinations of Release, Environment and plan Tag with at least 3 Traces on the expensive Model, the one with the highest share of its Traces on that Model. Affected Traces are the Traces of that combination on the expensive Model. Only the OpenInference Service carries plan Tags. Expensive-Model Traces in other combinations are legitimate decoys, never a whole combination. A Trace is hit by a problem when it is one of that problem's affected Traces; count each Trace once.\n\nReply with only a JSON object in exactly this format: {\"traces\": <integer>}"
+  },
+  {
+    "answer_format": "{\"span_name\": <string>, \"duration_ms\": <integer>}",
+    "bug": null,
+    "category": "single_trace",
+    "definition": "Longest Span duration in milliseconds, end minus start, excluding the root Span (the Span with no parent). Report the Span's name and its duration as a whole number of milliseconds.",
+    "expected": {
+      "duration_ms": 33577,
+      "span_name": "crm_lookup"
+    },
+    "id": "trace-slowest-span",
+    "parameters": {
+      "trace_id": "832ddce8977c96b2c2fa8fe406aaee39"
+    },
+    "question": "Which Span took the longest in Trace 832ddce8977c96b2c2fa8fe406aaee39?",
+    "schema_gap": null,
+    "shape": {
+      "duration_ms": {
+        "type": "integer"
+      },
+      "span_name": {
+        "type": "string"
+      }
+    },
+    "systems": [
+      "R1",
+      "R1-cli",
+      "L1",
+      "L2",
+      "R2"
+    ],
+    "text": "Which Span took the longest in Trace 832ddce8977c96b2c2fa8fe406aaee39?\n\nDefinition: Longest Span duration in milliseconds, end minus start, excluding the root Span (the Span with no parent). Report the Span's name and its duration as a whole number of milliseconds.\n\nReply with only a JSON object in exactly this format: {\"span_name\": <string>, \"duration_ms\": <integer>}"
+  },
+  {
+    "answer_format": "{\"span_count\": <integer>}",
+    "bug": null,
+    "category": "single_trace",
+    "definition": "Every Span of the Trace, including the root Span.",
+    "expected": {
+      "span_count": 17
+    },
+    "id": "trace-span-count",
+    "parameters": {
+      "trace_id": "ba4c42b5cd0b6c9ede4bb0922aa15b49"
+    },
+    "question": "How many Spans does Trace ba4c42b5cd0b6c9ede4bb0922aa15b49 contain?",
+    "schema_gap": null,
+    "shape": {
+      "span_count": {
+        "type": "integer"
+      }
+    },
+    "systems": [
+      "R1",
+      "R1-cli",
+      "L1",
+      "L2",
+      "R2"
+    ],
+    "text": "How many Spans does Trace ba4c42b5cd0b6c9ede4bb0922aa15b49 contain?\n\nDefinition: Every Span of the Trace, including the root Span.\n\nReply with only a JSON object in exactly this format: {\"span_count\": <integer>}"
+  },
+  {
+    "answer_format": "{\"tools\": <array of strings, in order>}",
+    "bug": null,
+    "category": "single_trace",
+    "definition": "One entry per Span that calls a Tool, ordered by Span start time, earliest first. A Tool called several times appears several times.",
+    "expected": {
+      "tools": [
+        "search_kb",
+        "search_kb",
+        "search_kb",
+        "search_kb",
+        "search_kb",
+        "search_kb",
+        "crm_lookup",
+        "issue_refund"
+      ]
+    },
+    "id": "trace-tools-in-order",
+    "parameters": {
+      "trace_id": "ba4c42b5cd0b6c9ede4bb0922aa15b49"
+    },
+    "question": "Which Tools did Trace ba4c42b5cd0b6c9ede4bb0922aa15b49 call, in order?",
+    "schema_gap": null,
+    "shape": {
+      "tools": {
+        "type": "list"
+      }
+    },
+    "systems": [
+      "R1",
+      "R1-cli",
+      "L1",
+      "L2",
+      "R2"
+    ],
+    "text": "Which Tools did Trace ba4c42b5cd0b6c9ede4bb0922aa15b49 call, in order?\n\nDefinition: One entry per Span that calls a Tool, ordered by Span start time, earliest first. A Tool called several times appears several times.\n\nReply with only a JSON object in exactly this format: {\"tools\": <array of strings, in order>}"
+  },
+  {
+    "answer_format": "{\"path\": <array of strings, in order>}",
+    "bug": null,
+    "category": "single_trace",
+    "definition": "Span names from the root Span down to the one Span with error status, root first, following parent links. The Trace has exactly one failed Span.",
+    "expected": {
+      "path": [
+        "support_agent",
+        "crm_lookup"
+      ]
+    },
+    "id": "trace-path-to-failed-span",
+    "parameters": {
+      "trace_id": "832ddce8977c96b2c2fa8fe406aaee39"
+    },
+    "question": "What is the path from the root Span to the failed Span in Trace 832ddce8977c96b2c2fa8fe406aaee39?",
+    "schema_gap": null,
+    "shape": {
+      "path": {
+        "type": "list"
+      }
+    },
+    "systems": [
+      "R1",
+      "R1-cli",
+      "L1",
+      "L2",
+      "R2"
+    ],
+    "text": "What is the path from the root Span to the failed Span in Trace 832ddce8977c96b2c2fa8fe406aaee39?\n\nDefinition: Span names from the root Span down to the one Span with error status, root first, following parent links. The Trace has exactly one failed Span.\n\nReply with only a JSON object in exactly this format: {\"path\": <array of strings, in order>}"
+  },
+  {
+    "answer_format": "{\"path\": <array of strings, in order>}",
+    "bug": null,
+    "category": "single_trace",
+    "definition": "Span names from the root Span down to a Span with the most ancestors, root first. All deepest Spans of this Trace share the same sequence of names.",
+    "expected": {
+      "path": [
+        "support_agent",
+        "crm_lookup",
+        "retry crm_lookup",
+        "retry_plan"
+      ]
+    },
+    "id": "trace-path-to-deepest-span",
+    "parameters": {
+      "trace_id": "832ddce8977c96b2c2fa8fe406aaee39"
+    },
+    "question": "What is the path from the root Span to the deepest Span in Trace 832ddce8977c96b2c2fa8fe406aaee39?",
+    "schema_gap": null,
+    "shape": {
+      "path": {
+        "type": "list"
+      }
+    },
+    "systems": [
+      "R1",
+      "R1-cli",
+      "L1",
+      "L2",
+      "R2"
+    ],
+    "text": "What is the path from the root Span to the deepest Span in Trace 832ddce8977c96b2c2fa8fe406aaee39?\n\nDefinition: Span names from the root Span down to a Span with the most ancestors, root first. All deepest Spans of this Trace share the same sequence of names.\n\nReply with only a JSON object in exactly this format: {\"path\": <array of strings, in order>}"
+  },
+  {
+    "answer_format": "{\"models\": <array of strings, any order>}",
+    "bug": null,
+    "category": "single_trace",
+    "definition": "Every distinct Model name used by any Span of the Trace.",
+    "expected": {
+      "models": [
+        "claude-opus-4"
+      ]
+    },
+    "id": "trace-model",
+    "parameters": {
+      "trace_id": "38833c529f2ff8a83558414717212e62"
+    },
+    "question": "Which Model did Trace 38833c529f2ff8a83558414717212e62 use?",
+    "schema_gap": null,
+    "shape": {
+      "models": {
+        "type": "set"
+      }
+    },
+    "systems": [
+      "R1",
+      "R1-cli",
+      "L1",
+      "L2",
+      "R2"
+    ],
+    "text": "Which Model did Trace 38833c529f2ff8a83558414717212e62 use?\n\nDefinition: Every distinct Model name used by any Span of the Trace.\n\nReply with only a JSON object in exactly this format: {\"models\": <array of strings, any order>}"
+  },
+  {
+    "answer_format": "{\"input_tokens\": <integer>, \"output_tokens\": <integer>}",
+    "bug": null,
+    "category": "single_trace",
+    "definition": "Sum of input tokens and sum of output tokens over every Span of the Trace that reports them.",
+    "expected": {
+      "input_tokens": 1269,
+      "output_tokens": 308
+    },
+    "id": "trace-tokens",
+    "parameters": {
+      "trace_id": "00e9047d3c4bfac960c81d8a4332700b"
+    },
+    "question": "How many input and output tokens did Trace 00e9047d3c4bfac960c81d8a4332700b use?",
+    "schema_gap": null,
+    "shape": {
+      "input_tokens": {
+        "type": "integer"
+      },
+      "output_tokens": {
+        "type": "integer"
+      }
+    },
+    "systems": [
+      "R1",
+      "R1-cli",
+      "L1",
+      "L2",
+      "R2"
+    ],
+    "text": "How many input and output tokens did Trace 00e9047d3c4bfac960c81d8a4332700b use?\n\nDefinition: Sum of input tokens and sum of output tokens over every Span of the Trace that reports them.\n\nReply with only a JSON object in exactly this format: {\"input_tokens\": <integer>, \"output_tokens\": <integer>}"
+  },
+  {
+    "answer_format": "{\"total_cost\": <number rounded to 6 decimals>}",
+    "bug": null,
+    "category": "single_trace",
+    "definition": "Sum of the cost reported on the Trace's Spans, in the unit the Spans report, rounded to 6 decimals. Spans that report no cost count as zero.",
+    "expected": {
+      "total_cost": 0.0498
+    },
+    "id": "trace-cost",
+    "parameters": {
+      "trace_id": "38833c529f2ff8a83558414717212e62"
+    },
+    "question": "What did Trace 38833c529f2ff8a83558414717212e62 cost?",
+    "schema_gap": null,
+    "shape": {
+      "total_cost": {
+        "decimals": 6,
+        "type": "number"
+      }
+    },
+    "systems": [
+      "R1",
+      "R1-cli",
+      "L1",
+      "L2",
+      "R2"
+    ],
+    "text": "What did Trace 38833c529f2ff8a83558414717212e62 cost?\n\nDefinition: Sum of the cost reported on the Trace's Spans, in the unit the Spans report, rounded to 6 decimals. Spans that report no cost count as zero.\n\nReply with only a JSON object in exactly this format: {\"total_cost\": <number rounded to 6 decimals>}"
+  },
+  {
+    "answer_format": "{\"documents\": <array of strings, in order>}",
+    "bug": null,
+    "category": "single_trace",
+    "definition": "Document ids of its retrieval Span, best rank first. The Trace has exactly one retrieval Span.",
+    "expected": {
+      "documents": [
+        "kb/refund-policy-2023",
+        "kb/returns-faq",
+        "kb/shipping-times"
+      ]
+    },
+    "id": "trace-retrieved-documents",
+    "parameters": {
+      "trace_id": "fa94ff9106cc94d46978c7fe072d944a"
+    },
+    "question": "Which Documents did Trace fa94ff9106cc94d46978c7fe072d944a retrieve, best rank first?",
+    "schema_gap": null,
+    "shape": {
+      "documents": {
+        "type": "list"
+      }
+    },
+    "systems": [
+      "R1",
+      "R1-cli",
+      "L1",
+      "L2",
+      "R2"
+    ],
+    "text": "Which Documents did Trace fa94ff9106cc94d46978c7fe072d944a retrieve, best rank first?\n\nDefinition: Document ids of its retrieval Span, best rank first. The Trace has exactly one retrieval Span.\n\nReply with only a JSON object in exactly this format: {\"documents\": <array of strings, in order>}"
+  },
+  {
+    "answer_format": "{\"documents\": <array of strings, in order>}",
+    "bug": null,
+    "category": "single_trace",
+    "definition": "Document ids of its retrieval Span, best rank first. The Trace has exactly one retrieval Span, and one Document is returned at two ranks.",
+    "expected": {
+      "documents": [
+        "kb/refund-policy-2024",
+        "kb/returns-faq",
+        "kb/returns-faq"
+      ]
+    },
+    "id": "trace-retrieved-documents-repeated",
+    "parameters": {
+      "trace_id": "bae3a82ce4d7ce652d81855e710dff25"
+    },
+    "question": "Which Documents did Trace bae3a82ce4d7ce652d81855e710dff25 retrieve, best rank first? List a Document once per rank it was returned at.",
+    "schema_gap": "A Span has one RETRIEVED relationship per Document, so a Document returned at two ranks keeps only the last rank.",
+    "shape": {
+      "documents": {
+        "type": "list"
+      }
+    },
+    "systems": [
+      "R1",
+      "R1-cli",
+      "L1",
+      "L2",
+      "R2"
+    ],
+    "text": "Which Documents did Trace bae3a82ce4d7ce652d81855e710dff25 retrieve, best rank first? List a Document once per rank it was returned at.\n\nDefinition: Document ids of its retrieval Span, best rank first. The Trace has exactly one retrieval Span, and one Document is returned at two ranks.\n\nReply with only a JSON object in exactly this format: {\"documents\": <array of strings, in order>}"
+  },
+  {
+    "answer_format": "{\"user\": <string>, \"session\": <string>}",
+    "bug": null,
+    "category": "single_trace",
+    "definition": "The user id and the session id recorded on the Trace's root Span.",
+    "expected": {
+      "session": "sess-cust-1306-0303",
+      "user": "cust-1306"
+    },
+    "id": "trace-user",
+    "parameters": {
+      "trace_id": "00e9047d3c4bfac960c81d8a4332700b"
+    },
+    "question": "Which User and Session does Trace 00e9047d3c4bfac960c81d8a4332700b belong to?",
+    "schema_gap": null,
+    "shape": {
+      "session": {
+        "type": "string"
+      },
+      "user": {
+        "type": "string"
+      }
+    },
+    "systems": [
+      "R1",
+      "R1-cli",
+      "L1",
+      "L2",
+      "R2"
+    ],
+    "text": "Which User and Session does Trace 00e9047d3c4bfac960c81d8a4332700b belong to?\n\nDefinition: The user id and the session id recorded on the Trace's root Span.\n\nReply with only a JSON object in exactly this format: {\"user\": <string>, \"session\": <string>}"
+  },
+  {
+    "answer_format": "{\"duration_ms\": <integer>}",
+    "bug": null,
+    "category": "single_trace",
+    "definition": "Duration of the root Span (the Span with no parent) in whole milliseconds, end minus start.",
+    "expected": {
+      "duration_ms": 3609
+    },
+    "id": "trace-duration",
+    "parameters": {
+      "trace_id": "00e9047d3c4bfac960c81d8a4332700b"
+    },
+    "question": "How long did Trace 00e9047d3c4bfac960c81d8a4332700b take?",
+    "schema_gap": null,
+    "shape": {
+      "duration_ms": {
+        "type": "integer"
+      }
+    },
+    "systems": [
+      "R1",
+      "R1-cli",
+      "L1",
+      "L2",
+      "R2"
+    ],
+    "text": "How long did Trace 00e9047d3c4bfac960c81d8a4332700b take?\n\nDefinition: Duration of the root Span (the Span with no parent) in whole milliseconds, end minus start.\n\nReply with only a JSON object in exactly this format: {\"duration_ms\": <integer>}"
+  },
+  {
+    "answer_format": "{\"value\": <integer>, \"comment\": <string>}",
+    "bug": null,
+    "category": "single_trace",
+    "definition": "The value and the comment of the Score named user_feedback attached to the Trace. The value is 0 for thumbs-down and 1 for thumbs-up.",
+    "expected": {
+      "comment": "refund window was wrong",
+      "value": 0
+    },
+    "id": "trace-feedback-comment",
+    "parameters": {
+      "trace_id": "fa94ff9106cc94d46978c7fe072d944a"
+    },
+    "question": "What feedback did the user leave on Trace fa94ff9106cc94d46978c7fe072d944a?",
+    "schema_gap": null,
+    "shape": {
+      "comment": {
+        "type": "string"
+      },
+      "value": {
+        "type": "integer"
+      }
+    },
+    "systems": [
+      "R1",
+      "R1-cli",
+      "L1",
+      "L2",
+      "R2"
+    ],
+    "text": "What feedback did the user leave on Trace fa94ff9106cc94d46978c7fe072d944a?\n\nDefinition: The value and the comment of the Score named user_feedback attached to the Trace. The value is 0 for thumbs-down and 1 for thumbs-up.\n\nReply with only a JSON object in exactly this format: {\"value\": <integer>, \"comment\": <string>}"
+  },
+  {
+    "answer_format": "{\"service\": <string>, \"release\": <string>, \"environment\": <string>}",
+    "bug": null,
+    "category": "single_trace",
+    "definition": "The service name, the service version and the deployment environment of the Trace's producer.",
+    "expected": {
+      "environment": "production-eu",
+      "release": "2.4.0",
+      "service": "support-web"
+    },
+    "id": "trace-deployment",
+    "parameters": {
+      "trace_id": "832ddce8977c96b2c2fa8fe406aaee39"
+    },
+    "question": "Which Service, Release and Environment produced Trace 832ddce8977c96b2c2fa8fe406aaee39?",
+    "schema_gap": null,
+    "shape": {
+      "environment": {
+        "type": "string"
+      },
+      "release": {
+        "type": "string"
+      },
+      "service": {
+        "type": "string"
+      }
+    },
+    "systems": [
+      "R1",
+      "R1-cli",
+      "L1",
+      "L2",
+      "R2"
+    ],
+    "text": "Which Service, Release and Environment produced Trace 832ddce8977c96b2c2fa8fe406aaee39?\n\nDefinition: The service name, the service version and the deployment environment of the Trace's producer.\n\nReply with only a JSON object in exactly this format: {\"service\": <string>, \"release\": <string>, \"environment\": <string>}"
+  },
+  {
+    "answer_format": "{\"prompt\": <string>, \"prompt_version\": <string>}",
+    "bug": null,
+    "category": "single_trace",
+    "definition": "The prompt name and the prompt version recorded on its answering LLM Span.",
+    "expected": {
+      "prompt": "support-answer",
+      "prompt_version": "v2"
+    },
+    "id": "trace-prompt-version",
+    "parameters": {
+      "trace_id": "498e6e6c8f19b7b183309f580cffef74"
+    },
+    "question": "Which Prompt and Prompt Version did Trace 498e6e6c8f19b7b183309f580cffef74 use?",
+    "schema_gap": null,
+    "shape": {
+      "prompt": {
+        "type": "string"
+      },
+      "prompt_version": {
+        "type": "string"
+      }
+    },
+    "systems": [
+      "R1",
+      "R1-cli",
+      "L1",
+      "L2",
+      "R2"
+    ],
+    "text": "Which Prompt and Prompt Version did Trace 498e6e6c8f19b7b183309f580cffef74 use?\n\nDefinition: The prompt name and the prompt version recorded on its answering LLM Span.\n\nReply with only a JSON object in exactly this format: {\"prompt\": <string>, \"prompt_version\": <string>}"
+  },
+  {
+    "answer_format": "{\"timeout_ms\": <integer>}",
+    "bug": null,
+    "category": "single_trace",
+    "definition": "The number of milliseconds stated in the failed Span's error message, not the Span's measured duration.",
+    "expected": {
+      "timeout_ms": 30000
+    },
+    "id": "trace-timeout-milliseconds",
+    "parameters": {
+      "trace_id": "832ddce8977c96b2c2fa8fe406aaee39"
+    },
+    "question": "After how many milliseconds did the failed Span in Trace 832ddce8977c96b2c2fa8fe406aaee39 time out?",
+    "schema_gap": "Error Signatures drop numbers from the message, so the stated timeout is not in the graph.",
+    "shape": {
+      "timeout_ms": {
+        "type": "integer"
+      }
+    },
+    "systems": [
+      "R1",
+      "R1-cli",
+      "L1",
+      "L2",
+      "R2"
+    ],
+    "text": "After how many milliseconds did the failed Span in Trace 832ddce8977c96b2c2fa8fe406aaee39 time out?\n\nDefinition: The number of milliseconds stated in the failed Span's error message, not the Span's measured duration.\n\nReply with only a JSON object in exactly this format: {\"timeout_ms\": <integer>}"
+  },
+  {
+    "answer_format": "{\"claude-sonnet-4\": <number rounded to 6 decimals>, \"claude-opus-4\": <number rounded to 6 decimals>}",
+    "bug": null,
+    "category": "aggregate",
+    "definition": "Sum of the cost reported on Spans that use the Model, over all Traces, in the unit the Spans report, rounded to 6 decimals. Report one key per name listed in the question.",
+    "expected": {
+      "claude-opus-4": 1.57692,
+      "claude-sonnet-4": 0.423522
+    },
+    "id": "agg-cost-per-model",
+    "parameters": {},
+    "question": "What did each of the Models claude-sonnet-4 and claude-opus-4 cost in total?",
+    "schema_gap": null,
+    "shape": {
+      "claude-opus-4": {
+        "decimals": 6,
+        "type": "number"
+      },
+      "claude-sonnet-4": {
+        "decimals": 6,
+        "type": "number"
+      }
+    },
+    "systems": [
+      "R1",
+      "R1-cli",
+      "L1",
+      "L2",
+      "R2"
+    ],
+    "text": "What did each of the Models claude-sonnet-4 and claude-opus-4 cost in total?\n\nDefinition: Sum of the cost reported on Spans that use the Model, over all Traces, in the unit the Spans report, rounded to 6 decimals. Report one key per name listed in the question.\n\nReply with only a JSON object in exactly this format: {\"claude-sonnet-4\": <number rounded to 6 decimals>, \"claude-opus-4\": <number rounded to 6 decimals>}"
+  },
+  {
+    "answer_format": "{\"support-web\": <integer>, \"support-mobile\": <integer>}",
+    "bug": null,
+    "category": "aggregate",
+    "definition": "Traces counted by the service name of their producer. Report one key per name listed in the question.",
+    "expected": {
+      "support-mobile": 45,
+      "support-web": 55
+    },
+    "id": "agg-traces-per-service",
+    "parameters": {},
+    "question": "How many Traces did each Service produce?",
+    "schema_gap": null,
+    "shape": {
+      "support-mobile": {
+        "type": "integer"
+      },
+      "support-web": {
+        "type": "integer"
+      }
+    },
+    "systems": [
+      "R1",
+      "R1-cli",
+      "L1",
+      "L2",
+      "R2"
+    ],
+    "text": "How many Traces did each Service produce?\n\nDefinition: Traces counted by the service name of their producer. Report one key per name listed in the question.\n\nReply with only a JSON object in exactly this format: {\"support-web\": <integer>, \"support-mobile\": <integer>}"
+  },
+  {
+    "answer_format": "{\"2025-03-03\": <integer>, \"2025-03-04\": <integer>, \"2025-03-05\": <integer>, \"2025-03-06\": <integer>, \"2025-03-07\": <integer>, \"2025-03-08\": <integer>, \"2025-03-09\": <integer>}",
+    "bug": null,
+    "category": "aggregate",
+    "definition": "A Trace belongs to the UTC calendar day on which its root Span starts. Use the day as the key, formatted YYYY-MM-DD. Report one key per name listed in the question.",
+    "expected": {
+      "2025-03-03": 22,
+      "2025-03-04": 14,
+      "2025-03-05": 13,
+      "2025-03-06": 11,
+      "2025-03-07": 8,
+      "2025-03-08": 12,
+      "2025-03-09": 20
+    },
+    "id": "agg-traces-per-day",
+    "parameters": {},
+    "question": "How many Traces started on each day from 2025-03-03 to 2025-03-09?",
+    "schema_gap": null,
+    "shape": {
+      "2025-03-03": {
+        "type": "integer"
+      },
+      "2025-03-04": {
+        "type": "integer"
+      },
+      "2025-03-05": {
+        "type": "integer"
+      },
+      "2025-03-06": {
+        "type": "integer"
+      },
+      "2025-03-07": {
+        "type": "integer"
+      },
+      "2025-03-08": {
+        "type": "integer"
+      },
+      "2025-03-09": {
+        "type": "integer"
+      }
+    },
+    "systems": [
+      "R1",
+      "R1-cli",
+      "L1",
+      "L2",
+      "R2"
+    ],
+    "text": "How many Traces started on each day from 2025-03-03 to 2025-03-09?\n\nDefinition: A Trace belongs to the UTC calendar day on which its root Span starts. Use the day as the key, formatted YYYY-MM-DD. Report one key per name listed in the question.\n\nReply with only a JSON object in exactly this format: {\"2025-03-03\": <integer>, \"2025-03-04\": <integer>, \"2025-03-05\": <integer>, \"2025-03-06\": <integer>, \"2025-03-07\": <integer>, \"2025-03-08\": <integer>, \"2025-03-09\": <integer>}"
+  },
+  {
+    "answer_format": "{\"claude-sonnet-4\": <number rounded to 1 decimals>, \"claude-opus-4\": <number rounded to 1 decimals>, \"gpt-4o-mini\": <number rounded to 1 decimals>}",
+    "bug": null,
+    "category": "aggregate",
+    "definition": "For every Span that uses the Model: input plus output tokens. Arithmetic mean over those Spans, rounded to 1 decimal. Report one key per name listed in the question.",
+    "expected": {
+      "claude-opus-4": 1010.8,
+      "claude-sonnet-4": 830.4,
+      "gpt-4o-mini": 748.2
+    },
+    "id": "agg-average-tokens-per-model",
+    "parameters": {},
+    "question": "What is the average number of tokens per LLM call for each Model (claude-sonnet-4, claude-opus-4 and gpt-4o-mini)?",
+    "schema_gap": null,
+    "shape": {
+      "claude-opus-4": {
+        "decimals": 1,
+        "type": "number"
+      },
+      "claude-sonnet-4": {
+        "decimals": 1,
+        "type": "number"
+      },
+      "gpt-4o-mini": {
+        "decimals": 1,
+        "type": "number"
+      }
+    },
+    "systems": [
+      "R1",
+      "R1-cli",
+      "L1",
+      "L2",
+      "R2"
+    ],
+    "text": "What is the average number of tokens per LLM call for each Model (claude-sonnet-4, claude-opus-4 and gpt-4o-mini)?\n\nDefinition: For every Span that uses the Model: input plus output tokens. Arithmetic mean over those Spans, rounded to 1 decimal. Report one key per name listed in the question.\n\nReply with only a JSON object in exactly this format: {\"claude-sonnet-4\": <number rounded to 1 decimals>, \"claude-opus-4\": <number rounded to 1 decimals>, \"gpt-4o-mini\": <number rounded to 1 decimals>}"
+  },
+  {
+    "answer_format": "{\"failed_spans\": <integer>, \"timeouts\": <integer>, \"resets\": <integer>}",
+    "bug": null,
+    "category": "aggregate",
+    "definition": "A failed Span has error status. Timeout failures have a message containing 'timed out'; reset failures have a message containing 'connection reset'. Every failed Span is exactly one of the two.",
+    "expected": {
+      "failed_spans": 13,
+      "resets": 4,
+      "timeouts": 9
+    },
+    "id": "agg-error-counts",
+    "parameters": {},
+    "question": "How many Spans failed, and how many of those failed with a timeout or a reset?",
+    "schema_gap": null,
+    "shape": {
+      "failed_spans": {
+        "type": "integer"
+      },
+      "resets": {
+        "type": "integer"
+      },
+      "timeouts": {
+        "type": "integer"
+      }
+    },
+    "systems": [
+      "R1",
+      "R1-cli",
+      "L1",
+      "L2",
+      "R2"
+    ],
+    "text": "How many Spans failed, and how many of those failed with a timeout or a reset?\n\nDefinition: A failed Span has error status. Timeout failures have a message containing 'timed out'; reset failures have a message containing 'connection reset'. Every failed Span is exactly one of the two.\n\nReply with only a JSON object in exactly this format: {\"failed_spans\": <integer>, \"timeouts\": <integer>, \"resets\": <integer>}"
+  },
+  {
+    "answer_format": "{\"users\": <array of strings, in order>}",
+    "bug": null,
+    "category": "aggregate",
+    "definition": "Users ordered by Trace count, highest first; users with equal counts are ordered by user id ascending (string order). Report the first 5 user ids.",
+    "expected": {
+      "users": [
+        "cust-1000",
+        "cust-1085",
+        "cust-1391",
+        "cust-1238",
+        "cust-1306"
+      ]
+    },
+    "id": "agg-top-users",
+    "parameters": {},
+    "question": "Which 5 Users produced the most Traces?",
+    "schema_gap": null,
+    "shape": {
+      "users": {
+        "type": "list"
+      }
+    },
+    "systems": [
+      "R1",
+      "R1-cli",
+      "L1",
+      "L2",
+      "R2"
+    ],
+    "text": "Which 5 Users produced the most Traces?\n\nDefinition: Users ordered by Trace count, highest first; users with equal counts are ordered by user id ascending (string order). Report the first 5 user ids.\n\nReply with only a JSON object in exactly this format: {\"users\": <array of strings, in order>}"
+  },
+  {
+    "answer_format": "{\"answer_quality\": <number rounded to 3 decimals>, \"user_feedback\": <number rounded to 3 decimals>}",
+    "bug": null,
+    "category": "aggregate",
+    "definition": "Arithmetic mean of the Score values per Score name. answer_quality is a rating from 1 to 5, user_feedback is 1 for thumbs-up and 0 for thumbs-down. Rounded to 3 decimals.",
+    "expected": {
+      "answer_quality": 3.4,
+      "user_feedback": 0.746
+    },
+    "id": "agg-average-scores",
+    "parameters": {},
+    "question": "What is the average value of the answer_quality Scores and of the user_feedback Scores?",
+    "schema_gap": null,
+    "shape": {
+      "answer_quality": {
+        "decimals": 3,
+        "type": "number"
+      },
+      "user_feedback": {
+        "decimals": 3,
+        "type": "number"
+      }
+    },
+    "systems": [
+      "R1",
+      "R1-cli",
+      "L1",
+      "L2",
+      "R2"
+    ],
+    "text": "What is the average value of the answer_quality Scores and of the user_feedback Scores?\n\nDefinition: Arithmetic mean of the Score values per Score name. answer_quality is a rating from 1 to 5, user_feedback is 1 for thumbs-up and 0 for thumbs-down. Rounded to 3 decimals.\n\nReply with only a JSON object in exactly this format: {\"answer_quality\": <number rounded to 3 decimals>, \"user_feedback\": <number rounded to 3 decimals>}"
+  },
+  {
+    "answer_format": "{\"production-eu\": <number rounded to 6 decimals>, \"production-us\": <number rounded to 6 decimals>}",
+    "bug": null,
+    "category": "aggregate",
+    "definition": "Sum of the cost reported on every Span of the Environment's Traces, in the unit the Spans report, rounded to 6 decimals. Report one key per name listed in the question.",
+    "expected": {
+      "production-eu": 1.41888,
+      "production-us": 0.581562
+    },
+    "id": "agg-cost-per-environment",
+    "parameters": {},
+    "question": "What did the Traces of each Environment cost in total?",
+    "schema_gap": null,
+    "shape": {
+      "production-eu": {
+        "decimals": 6,
+        "type": "number"
+      },
+      "production-us": {
+        "decimals": 6,
+        "type": "number"
+      }
+    },
+    "systems": [
+      "R1",
+      "R1-cli",
+      "L1",
+      "L2",
+      "R2"
+    ],
+    "text": "What did the Traces of each Environment cost in total?\n\nDefinition: Sum of the cost reported on every Span of the Environment's Traces, in the unit the Spans report, rounded to 6 decimals. Report one key per name listed in the question.\n\nReply with only a JSON object in exactly this format: {\"production-eu\": <number rounded to 6 decimals>, \"production-us\": <number rounded to 6 decimals>}"
+  },
+  {
+    "answer_format": "{\"document\": <string>, \"traces\": <integer>}",
+    "bug": null,
+    "category": "aggregate",
+    "definition": "Traces that retrieve the Document at least once, counted once each. There is a single highest Document.",
+    "expected": {
+      "document": "kb/returns-faq",
+      "traces": 58
+    },
+    "id": "agg-most-retrieved-document",
+    "parameters": {},
+    "question": "Which Document is retrieved by the most Traces, and by how many?",
+    "schema_gap": null,
+    "shape": {
+      "document": {
+        "type": "string"
+      },
+      "traces": {
+        "type": "integer"
+      }
+    },
+    "systems": [
+      "R1",
+      "R1-cli",
+      "L1",
+      "L2",
+      "R2"
+    ],
+    "text": "Which Document is retrieved by the most Traces, and by how many?\n\nDefinition: Traces that retrieve the Document at least once, counted once each. There is a single highest Document.\n\nReply with only a JSON object in exactly this format: {\"document\": <string>, \"traces\": <integer>}"
+  },
+  {
+    "answer_format": "{\"reviewer-ana\": <integer>, \"reviewer-ben\": <integer>, \"reviewer-chloe\": <integer>}",
+    "bug": null,
+    "category": "aggregate",
+    "definition": "Scores named answer_quality counted by the person who gave them. Reviewers: reviewer-ana, reviewer-ben, reviewer-chloe. Report one key per name listed in the question.",
+    "expected": {
+      "reviewer-ana": 5,
+      "reviewer-ben": 7,
+      "reviewer-chloe": 3
+    },
+    "id": "agg-ratings-per-reviewer",
+    "parameters": {},
+    "question": "How many answer_quality Scores did each reviewer give?",
+    "schema_gap": null,
+    "shape": {
+      "reviewer-ana": {
+        "type": "integer"
+      },
+      "reviewer-ben": {
+        "type": "integer"
+      },
+      "reviewer-chloe": {
+        "type": "integer"
+      }
+    },
+    "systems": [
+      "R1",
+      "R1-cli",
+      "L1",
+      "L2",
+      "R2"
+    ],
+    "text": "How many answer_quality Scores did each reviewer give?\n\nDefinition: Scores named answer_quality counted by the person who gave them. Reviewers: reviewer-ana, reviewer-ben, reviewer-chloe. Report one key per name listed in the question.\n\nReply with only a JSON object in exactly this format: {\"reviewer-ana\": <integer>, \"reviewer-ben\": <integer>, \"reviewer-chloe\": <integer>}"
+  },
+  {
+    "answer_format": "{\"traces\": <array of strings, any order>}",
+    "bug": null,
+    "category": "similarity",
+    "definition": "Only a System with semantic search can answer this, so only R2 is scored on it. Two Traces ask the same kind of question when their user messages differ at most in the order or account number they mention. Consider only Traces whose root Span starts on 2025-03-03 (UTC), and leave the named Trace out.",
+    "expected": {
+      "traces": [
+        "00e9047d3c4bfac960c81d8a4332700b",
+        "6ccf1177669a1a6be467b2ec48f04c02",
+        "bae3a82ce4d7ce652d81855e710dff25",
+        "bf6b684bb1aa4a8934131a9e266dc012",
+        "e672efbe83f851061c9d4e3a95b8d721",
+        "fa94ff9106cc94d46978c7fe072d944a"
+      ]
+    },
+    "id": "similar-refund",
+    "parameters": {
+      "trace_id": "3752862b6d9fee48be3fe82b5ce6f4fe"
+    },
+    "question": "Which other Traces that started on 2025-03-03 ask the same kind of question as Trace 3752862b6d9fee48be3fe82b5ce6f4fe?",
+    "schema_gap": null,
+    "shape": {
+      "traces": {
+        "type": "set"
+      }
+    },
+    "systems": [
+      "R2"
+    ],
+    "text": "Which other Traces that started on 2025-03-03 ask the same kind of question as Trace 3752862b6d9fee48be3fe82b5ce6f4fe?\n\nDefinition: Only a System with semantic search can answer this, so only R2 is scored on it. Two Traces ask the same kind of question when their user messages differ at most in the order or account number they mention. Consider only Traces whose root Span starts on 2025-03-03 (UTC), and leave the named Trace out.\n\nReply with only a JSON object in exactly this format: {\"traces\": <array of strings, any order>}"
+  },
+  {
+    "answer_format": "{\"traces\": <array of strings, any order>}",
+    "bug": null,
+    "category": "similarity",
+    "definition": "Only a System with semantic search can answer this, so only R2 is scored on it. Two Traces ask the same kind of question when their user messages differ at most in the order or account number they mention. Consider only Traces whose root Span starts on 2025-03-03 (UTC), and leave the named Trace out.",
+    "expected": {
+      "traces": [
+        "2028885d2f6469e585b59d5c54bcb07e",
+        "28936fcc359ccfa0db007a1dac092b84",
+        "6ef0a7859a9153a4950bd41be08590c1",
+        "8c4754249f17aaf250886b17af7bbe47",
+        "a7ba1e24d5466a3958daff5e7374fcd6"
+      ]
+    },
+    "id": "similar-order-status",
+    "parameters": {
+      "trace_id": "8b009e566426086907eb74ed57363553"
+    },
+    "question": "Which other Traces that started on 2025-03-03 ask the same kind of question as Trace 8b009e566426086907eb74ed57363553?",
+    "schema_gap": null,
+    "shape": {
+      "traces": {
+        "type": "set"
+      }
+    },
+    "systems": [
+      "R2"
+    ],
+    "text": "Which other Traces that started on 2025-03-03 ask the same kind of question as Trace 8b009e566426086907eb74ed57363553?\n\nDefinition: Only a System with semantic search can answer this, so only R2 is scored on it. Two Traces ask the same kind of question when their user messages differ at most in the order or account number they mention. Consider only Traces whose root Span starts on 2025-03-03 (UTC), and leave the named Trace out.\n\nReply with only a JSON object in exactly this format: {\"traces\": <array of strings, any order>}"
+  },
+  {
+    "answer_format": "{\"traces\": <array of strings, any order>}",
+    "bug": null,
+    "category": "similarity",
+    "definition": "Only a System with semantic search can answer this, so only R2 is scored on it. Two Traces ask the same kind of question when their user messages differ at most in the order or account number they mention. Consider only Traces whose root Span starts on 2025-03-03 (UTC), and leave the named Trace out.",
+    "expected": {
+      "traces": [
+        "2c77cc531eb055ff45c1b94e63774413",
+        "41870bc726ba78766fd07e1e76b571ae",
+        "498e6e6c8f19b7b183309f580cffef74",
+        "8e515ea8bef021fb18ec4af601a02e75",
+        "a81e51c66bfed6ad20748dc2f886a13e",
+        "b7a1a8e2c0cc44e9f3f742e8f573b001",
+        "cf13e5b68ba202e929f6ff909602d751",
+        "faa0cf109b8083168f5d2411e2d2d56f"
+      ]
+    },
+    "id": "similar-how-to",
+    "parameters": {
+      "trace_id": "41d64dc01f58cbdcbe0f0ab8c76725e1"
+    },
+    "question": "Which other Traces that started on 2025-03-03 ask the same kind of question as Trace 41d64dc01f58cbdcbe0f0ab8c76725e1?",
+    "schema_gap": null,
+    "shape": {
+      "traces": {
+        "type": "set"
+      }
+    },
+    "systems": [
+      "R2"
+    ],
+    "text": "Which other Traces that started on 2025-03-03 ask the same kind of question as Trace 41d64dc01f58cbdcbe0f0ab8c76725e1?\n\nDefinition: Only a System with semantic search can answer this, so only R2 is scored on it. Two Traces ask the same kind of question when their user messages differ at most in the order or account number they mention. Consider only Traces whose root Span starts on 2025-03-03 (UTC), and leave the named Trace out.\n\nReply with only a JSON object in exactly this format: {\"traces\": <array of strings, any order>}"
+  }
+]
