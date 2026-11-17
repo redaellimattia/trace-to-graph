@@ -5,6 +5,8 @@ from typing import Any
 
 from trace_to_graph.score_record import ScoreRecord
 
+_BOOLEAN_LABELS = ("True", "False")
+
 
 def read_score_records(path: Path) -> Iterator[ScoreRecord]:
     for entry in _entries(path.read_text()):
@@ -22,6 +24,8 @@ def _entries(text: str) -> list[dict[str, Any]]:
 
 
 def _to_record(entry: dict[str, Any]) -> ScoreRecord:
+    if isinstance(entry.get("result"), dict):
+        return _phoenix_annotation(entry)
     value = entry.get("value")
     string_value = _text(entry, "stringValue", "string_value")
     if isinstance(value, str):
@@ -44,6 +48,28 @@ def _to_record(entry: dict[str, Any]) -> ScoreRecord:
         comment=_text(entry, "comment"),
         author_user_id=_text(entry, "authorUserId", "author_user_id"),
         timestamp=_text(entry, "timestamp"),
+    )
+
+
+def _phoenix_annotation(entry: dict[str, Any]) -> ScoreRecord:
+    result = entry["result"]
+    value, label = result.get("score"), _text(result, "label")
+    return ScoreRecord(
+        id=_text(entry, "identifier", "id"),
+        name=_text(entry, "name"),
+        value=None if value is None else float(value),
+        string_value=label,
+        data_type="BOOLEAN"
+        if label in _BOOLEAN_LABELS
+        else "NUMERIC"
+        if value is not None
+        else "CATEGORICAL",
+        source=_text(entry, "source"),
+        trace_id=_text(entry, "trace_id"),
+        span_id=_text(entry, "span_id"),
+        comment=_text(result, "explanation"),
+        author_user_id=_text(entry, "user_id"),
+        timestamp=None,
     )
 
 

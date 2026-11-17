@@ -57,7 +57,7 @@ Phoenix (`spans_otlpv1.json`, `trace_annotations.jsonl`):
 - `tag.tags` stays one array attribute here, not `tag.tags.N`. The flattening, if any, happens elsewhere.
 - Events are kept. Scores are trace annotations: `score` is a float, `label` carries the boolean text, `annotator_kind` is `CODE` or `HUMAN`, `identifier` is the original Score id. Timestamps are the time of sending.
 
-The existing OTLP Adapter already reads the Phoenix Export without skipped records.
+The OTLP Adapter reads the Phoenix Export without skipped records. Phoenix's all-fields-with-nulls attribute values needed one fix: null value fields are ignored, so `int_value` and `double_value` are no longer hidden behind a null `string_value`. The added OpenInference attributes change nothing: `openinference.span.kind`, `llm.*` and `tool.name` already take precedence in the mapping, and agree with the `gen_ai.*` ones, so Models, tokens, cost, Prompts and Tools are not double-counted. Numeric nanosecond timestamps parse as integers; the double precision loss is under a millisecond.
 
 ## Screenshots
 
@@ -77,3 +77,10 @@ The equivalence test (`tests/test_langfuse_equivalence.py`) ingests the Langfuse
 - Span `status`: only `ERROR` survives. OK and UNSET both read as UNSET.
 - Times: millisecond precision.
 - Names of `execute_tool` Spans.
+
+## Phoenix: known gaps against OTLP
+
+The equivalence test (`tests/test_phoenix_equivalence.py`) ingests the Phoenix Round Trip (`spans_otlpv1.json` with `trace_annotations.jsonl` as `--scores`) and the OTLP Sample and finds the same graph except for:
+- Service, Environment, Release and their edges: resource attributes are absent.
+- Times: nanoseconds lost as doubles, within 1 ms.
+- Scores come through as trace annotations: `identifier` is the Score id, `result.score` the value, `result.label` the string value (`BOOLEAN` when it reads `True` or `False`, else `NUMERIC`), `result.explanation` the comment. `source` reads `API`, the original `timestamp` is lost, and Person and GIVEN_BY appear only when `user_id` is set (null here).

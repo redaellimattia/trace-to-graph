@@ -261,15 +261,16 @@ def _attributes(entries: list[dict[str, Any]]) -> dict[str, Any]:
 
 
 def _any_value(value: dict[str, Any]) -> Any:
-    if "stringValue" in value:
-        return value["stringValue"]
-    if "intValue" in value:
-        return int(value["intValue"])
-    if "arrayValue" in value:
-        return [_any_value(item) for item in value["arrayValue"].get("values", [])]
+    present = {key: item for key, item in value.items() if item is not None}
+    if "stringValue" in present:
+        return present["stringValue"]
+    if "intValue" in present:
+        return int(present["intValue"])
+    if "arrayValue" in present:
+        return [_any_value(item) for item in present["arrayValue"].get("values", [])]
     for key in ("doubleValue", "boolValue"):
-        if key in value:
-            return value[key]
+        if key in present:
+            return present[key]
     return None
 
 

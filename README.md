@@ -123,13 +123,15 @@ A full-text index `span_text` covers `Span.input` and `Span.output`. A value bec
 | Format | Status |
 |---|---|
 | OTLP collector `file` exporter, enveloped `resourceSpans`, as JSON or JSONL | Supported |
-| Phoenix flat span list (`spans/otlpv1`), without Service, Environment or Release | Supported |
-| Scores sidecar (`--scores`), in Langfuse score shape | Supported |
+| Phoenix `spans/otlpv1` Export (snake_case, values with null fields) | Supported, with known gaps below |
+| Scores sidecar (`--scores`), in Langfuse score shape or as Phoenix trace annotations | Supported |
 | OpenInference and OTel GenAI Conventions | Supported |
 | Langfuse `observations_v2` (JSON array, API page or JSONL) | Supported, with known gaps below |
 | Braintrust span NDJSON | Planned (milestone M8) |
 
 Only JSON and JSONL Exports are read. There are no live receivers.
+
+Phoenix Exports carry no resource attributes, so Service, Environment and Release and their edges are missing (the Phoenix project name is not used as a stand-in). Phoenix annotations have no original timestamp, and a `HUMAN` annotation yields a Person only when it carries `user_id`. See [dev/platforms/README.md](dev/platforms/README.md).
 
 Langfuse Exports lose some detail on the way in (see [dev/platforms/README.md](dev/platforms/README.md)): the exception type, so Error Signatures read `Error: <message>` when the Span has a status message; the OK status; sub-millisecond times; and the `execute_tool` prefix of tool Span names. Score `source` and `authorUserId` are lost too, so Person nodes appear only where the Scores file names an author. Scores also accept Langfuse's v3 shape (`subject.id` and `subject.kind`).
 
@@ -174,7 +176,7 @@ trace-to-graph: wrote 100 traces and 675 spans, 86 scores (0 skipped)
 
 ## Status
 
-Working: OTLP and Langfuse ingestion, Scores, the Sample with five Planted Bugs and Oracle, the agent path and Cookbook. Planned (milestones in [docs/design.md](docs/design.md)): the Phoenix equivalence test (M5), the Benchmark against Langfuse (M6 and M7), and stretch work (M8). No Benchmark results exist yet.
+Working: OTLP, Langfuse and Phoenix ingestion with equivalence tests, Scores, the Sample with five Planted Bugs and Oracle, the agent path and Cookbook. Planned (milestones in [docs/design.md](docs/design.md)): the Benchmark against Langfuse (M6 and M7), and stretch work (M8). No Benchmark results exist yet.
 
 ## Development
 
