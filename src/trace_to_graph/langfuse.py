@@ -133,8 +133,8 @@ def _to_record(observation: dict[str, Any], report: ReadReport) -> SpanRecord:
         status=status,
         attributes=attributes,
         resource=resource,
-        exception={"exception.message": message} if status == "ERROR" and message else {},
-        status_message=None,
+        exception={},
+        status_message=message,
         report=report,
     )
 

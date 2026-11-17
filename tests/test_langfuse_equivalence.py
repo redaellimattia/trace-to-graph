@@ -46,9 +46,7 @@ RELATIONSHIPS = (
     "TAGGED",
     "JUDGES",
 )
-# Langfuse loses: exception type (events are dropped), OK status (level DEFAULT covers OK and
-# UNSET), sub-millisecond time, the "execute_tool " prefix of tool Span names, and for Scores
-# the source, timestamp and string_value.
+# Known gaps: dev/platforms/README.md, section "Langfuse Adapter: known gaps against OTLP"
 SPAN_PROPERTIES = (
     "MATCH (s:Span) RETURN s.trace_id AS trace, s.span_id AS id, s.name AS name, s.kind AS kind, "
     "s.status = 'ERROR' AS failed, s.input AS input, s.output AS output, "
