@@ -7,7 +7,16 @@ from typing import Any
 import pytest
 from bench import run
 from bench.questions import load_questions
-from bench.systems import REPO, System, relate_mcp
+from bench.systems import (
+    REPO,
+    System,
+    clickhouse_mcp,
+    langfuse_cli,
+    langfuse_mcp,
+    langfuse_read_rules,
+    relate_cli,
+    relate_mcp,
+)
 from bench.trial import PREAMBLE, run_trial
 
 R1_TOOLS = ["mcp__relate__get_schema", "mcp__relate__read_cypher"]
@@ -17,7 +26,7 @@ QUESTION = {
     "text": "Which document?\n\nReply with only a JSON object in exactly this format: {...}",
     "shape": {"document": {"type": "string"}, "rate": {"type": "number", "decimals": 2}},
     "expected": {"document": "kb/a", "rate": 0.83},
-    "systems": ["R1", "R2"],
+    "systems": ["R1", "R1-cli", "L1", "L2", "L3", "R2"],
 }
 SIMILARITY = {**QUESTION, "id": "sim", "systems": ["R2"]}
 
@@ -176,14 +185,31 @@ def test_model_and_budget_are_passed_through(tmp_path: Path, r1: System) -> None
     assert option(argv, "--max-budget-usd") == "0.07"
 
 
-def test_the_prompt_is_a_neutral_preamble_plus_the_question_text(
+def test_the_prompt_is_a_neutral_preamble_then_the_systems_store_line_then_the_question(
     tmp_path: Path, r1: System
 ) -> None:
     argv = trial_with(tmp_path, r1, good_run())[0].only()["argv"]
     prompt = option(argv, "-p")
 
-    assert prompt == f"{PREAMBLE}\n\n{QUESTION['text']}"
-    assert "R1" not in prompt and "relate" not in prompt.lower()
+    assert prompt == f"{PREAMBLE}\n{r1.store_line}\n\n{QUESTION['text']}"
+    assert "relate" not in PREAMBLE.lower() and "langfuse" not in PREAMBLE.lower()
+    assert "R1" not in prompt
+
+
+def test_each_systems_store_line_names_its_store_and_gives_no_schema_hints(l3: System) -> None:
+    lines = {
+        "R1": relate_mcp("/r", Path("/s.rl")).store_line,
+        "R1-cli": relate_cli("/r", Path("/s.rl")).store_line,
+        "L1": langfuse_mcp("http://h", ["a"], [], "x").store_line,
+        "L2": langfuse_cli("/c", {"resources": []}, "http://h", "p", "s").store_line,
+        "L3": l3.store_line,
+    }
+
+    assert all("Traces" in line for line in lines.values())
+    assert lines["R1"].startswith("The data is a Relate graph of the Traces")
+    assert lines["L1"] == "The data is a Langfuse project holding the Traces."
+    for line in lines.values():
+        assert not any(w in line.lower() for w in ("table", "events_core", "schema", "node"))
 
 
 def test_a_correct_answer_is_scored_correct_and_usage_is_recorded(
@@ -233,7 +259,7 @@ def test_an_answer_with_no_json_is_incorrect_with_a_reason(tmp_path: Path, r1: S
 
     assert trial.outcome == "incorrect"
     assert trial.answer is None
-    assert trial.reason
+    assert trial.reason and "I could not find it." in trial.reason
 
 
 def test_non_json_stdout_lines_are_ignored(tmp_path: Path, r1: System) -> None:
@@ -335,3 +361,244 @@ def test_the_cli_runs_the_chosen_questions_n_times_and_writes_jsonl_and_a_summar
 def test_the_cli_rejects_unknown_question_ids(tmp_path: Path) -> None:
     with pytest.raises(SystemExit):
         run.main(["--questions", "nope", "--out", str(tmp_path), "--claude", "/bin/true"])
+
+
+L3_TOOLS = ["mcp__clickhouse__query"]
+L3_PASSWORD = "pw-" + "k3m9" * 4
+
+
+@pytest.fixture
+def l3() -> System:
+    return clickhouse_mcp(
+        "/opt/py/python", "/repo/bench/l3_server.py", "http://127.0.0.1:8123", L3_PASSWORD
+    )
+
+
+def test_l3_configures_only_the_query_server_and_its_one_tool_without_the_password_in_argv(
+    tmp_path: Path, l3: System
+) -> None:
+    fake, _ = trial_with(tmp_path, l3, good_run())
+    argv = fake.only()["argv"]
+
+    assert json.loads(option(argv, "--mcp-config")) == {
+        "mcpServers": {
+            "clickhouse": {
+                "command": "/opt/py/python",
+                "args": ["-I", "/repo/bench/l3_server.py", "--url", "http://127.0.0.1:8123"],
+            }
+        }
+    }
+    assert option(argv, "--allowedTools").split(",") == L3_TOOLS
+    assert option(argv, "--tools") == ""
+    assert "--strict-mcp-config" in argv
+    assert not any(L3_PASSWORD in arg for arg in argv)
+
+
+def test_l3_trial_passes_isolation_only_with_its_own_tool_and_server(
+    tmp_path: Path, l3: System
+) -> None:
+    ok = [
+        init_event(tools=L3_TOOLS, servers=["clickhouse"]),
+        tool_call("t1"),
+        result_event(CORRECT),
+    ]
+    r1_init = [init_event(), tool_call("t1"), result_event(CORRECT)]
+
+    assert trial_with(tmp_path, l3, ok)[1].outcome == "correct"
+    assert trial_with(tmp_path, l3, r1_init)[1].outcome == "isolation-failure"
+
+
+def test_the_password_reaches_claude_through_the_environment_and_is_never_recorded(
+    tmp_path: Path, l3: System, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("HOME_MARKER", "kept")
+    seen = tmp_path / "seen.json"
+    probe = tmp_path / "claude"
+    probe.write_text(
+        f"#!{sys.executable}\n"
+        "import json, os\n"
+        f"open({str(seen)!r}, 'w').write(json.dumps({{\n"
+        f"    'password_matches': os.environ.get('CLICKHOUSE_PASSWORD') == {L3_PASSWORD!r},\n"
+        "    'inherited': os.environ.get('HOME_MARKER')}))\n"
+        f"print(json.dumps({init_event(L3_TOOLS, ['clickhouse'])!r}))\n"
+        f"print(json.dumps({result_event(CORRECT)!r}))\n"
+    )
+    probe.chmod(probe.stat().st_mode | stat.S_IEXEC)
+    trial = run_trial(QUESTION, l3, 1, claude=str(probe))
+
+    assert json.loads(seen.read_text()) == {"password_matches": True, "inherited": "kept"}
+    assert L3_PASSWORD not in json.dumps(trial.to_json())
+    assert L3_PASSWORD not in repr(l3)
+
+
+def test_bench_run_cannot_build_l3_without_a_stack() -> None:
+    with pytest.raises(SystemExit, match="L1|L3"):
+        run.main(["--systems", "L3", "--claude", "/bin/true"])
+
+
+def slow_fake(directory: Path, seconds: float, cost: float) -> Path:
+    path = directory / "claude"
+    log = directory / "spans.jsonl"
+    expected = next(q for q in load_questions() if q["id"] == "bug1-document")["expected"]
+    events = [
+        init_event(),
+        tool_call("t1"),
+        result_event(json.dumps(expected), total_cost_usd=cost),
+    ]
+    path.write_text(
+        f"#!{sys.executable}\n"
+        "import json, time\n"
+        f"start = time.time(); time.sleep({seconds})\n"
+        f"open({str(log)!r}, 'a').write(json.dumps([start, time.time()]) + '\\n')\n"
+        f"for e in {events!r}: print(json.dumps(e))\n"
+    )
+    path.chmod(path.stat().st_mode | stat.S_IEXEC)
+    return path
+
+
+def peak_overlap(log: Path) -> int:
+    spans = [json.loads(line) for line in log.read_text().splitlines()]
+    return max(sum(s[0] <= start < s[1] for s in spans) for start, _ in spans)
+
+
+def run_cli(tmp_path: Path, fake: Path, *extra: str) -> list[dict[str, Any]]:
+    out = tmp_path / "results"
+    run.main(
+        [
+            "--questions",
+            "bug1-document",
+            "--trials",
+            "6",
+            "--out",
+            str(out),
+            "--claude",
+            str(fake),
+            *extra,
+        ]
+    )
+    (file,) = out.glob("trials-*.jsonl")
+    return [json.loads(line) for line in file.read_text().splitlines()]
+
+
+def test_jobs_run_trials_concurrently_up_to_the_limit_and_record_every_one(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr("bench.systems.shutil.which", lambda name: "/opt/bin/relate")
+    fake = slow_fake(tmp_path, 0.6, 0.01)
+    records = run_cli(tmp_path, fake, "--jobs", "3")
+
+    assert sorted(r["trial"] for r in records) == [1, 2, 3, 4, 5, 6]
+    assert all(r["outcome"] == "correct" for r in records)
+    assert peak_overlap(tmp_path / "spans.jsonl") == 3
+
+
+def test_by_default_trials_run_one_at_a_time(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr("bench.systems.shutil.which", lambda name: "/opt/bin/relate")
+    run_cli(tmp_path, slow_fake(tmp_path, 0.2, 0.01))
+
+    assert peak_overlap(tmp_path / "spans.jsonl") == 1
+
+
+def test_the_run_stops_before_the_total_spend_could_pass_the_cap(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    monkeypatch.setattr("bench.systems.shutil.which", lambda name: "/opt/bin/relate")
+    fake = slow_fake(tmp_path, 0.2, 0.30)
+    records = run_cli(
+        tmp_path, fake, "--jobs", "2", "--budget-usd", "0.4", "--max-total-usd", "1.5"
+    )
+
+    spent = sum(r["cost_usd"] for r in records)
+    assert len(records) == 4
+    assert spent == pytest.approx(1.2)
+    assert "spending cap" in capsys.readouterr().out
+
+
+KEY_ID = "pk-lf-" + "a1b2" * 3
+KEY_SECRET = "sk-lf-" + "c3d4" * 3
+SCHEMA = {
+    "resources": [
+        {
+            "name": "observations",
+            "actions": [{"name": "list", "method": "GET"}, {"name": "delete", "method": "DELETE"}],
+        },
+        {"name": "projects", "actions": [{"name": "create-api-key", "method": "POST"}]},
+        {"name": "scores", "actions": [{"name": "list", "method": "GET"}]},
+    ]
+}
+CLI = "/cache/bin/langfuse"
+
+
+def test_r1_cli_allows_only_the_read_only_relate_query_prefix_on_the_store_through_bash(
+    tmp_path: Path,
+) -> None:
+    system = relate_cli("/opt/bin/relate", Path("/data/store.rl"))
+    argv = trial_with(tmp_path, system, good_run())[0].only()["argv"]
+    prefix = "/opt/bin/relate query --database /data/store.rl --read-only"
+
+    assert option(argv, "--tools") == "Bash"
+    assert option(argv, "--allowedTools") == f"Bash({prefix}:*)"
+    assert json.loads(option(argv, "--mcp-config")) == {"mcpServers": {}}
+    assert "--strict-mcp-config" in argv
+    assert prefix in option(argv, "-p")
+
+
+def test_a_bash_system_passes_isolation_with_exactly_bash_and_no_servers(tmp_path: Path) -> None:
+    system = relate_cli("/opt/bin/relate", Path("/data/store.rl"))
+    ok = [init_event(["Bash"], []), tool_call("t1"), result_event(CORRECT)]
+    extra = [init_event(["Bash", "Read"], []), tool_call("t1"), result_event(CORRECT)]
+
+    assert trial_with(tmp_path, system, ok)[1].outcome == "correct"
+    assert trial_with(tmp_path, system, extra)[1].outcome == "isolation-failure"
+
+
+def test_l1_reaches_langfuse_over_http_with_the_key_only_as_an_env_reference_in_the_config(
+    tmp_path: Path,
+) -> None:
+    system = langfuse_mcp("http://127.0.0.1:3000", ["listScores"], ["createScore"], "TOKEN123")
+    argv = trial_with(tmp_path, system, good_run())[0].only()["argv"]
+    config = json.loads(option(argv, "--mcp-config"))
+
+    assert config == {
+        "mcpServers": {
+            "langfuse": {
+                "type": "http",
+                "url": "http://127.0.0.1:3000/api/public/mcp",
+                "headers": {"Authorization": "Basic ${LANGFUSE_MCP_BASIC_AUTH}"},
+            }
+        }
+    }
+    assert option(argv, "--allowedTools") == "mcp__langfuse__listScores"
+    assert option(argv, "--disallowedTools") == "mcp__langfuse__createScore"
+    assert option(argv, "--tools") == ""
+    assert not any("TOKEN123" in arg for arg in argv)
+    assert system.env == {"LANGFUSE_MCP_BASIC_AUTH": "TOKEN123"}
+
+
+def test_l2_allows_only_the_clis_read_actions_and_its_credentials_stay_out_of_argv(
+    tmp_path: Path,
+) -> None:
+    system = langfuse_cli(CLI, SCHEMA, "http://127.0.0.1:3000", KEY_ID, KEY_SECRET)
+    argv = trial_with(tmp_path, system, good_run())[0].only()["argv"]
+    rules = option(argv, "--allowedTools").split(",")
+
+    assert option(argv, "--tools") == "Bash"
+    assert f"Bash({CLI} api observations list:*)" in rules
+    assert f"Bash({CLI} api scores list:*)" in rules
+    assert not any(w in rule for rule in rules for w in ("delete", "projects", "create"))
+    assert all(rule.startswith(f"Bash({CLI} ") for rule in rules)
+    assert not any(KEY_SECRET in arg or KEY_ID in arg for arg in argv)
+    assert system.env["LANGFUSE_SECRET_KEY"] == KEY_SECRET
+    assert KEY_SECRET not in repr(system)
+
+
+def test_read_rules_come_from_the_schemas_get_actions_not_a_hardcoded_list() -> None:
+    rules = langfuse_read_rules(CLI, SCHEMA)
+
+    assert f"Bash({CLI} api observations list:*)" in rules
+    assert f"Bash({CLI} api observations delete:*)" not in rules
+    assert langfuse_read_rules(CLI, {"resources": []}) == tuple(
+        r for r in rules if "observations" not in r and "scores" not in r
+    )

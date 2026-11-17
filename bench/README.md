@@ -1,6 +1,25 @@
 # Running Trials
 
-A Trial is one headless `claude -p` run of one question against one System. Only R1 (Relate through MCP) exists so far; further Systems are added as entries in `bench/systems.py`.
+A Trial is one headless `claude -p` run of one question against one System. Systems are entries in `bench/systems.py`.
+
+| System | Store and tools |
+|---|---|
+| `R1` | Relate through MCP (`relate serve --mcp stdio --read-only`) |
+| `R1-cli` | Bash limited to `relate query --database <store> --read-only` |
+| `L1` | Langfuse's native MCP server at `/api/public/mcp`; only tools annotated read-only (discovered from the server's tool list, minus the project-skill tools) are allowed, the rest are disallowed |
+| `L2` | Bash limited to the pinned `@langfuse/cli` (installed once into `bench/.cache/`), allowing only the `GET` actions of its schema plus `--help`, `--version` and `api help`/`api schema` |
+| `L3` | optional, self-hosted only: read-only SQL on Langfuse's ClickHouse through `bench/l3_server.py`. Not access a coding agent has by default, so it is outside the default matrix |
+
+`L1`, `L2` and `L3` need a Langfuse, so they run through one command that brings up a disposable pinned stack, round-trips the Sample, runs the Trials and always tears the stack down with its volumes:
+
+```
+PYTHONPATH=. uv run python dev/platforms/langfuse_trials.py --systems R1 R1-cli L1 L2 --trials 3 \
+  --model claude-sonnet-5-5 --jobs 4 --max-total-usd 20 --out bench/results/my-run
+```
+
+Credentials come from the stack's in-memory throwaway keys and reach `claude` only in its environment: `LANGFUSE_MCP_BASIC_AUTH` (referenced as `${LANGFUSE_MCP_BASIC_AUTH}` in L1's header), `LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY` and `LANGFUSE_BASE_URL` (L2), `CLICKHOUSE_USER` and `CLICKHOUSE_PASSWORD` (L3). They never appear in argv, files or records. Each System also gets one line stating its store, after the System-neutral preamble.
+
+`--jobs N` runs Trials concurrently (each in its own folder), `--max-total-usd` stops starting Trials once the recorded spend plus the per-Trial caps of those in flight could pass it, and `--first-trial N` numbers Trials from N.
 
 ```
 uv run python -m bench.run --questions bug1-document --systems R1 --trials 3 \

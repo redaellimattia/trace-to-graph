@@ -1,21 +1,39 @@
+import json
 import shutil
-from collections.abc import Callable
-from dataclasses import dataclass
+import subprocess
+import sys
+from collections.abc import Callable, Iterable, Mapping
+from dataclasses import dataclass, field
 from pathlib import Path
+from typing import Any
 
 REPO = Path(__file__).resolve().parent.parent
 SAMPLE_STORE = REPO / "sample" / "agent.rl"
+LANGFUSE_CLI_VERSION = "1.3.1"
+LANGFUSE_CLI_DIR = REPO / "bench" / ".cache" / "langfuse-cli"
+LANGFUSE_URL = "http://127.0.0.1:3000"
+EXCLUDED_MCP_TOOLS = ("listSkills", "getSkill", "loadSkill", "loadSkillResource")
+CLI_META_COMMANDS = ("--help", "--version", "api --help", "api help", "api schema")
 
 
 @dataclass(frozen=True)
 class System:
     name: str
+    store_line: str
     mcp_servers: dict[str, dict[str, object]]
     allowed_tools: tuple[str, ...]
+    builtin_tools: tuple[str, ...] = ()
+    disallowed_tools: tuple[str, ...] = ()
+    env: Mapping[str, str] = field(default_factory=dict, repr=False)
 
     @property
     def mcp_config(self) -> dict[str, object]:
         return {"mcpServers": self.mcp_servers}
+
+    @property
+    def visible_tools(self) -> set[str]:
+        mcp = {tool for tool in self.allowed_tools if tool.startswith("mcp__")}
+        return {*self.builtin_tools, *mcp}
 
 
 def relate_mcp(relate: str, store: Path) -> System:
@@ -25,22 +43,143 @@ def relate_mcp(relate: str, store: Path) -> System:
     }
     return System(
         name="R1",
+        store_line="The data is a Relate graph of the Traces.",
         mcp_servers={"relate": server},
         allowed_tools=("mcp__relate__get_schema", "mcp__relate__read_cypher"),
     )
 
 
-def _r1() -> System:
+def relate_cli(relate: str, store: Path) -> System:
+    prefix = f"{relate} query --database {store} --read-only"
+    return System(
+        name="R1-cli",
+        store_line=(
+            "The data is a Relate graph of the Traces. "
+            f'The only command you may run is `{prefix} "<statement>"`.'
+        ),
+        mcp_servers={},
+        allowed_tools=(f"Bash({prefix}:*)",),
+        builtin_tools=("Bash",),
+    )
+
+
+def langfuse_mcp(
+    url: str, read_tools: Iterable[str], write_tools: Iterable[str], basic_auth: str
+) -> System:
+    server = {
+        "type": "http",
+        "url": f"{url}/api/public/mcp",
+        "headers": {"Authorization": "Basic ${LANGFUSE_MCP_BASIC_AUTH}"},
+    }
+    return System(
+        name="L1",
+        store_line="The data is a Langfuse project holding the Traces.",
+        mcp_servers={"langfuse": server},
+        allowed_tools=tuple(f"mcp__langfuse__{name}" for name in read_tools),
+        disallowed_tools=tuple(f"mcp__langfuse__{name}" for name in write_tools),
+        env={"LANGFUSE_MCP_BASIC_AUTH": basic_auth},
+    )
+
+
+def langfuse_read_rules(cli: str, schema: Mapping[str, Any]) -> tuple[str, ...]:
+    rules = [f"Bash({cli} {command}:*)" for command in CLI_META_COMMANDS]
+    for resource in schema["resources"]:
+        for action in resource["actions"]:
+            if action["method"] == "GET":
+                rules.append(f"Bash({cli} api {resource['name']} {action['name']}:*)")
+    return tuple(rules)
+
+
+def langfuse_cli(cli: str, schema: Mapping[str, Any], url: str, public: str, secret: str) -> System:
+    return System(
+        name="L2",
+        store_line=(
+            "The data is a Langfuse project holding the Traces. "
+            f"The only commands you may run start with `{cli} api`."
+        ),
+        mcp_servers={},
+        allowed_tools=langfuse_read_rules(cli, schema),
+        builtin_tools=("Bash",),
+        env={
+            "LANGFUSE_PUBLIC_KEY": public,
+            "LANGFUSE_SECRET_KEY": secret,
+            "LANGFUSE_BASE_URL": url,
+        },
+    )
+
+
+def clickhouse_mcp(
+    python: str, server: str, url: str, password: str, user: str = "clickhouse"
+) -> System:
+    config = {"command": python, "args": ["-I", server, "--url", url]}
+    return System(
+        name="L3",
+        store_line="The data is the Langfuse ClickHouse database holding the Traces.",
+        mcp_servers={"clickhouse": config},
+        allowed_tools=("mcp__clickhouse__query",),
+        env={"CLICKHOUSE_USER": user, "CLICKHOUSE_PASSWORD": password},
+    )
+
+
+def l3_for_stack(env: Mapping[str, str], url: str = "http://127.0.0.1:8123") -> System:
+    server = str(REPO / "bench" / "l3_server.py")
+    user = env.get("CLICKHOUSE_USER", "clickhouse")
+    return clickhouse_mcp(sys.executable, server, url, env["CLICKHOUSE_PASSWORD"], user)
+
+
+def ensure_langfuse_cli() -> str:
+    binary = LANGFUSE_CLI_DIR / "node_modules" / ".bin" / "langfuse"
+    if not binary.exists() or _cli_version(binary) != LANGFUSE_CLI_VERSION:
+        npm = shutil.which("npm")
+        if npm is None:
+            raise SystemExit("npm is needed once to install @langfuse/cli into bench/.cache")
+        LANGFUSE_CLI_DIR.mkdir(parents=True, exist_ok=True)
+        subprocess.run(
+            [
+                npm, "install", "--prefix", str(LANGFUSE_CLI_DIR), "--ignore-scripts",
+                "--no-audit", "--no-fund", "--save-exact", f"@langfuse/cli@{LANGFUSE_CLI_VERSION}",
+            ],
+            check=True,
+        )  # fmt: skip
+        if _cli_version(binary) != LANGFUSE_CLI_VERSION:
+            raise SystemExit("installed @langfuse/cli is not the pinned version")
+    return str(binary)
+
+
+def _cli_version(binary: Path) -> str:
+    done = subprocess.run([str(binary), "--version"], capture_output=True, text=True)
+    return done.stdout.strip()
+
+
+def cli_schema(cli: str) -> dict[str, Any]:
+    done = subprocess.run([cli, "api", "schema", "--json"], capture_output=True, text=True)
+    return json.loads(done.stdout)
+
+
+def _relate() -> str:
     relate = shutil.which("relate")
     if relate is None:
         raise SystemExit("the relate binary is not on PATH")
-    return relate_mcp(str(Path(relate).resolve()), SAMPLE_STORE.resolve())
+    return str(Path(relate).resolve())
 
 
-BUILDERS: dict[str, Callable[[], System]] = {"R1": _r1}
+def _r1() -> System:
+    return relate_mcp(_relate(), SAMPLE_STORE.resolve())
+
+
+def _r1_cli() -> System:
+    return relate_cli(_relate(), SAMPLE_STORE.resolve())
+
+
+BUILDERS: dict[str, Callable[[], System]] = {"R1": _r1, "R1-cli": _r1_cli}
+STACK_SYSTEMS = ("L1", "L2", "L3")
 
 
 def resolve_system(name: str) -> System:
+    if name in STACK_SYSTEMS:
+        raise SystemExit(
+            f"{name} needs a disposable Langfuse: use dev/platforms/langfuse_trials.py"
+        )
     if name not in BUILDERS:
         raise SystemExit(f"unknown or not yet implemented System: {name}")
     return BUILDERS[name]()

@@ -10,7 +10,8 @@ services:
   langfuse-ai-gateway:
     ports: !reset []
   clickhouse:
-    ports: !reset []
+    ports: !override
+      - 127.0.0.1:8123:8123
   redis:
     ports: !reset []
   postgres:

@@ -141,13 +141,14 @@ Tests check public behaviour only. The Span Record stays internal, so it can be 
 | System | Store and tools |
 |---|---|
 | R1 | Relate through MCP |
-| R1-cli | Relate through the CLI only |
-| L1 | Langfuse's official MCP server |
-| L2 | Langfuse's ClickHouse through SQL |
+| R1-cli | Relate through Bash, limited to read-only `relate query` on the store |
+| L1 | Langfuse's native MCP server (`/api/public/mcp`), read-only tools only |
+| L2 | Langfuse's official CLI (`@langfuse/cli`, pinned) through Bash, limited to its read actions |
+| L3 (optional) | Langfuse's ClickHouse through read-only SQL; self-hosted only, not part of the default matrix because a coding agent has no such access by default |
 | R2 (after `--embed`) | Relate through MCP, with vectors |
 
 - **Trials:** 3 per System per question.
-- **Isolation:** each Trial is a headless `claude -p` started in an empty folder, with only that System's MCP server and tools, and no file access.
+- **Isolation:** each Trial is a headless `claude -p` started in an empty folder, with only that System's MCP server or its one Bash command prefix, and no other tools. Bash systems still allow Claude Code's harmless built-in commands (`echo`, `pwd`, `ls` of the empty folder) next to the allowed prefix.
 - **Scoring:** each question asks for a structured final answer, compared exactly with the Oracle. No LLM judge.
 - **Model:** a cheaper model during development; the final model only for the published table.
 - **Similarity questions:** marked n/a for every System except R2.

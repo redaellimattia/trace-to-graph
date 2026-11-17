@@ -40,6 +40,7 @@ SYNTHETIC_IDENTITY = {
     "LANGFUSE_INIT_PROJECT_NAME": "trace-to-graph",
     "LANGFUSE_INIT_USER_EMAIL": "maintainer@example.com",
     "LANGFUSE_INIT_USER_NAME": "maintainer",
+    "LANGFUSE_MCP_ALLOWED_HOSTS": "127.0.0.1,localhost",
 }
 
 

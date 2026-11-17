@@ -10,6 +10,7 @@ Judges and users never need this. It runs real Source Platforms locally so the S
 | `langfuse.override.yml` | Binds Langfuse to localhost and drops unneeded host ports |
 | `send.py`, `export.py` | OTLP and Scores in, Exports out |
 | `roundtrip.py` | The whole Round Trip in one command |
+| `langfuse_trials.py` | Runs Benchmark Trials, bringing up and always tearing down a disposable Langfuse for the Langfuse Systems (see `bench/README.md`) |
 | `langfuse_sql.py` | Runs the Benchmark's ClickHouse SQL (`bench/clickhouse/`) on a disposable Langfuse holding the Sample; `PYTHONPATH=. uv run python dev/platforms/langfuse_sql.py` |
 
 ## Commands

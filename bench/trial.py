@@ -1,4 +1,5 @@
 import json
+import os
 import shutil
 import subprocess
 import tempfile
@@ -43,8 +44,8 @@ class Trial:
         return asdict(self)
 
 
-def prompt_for(question: dict[str, Any]) -> str:
-    return f"{PREAMBLE}\n\n{question['text']}"
+def prompt_for(question: dict[str, Any], system: System) -> str:
+    return f"{PREAMBLE}\n{system.store_line}\n\n{question['text']}"
 
 
 def claude_command(
@@ -64,12 +65,17 @@ def claude_command(
         "--disable-slash-commands",
         "--no-session-persistence",
         "--tools",
-        "",
+        ",".join(system.builtin_tools),
         "--strict-mcp-config",
         "--mcp-config",
         json.dumps(system.mcp_config),
         "--allowedTools",
         ",".join(system.allowed_tools),
+        *(
+            ["--disallowedTools", ",".join(system.disallowed_tools)]
+            if system.disallowed_tools
+            else []
+        ),
         "--permission-mode",
         "dontAsk",
         "--permission-prompts",
@@ -112,9 +118,10 @@ def _tool_call_ids(events: list[dict[str, Any]]) -> set[str]:
 
 def _isolation_problem(init: dict[str, Any], system: System) -> str | None:
     tools = set(init.get("tools", []))
+    expected_tools = system.visible_tools
     servers = {server.get("name") for server in init.get("mcp_servers", [])}
-    if tools != set(system.allowed_tools):
-        return f"tools reported {sorted(tools)}, expected {sorted(system.allowed_tools)}"
+    if tools != expected_tools:
+        return f"tools reported {sorted(tools)}, expected {sorted(expected_tools)}"
     if servers != set(system.mcp_servers):
         expected = sorted(system.mcp_servers)
         return f"MCP servers reported {sorted(map(str, servers))}, expected {expected}"
@@ -139,13 +146,14 @@ def run_trial(
         trial.reason = f"question is not scored for {system.name}"
         return trial
 
-    command = claude_command(claude, system, prompt_for(question), model, budget_usd)
+    command = claude_command(claude, system, prompt_for(question, system), model, budget_usd)
     folder = new_trial_folder()
     started = time.monotonic()
     try:
         completed = subprocess.run(
             command,
             cwd=folder,
+            env={**os.environ, **system.env},
             stdin=subprocess.DEVNULL,
             capture_output=True,
             text=True,

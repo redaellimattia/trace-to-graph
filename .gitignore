@@ -11,3 +11,4 @@ dist/
 !sample/agent.rl
 dev/platforms/.cache/
 bench/results/
+bench/.cache/
