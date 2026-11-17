@@ -24,7 +24,7 @@ def _entries(text: str) -> list[dict[str, Any]]:
 
 
 def _to_record(entry: dict[str, Any]) -> ScoreRecord:
-    if isinstance(entry.get("result"), dict):
+    if "result" in entry:
         return _phoenix_annotation(entry)
     value = entry.get("value")
     string_value = _text(entry, "stringValue", "string_value")
@@ -52,7 +52,7 @@ def _to_record(entry: dict[str, Any]) -> ScoreRecord:
 
 
 def _phoenix_annotation(entry: dict[str, Any]) -> ScoreRecord:
-    result = entry["result"]
+    result = entry["result"] or {}
     value, label = result.get("score"), _text(result, "label")
     return ScoreRecord(
         id=_text(entry, "identifier", "id"),

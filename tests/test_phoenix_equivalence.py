@@ -119,6 +119,14 @@ def test_phoenix_drops_resource_attributes_so_no_service_environment_or_release(
 
     for label in NO_RESOURCE_LABELS:
         assert phoenix.query(f"MATCH (n:{label}) RETURN count(n) AS n") == [{"n": 0}], label
+    for name in NO_RESOURCE_RELATIONSHIPS:
+        assert phoenix.query(f"MATCH ()-[r:{name}]->() RETURN count(r) AS n") == [{"n": 0}], name
+
+
+def test_phoenix_export_ingests_without_skipped_records() -> None:
+    summary = ingest(PHOENIX / "spans_otlpv1.json", InMemoryWriter())
+
+    assert summary.skipped_records == ()
 
 
 def test_phoenix_span_times_match_the_otlp_sample_to_the_double_precision_loss() -> None:
