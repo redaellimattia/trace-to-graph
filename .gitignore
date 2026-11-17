@@ -10,3 +10,4 @@ __pycache__/
 dist/
 !sample/agent.rl
 dev/platforms/.cache/
+bench/results/
