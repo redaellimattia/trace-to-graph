@@ -59,7 +59,6 @@ def claude_command(
         "--output-format",
         "stream-json",
         "--verbose",
-        "--safe-mode",
         "--setting-sources",
         "",
         "--disable-slash-commands",
@@ -119,6 +118,9 @@ def _isolation_problem(init: dict[str, Any], system: System) -> str | None:
     if servers != set(system.mcp_servers):
         expected = sorted(system.mcp_servers)
         return f"MCP servers reported {sorted(map(str, servers))}, expected {expected}"
+    loaded = [p.get("name") for p in init.get("plugins", []) if p.get("path") != "builtin"]
+    if loaded or init.get("skills"):
+        return f"user plugins {loaded} or skills {init.get('skills')} were loaded"
     return None
 
 

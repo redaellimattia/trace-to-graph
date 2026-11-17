@@ -162,7 +162,6 @@ def test_user_and_project_settings_hooks_plugins_and_skills_are_kept_out(
 ) -> None:
     argv = trial_with(tmp_path, r1, good_run())[0].only()["argv"]
 
-    assert "--safe-mode" in argv
     assert option(argv, "--setting-sources") == ""
     assert "--disable-slash-commands" in argv
     assert "--no-session-persistence" in argv
@@ -250,6 +249,8 @@ def test_non_json_stdout_lines_are_ignored(tmp_path: Path, r1: System) -> None:
         init_event(tools=R1_TOOLS[:1]),
         init_event(servers=["relate", "other"]),
         init_event(servers=[]),
+        {**init_event(), "plugins": [{"name": "mine", "path": "/home/u/plugins/mine"}]},
+        {**init_event(), "skills": ["trace-forensics"]},
     ],
 )
 def test_a_trial_whose_tools_or_servers_differ_is_an_isolation_failure_and_not_scored(
