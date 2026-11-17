@@ -1,6 +1,6 @@
 from collections import Counter
 from collections.abc import Iterable
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 
 from trace_to_graph.formats import read_span_records
@@ -61,9 +61,12 @@ class _Judging:
 def _judging_known_targets(records: list[SpanRecord], scores: Iterable[ScoreRecord]) -> _Judging:
     traces = {record.trace_id for record in records}
     spans = {(record.trace_id, record.span_id) for record in records}
+    trace_of_span = {record.span_id: record.trace_id for record in records}
     kept: list[ScoreRecord] = []
     skipped = 0
     for score in scores:
+        if score.span_id and not score.trace_id:
+            score = replace(score, trace_id=trace_of_span.get(score.span_id))
         known = score.id is not None and (
             (score.trace_id, score.span_id) in spans if score.span_id else score.trace_id in traces
         )

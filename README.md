@@ -126,10 +126,12 @@ A full-text index `span_text` covers `Span.input` and `Span.output`. A value bec
 | Phoenix flat span list (`spans/otlpv1`), without Service, Environment or Release | Supported |
 | Scores sidecar (`--scores`), in Langfuse score shape | Supported |
 | OpenInference and OTel GenAI Conventions | Supported |
-| Langfuse `observations_v2` | Planned (milestone M5) |
+| Langfuse `observations_v2` (JSON array, API page or JSONL) | Supported, with known gaps below |
 | Braintrust span NDJSON | Planned (milestone M8) |
 
 Only JSON and JSONL Exports are read. There are no live receivers.
+
+Langfuse Exports lose some detail on the way in (see [dev/platforms/README.md](dev/platforms/README.md)): the exception type, so Error Signatures read `Error: <message>` when the Span has a status message; the OK status; sub-millisecond times; and the `execute_tool` prefix of tool Span names. Score `source` and `authorUserId` are lost too, so Person nodes appear only where the Scores file names an author. Scores also accept Langfuse's v3 shape (`subject.id` and `subject.kind`).
 
 ## Bring your own Export
 
@@ -172,7 +174,7 @@ trace-to-graph: wrote 100 traces and 675 spans, 86 scores (0 skipped)
 
 ## Status
 
-Working: OTLP ingestion in both Conventions, Scores, the Sample with five Planted Bugs and Oracle, the agent path and Cookbook. Planned (milestones in [docs/design.md](docs/design.md)): the Langfuse Adapter with Round Trips (M5), the Benchmark against Langfuse (M6 and M7), and stretch work (M8). No Benchmark results exist yet.
+Working: OTLP and Langfuse ingestion, Scores, the Sample with five Planted Bugs and Oracle, the agent path and Cookbook. Planned (milestones in [docs/design.md](docs/design.md)): the Phoenix equivalence test (M5), the Benchmark against Langfuse (M6 and M7), and stretch work (M8). No Benchmark results exist yet.
 
 ## Development
 

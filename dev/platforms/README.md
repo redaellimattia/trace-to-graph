@@ -44,7 +44,9 @@ Langfuse (`observations_v2.jsonl`, `scores_v3.jsonl`):
 - `tag.tags` becomes the `tags` array, `user.id` becomes `userId` and `gen_ai.conversation.id` becomes `sessionId`, both on root observations only. `service.version` becomes `version`. The original keys also stay in `metadata`.
 - Token counts become `usageDetails`, and Langfuse computes `costDetails` and `totalCost` itself from its own model price table. Token attribute values arrive as numbers.
 - Observation `type` is Langfuse's own guess (`AGENT`, `GENERATION`, `TOOL`, `RETRIEVER`, `CHAIN`). `level` is `ERROR` for status ERROR.
-- Span events are dropped, so the `exception` event message is lost, and `statusMessage` is empty.
+- Span events are dropped, so the exception type and event message are lost. The Sample's failed Spans also set the OTLP status message to the exception message, and Langfuse keeps that as `statusMessage`.
+- Langfuse renames `execute_tool <tool>` Spans to `<tool>`.
+- `level` is `DEFAULT` for both OK and UNSET status.
 - Scores: `source` becomes `API` for every Score, so `ANNOTATION` and `authorUserId` are lost. `stringValue` is gone and `BOOLEAN` values are real booleans. `timestamp` is the time of sending, not the Sample's. The Trace id is under `subject.id`, not `traceId`.
 
 Phoenix (`spans_otlpv1.json`, `trace_annotations.jsonl`):
@@ -65,3 +67,13 @@ Trees and Scores are API-verified; screenshots need a human-driven browser. Run 
 3. Langfuse, one Bug 3 Trace with the `crm_lookup` ERROR observation.
 4. Phoenix, the same Traces in the span tree view, with annotations visible.
 5. Save under `bench/screenshots/` for the Benchmark write-up.
+
+## Langfuse Adapter: known gaps against OTLP
+
+The equivalence test (`tests/test_langfuse_equivalence.py`) ingests the Langfuse Round Trip and the OTLP Sample and finds the same graph except for:
+- Person and GIVEN_BY: `authorUserId` is null after the round trip. The Adapter maps it when an Export carries it.
+- Score `source`, `timestamp` and `string_value`.
+- Error Signature `kind` and name: the exception type is lost, so the kind is `Error`. The message and FAILED_WITH edges match.
+- Span `status`: only `ERROR` survives. OK and UNSET both read as UNSET.
+- Times: millisecond precision.
+- Names of `execute_tool` Spans.

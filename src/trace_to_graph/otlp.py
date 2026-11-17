@@ -16,7 +16,7 @@ _KIND_BY_OPERATION = {
     "execute_tool": "TOOL",
     "invoke_agent": "AGENT",
 }
-_MODEL_KEYS = ("llm.model_name", "gen_ai.response.model", "gen_ai.request.model")
+MODEL_KEYS = ("llm.model_name", "gen_ai.response.model", "gen_ai.request.model")
 _PROVIDER_KEYS = ("llm.provider", "gen_ai.provider.name")
 _PROMPT_NAME_KEYS = ("prompt.id", "gen_ai.prompt.name")
 _DOCUMENT_KEY = re.compile(r"retrieval\.documents\.(\d+)\.document\.(\w+)")
@@ -86,7 +86,7 @@ def _camel(key: str) -> str:
     return head + "".join(part.capitalize() for part in rest)
 
 
-class _Attributes(dict[str, Any]):
+class Attributes(dict[str, Any]):
     def __init__(self, values: dict[str, Any]) -> None:
         super().__init__(values)
         self._read: set[str] = set()
@@ -113,27 +113,55 @@ class _Attributes(dict[str, Any]):
 def _to_record(
     span: dict[str, Any], resource_values: dict[str, Any], report: ReadReport
 ) -> SpanRecord:
-    attributes = _Attributes(_attributes(span.get("attributes", [])))
-    resource = _Attributes(resource_values)
     status = _status(span.get("status", {}))
-    exception = _exception(span.get("events", [])) if status == "ERROR" else {}
-    kind = _kind(attributes)
-    is_llm = kind == "LLM"
-    record = SpanRecord(
+    return build_record(
         trace_id=_required(span, "traceId"),
         span_id=_required(span, "spanId"),
         parent_span_id=span.get("parentSpanId") or None,
         name=_required(span, "name", allow_empty=True),
-        kind=kind,
         start=_from_unix_nano(span, "startTimeUnixNano"),
         end=_from_unix_nano(span, "endTimeUnixNano"),
+        status=status,
+        attributes=Attributes(_attributes(span.get("attributes", []))),
+        resource=Attributes(resource_values),
+        exception=_exception(span.get("events", [])) if status == "ERROR" else {},
+        status_message=_text(span.get("status", {}), "message"),
+        report=report,
+    )
+
+
+def build_record(
+    *,
+    trace_id: str,
+    span_id: str,
+    parent_span_id: str | None,
+    name: str,
+    start: datetime,
+    end: datetime,
+    status: str,
+    attributes: Attributes,
+    resource: Attributes,
+    exception: dict[str, Any],
+    status_message: str | None,
+    report: ReadReport,
+) -> SpanRecord:
+    kind = _kind(attributes)
+    is_llm = kind == "LLM"
+    record = SpanRecord(
+        trace_id=trace_id,
+        span_id=span_id,
+        parent_span_id=parent_span_id,
+        name=name,
+        kind=kind,
+        start=start,
+        end=end,
         status=status,
         input=attributes.get("input.value"),
         output=attributes.get("output.value"),
         tool_name=_first_present(attributes, "tool.name", "gen_ai.tool.name")
         if kind == "TOOL"
         else None,
-        model=_first_present(attributes, *_MODEL_KEYS) if is_llm else None,
+        model=_first_present(attributes, *MODEL_KEYS) if is_llm else None,
         provider=_first_present(attributes, *_PROVIDER_KEYS) if is_llm else None,
         input_tokens=_token_count(
             attributes, "llm.token_count.prompt", "gen_ai.usage.input_tokens"
@@ -154,7 +182,7 @@ def _to_record(
         documents=_documents(attributes) if kind == "RETRIEVER" else (),
         error_type=_text(exception, "exception.type"),
         error_message=_text(exception, "exception.message")
-        or (_text(span.get("status", {}), "message") if status == "ERROR" else None),
+        or (status_message if status == "ERROR" else None),
     )
     report.unmapped_keys.update(attributes.unread() | resource.unread())
     return record
@@ -171,7 +199,7 @@ def _text(attributes: dict[str, Any], *keys: str) -> str | None:
     return str(value) if value is not None and str(value).strip() else None
 
 
-def _documents(attributes: _Attributes) -> tuple[RetrievedDocument, ...]:
+def _documents(attributes: Attributes) -> tuple[RetrievedDocument, ...]:
     fields: dict[int, dict[str, Any]] = {}
     for key, value in attributes.items():
         match = _DOCUMENT_KEY.fullmatch(key)

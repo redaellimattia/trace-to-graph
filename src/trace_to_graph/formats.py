@@ -4,7 +4,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from trace_to_graph import otlp
+from trace_to_graph import langfuse, otlp
 from trace_to_graph.reading import Document, ReadReport, SkippedRecord
 from trace_to_graph.span_record import SpanRecord
 
@@ -21,6 +21,11 @@ class UnknownFormatError(ValueError):
 
 
 FORMATS = (
+    Format(
+        "Langfuse observations_v2 (JSON array, API page or JSONL)",
+        langfuse.is_observation,
+        langfuse.records,
+    ),
     Format(
         "OTLP enveloped (resourceSpans, JSON or JSONL)", otlp.is_enveloped, otlp.enveloped_records
     ),
