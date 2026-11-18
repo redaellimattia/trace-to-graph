@@ -59,6 +59,8 @@ OTHER_QUERIES = (
     SPAN_PROPERTIES,
     "MATCH (s:Span)-[r:RETRIEVED]->(d:Document) RETURN s.span_id AS span, d.id AS doc, "
     "r.rank AS rank, r.score AS score, d.content AS content ORDER BY span, rank",
+    "MATCH (s:Span)-[c:CALLED]->(t:Tool) RETURN s.span_id AS span, t.name AS tool, "
+    "c.attribute AS attribute ORDER BY span",
     "MATCH (s:Span)-[:FAILED_WITH]->(e:ErrorSignature) RETURN s.span_id AS span, "
     "e.message AS message ORDER BY span",
     "MATCH (s:Score)-[:JUDGES]->(t) RETURN s.id AS id, s.name AS name, s.value AS value, "

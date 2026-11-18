@@ -94,13 +94,6 @@ def test_each_reference_query_returns_the_answer_computed_from_the_generator(
     assert checked >= 40
 
 
-def test_schema_gap_questions_carry_a_note() -> None:
-    gaps = [q for q in _committed() if q["schema_gap"]]
-
-    assert gaps
-    assert all(q["schema_gap"].strip() for q in gaps)
-
-
 def test_every_clickhouse_query_belongs_to_a_known_question() -> None:
     ids = {q["id"] for q in _committed()}
     queries = {path.stem for path in (REFERENCE_DIR.parent / "clickhouse").glob("*.sql")}

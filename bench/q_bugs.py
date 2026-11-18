@@ -371,10 +371,6 @@ def bug_questions(facts: Facts) -> list[Question]:
                 service: "tool.name" if convention == "openinference" else "gen_ai.tool.name"
                 for service, convention in o5["conventions"].items()
             },
-            schema_gap=(
-                "Both attribute names feed one Tool node, so which Convention a Service "
-                "reports under is not in the graph."
-            ),
         ),
         Question(
             id="cross-traces-hit-more-than-once",

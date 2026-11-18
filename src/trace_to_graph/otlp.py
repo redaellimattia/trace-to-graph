@@ -147,6 +147,9 @@ def build_record(
 ) -> SpanRecord:
     kind = _kind(attributes)
     is_llm = kind == "LLM"
+    tool_attribute = (
+        _first_key(attributes, "gen_ai.tool.name", "tool.name") if kind == "TOOL" else None
+    )
     record = SpanRecord(
         trace_id=trace_id,
         span_id=span_id,
@@ -158,9 +161,8 @@ def build_record(
         status=status,
         input=attributes.get("input.value"),
         output=attributes.get("output.value"),
-        tool_name=_first_present(attributes, "tool.name", "gen_ai.tool.name")
-        if kind == "TOOL"
-        else None,
+        tool_name=attributes[tool_attribute] if tool_attribute else None,
+        tool_attribute=tool_attribute,
         model=_first_present(attributes, *MODEL_KEYS) if is_llm else None,
         provider=_first_present(attributes, *_PROVIDER_KEYS) if is_llm else None,
         input_tokens=_token_count(
@@ -253,7 +255,12 @@ def _required(span: dict[str, Any], key: str, allow_empty: bool = False) -> str:
 
 
 def _first_present(attributes: dict[str, Any], *keys: str) -> Any:
-    return next((attributes[key] for key in keys if key in attributes), None)
+    key = _first_key(attributes, *keys)
+    return None if key is None else attributes[key]
+
+
+def _first_key(attributes: dict[str, Any], *keys: str) -> str | None:
+    return next((key for key in keys if key in attributes), None)
 
 
 def _attributes(entries: list[dict[str, Any]]) -> dict[str, Any]:

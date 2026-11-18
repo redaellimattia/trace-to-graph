@@ -59,7 +59,7 @@ Phoenix (`spans_otlpv1.json`, `trace_annotations.jsonl`):
 - `tag.tags` stays one array attribute here, not `tag.tags.N`. The flattening, if any, happens elsewhere.
 - Events are kept. Scores are trace annotations: `score` is a float, `label` carries the boolean text, `annotator_kind` is `CODE` or `HUMAN`, `identifier` is the original Score id. Timestamps are the time of sending.
 
-The OTLP Adapter reads the Phoenix Export without skipped records. Phoenix's all-fields-with-nulls attribute values needed one fix: null value fields are ignored, so `int_value` and `double_value` are no longer hidden behind a null `string_value`. The added OpenInference attributes change nothing: `openinference.span.kind`, `llm.*` and `tool.name` already take precedence in the mapping, and agree with the `gen_ai.*` ones, so Models, tokens, cost, Prompts and Tools are not double-counted. Numeric nanosecond timestamps parse as integers; the double precision loss is under a millisecond.
+The OTLP Adapter reads the Phoenix Export without skipped records. Phoenix's all-fields-with-nulls attribute values needed one fix: null value fields are ignored, so `int_value` and `double_value` are no longer hidden behind a null `string_value`. The added OpenInference attributes change nothing: `openinference.span.kind` and `llm.*` already take precedence in the mapping and agree with the `gen_ai.*` ones, so Models, tokens, cost and Prompts are not double-counted. For Tools, `gen_ai.tool.name` takes precedence over the added `tool.name`, so `CALLED.attribute` keeps the original Convention. Numeric nanosecond timestamps parse as integers; the double precision loss is under a millisecond.
 
 ## Screenshots
 

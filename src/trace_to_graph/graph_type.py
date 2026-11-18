@@ -32,7 +32,7 @@ GRAPH_TYPE = Statement(
   (:Score)-[:GIVEN_BY]->(:Person),
   (:Score)-[:JUDGES]->(),
   (:Span)-[:CHILD]->(:Span),
-  (:Span)-[:CALLED]->(:Tool),
+  (:Span)-[:CALLED => {attribute STRING}]->(:Tool),
   (:Span)-[:USED_MODEL]->(:Model),
   (:Model)-[:FROM_PROVIDER]->(:Provider),
   (:Span)-[:BY_AGENT]->(:Agent),

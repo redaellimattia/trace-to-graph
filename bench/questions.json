@@ -676,7 +676,7 @@
     "id": "bug5-conventions",
     "parameters": {},
     "question": "Which attribute name does each Service use to report the Tool name?",
-    "schema_gap": "Both attribute names feed one Tool node, so which Convention a Service reports under is not in the graph.",
+    "schema_gap": null,
     "shape": {
       "support-mobile": {
         "type": "string"

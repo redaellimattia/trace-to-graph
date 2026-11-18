@@ -536,3 +536,21 @@ def test_a_document_returned_at_two_ranks_keeps_both_ranks(tmp_path: Path) -> No
         {"document": "kb/b", "rank": 2},
         {"document": "kb/a", "rank": 3},
     ]
+
+
+def test_a_tool_call_records_the_attribute_that_named_its_tool() -> None:
+    writer = InMemoryWriter()
+    ingest(GENAI_FIXTURE, writer)
+    ingest(FIXTURE, writer)
+
+    rows = writer.query(
+        "MATCH (s:Span)-[c:CALLED]->(:Tool) RETURN s.span_id AS span, c.attribute AS attribute "
+        "ORDER BY span"
+    )
+
+    assert rows == [
+        {"span": "a100000000000003", "attribute": "tool.name"},
+        {"span": "b100000000000002", "attribute": "tool.name"},
+        {"span": "b100000000000003", "attribute": "tool.name"},
+        {"span": "c100000000000002", "attribute": "gen_ai.tool.name"},
+    ]

@@ -50,7 +50,7 @@ _STEPS = (
     "MERGE (p)-[:CHILD]->(c)",
     "WITH row WHERE row.tool IS NOT NULL "
     "MATCH (s:Span {trace_id: row.trace_id, span_id: row.span_id}), (t:Tool {name: row.tool}) "
-    "MERGE (s)-[:CALLED]->(t)",
+    "MERGE (s)-[c:CALLED]->(t) SET c.attribute = row.tool_attribute",
     "WITH row WHERE row.model IS NOT NULL "
     "MATCH (s:Span {trace_id: row.trace_id, span_id: row.span_id}), (m:Model {name: row.model}) "
     "MERGE (s)-[:USED_MODEL]->(m)",
@@ -205,6 +205,7 @@ def _row(record: SpanRecord, hash_user_id: Callable[[str], str] | None = None) -
         "input": record.input,
         "output": record.output,
         "tool": record.tool_name,
+        "tool_attribute": record.tool_attribute,
         "model": record.model,
         "provider": record.provider,
         "input_tokens": record.input_tokens,

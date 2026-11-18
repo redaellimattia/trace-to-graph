@@ -33,7 +33,8 @@ Keys are in brackets. Run `get_schema` (or `CALL db.schema.visualization()`) if 
 - `(Trace)-[:ROOT]->(Span)`, `(Span)-[:CHILD]->(Span)`
 - `(Score)-[:JUDGES]->(Trace|Span)`, `(Score)-[:GIVEN_BY]->(Person)`
 - `(Span)-[:RETRIEVED {rank, score}]->(Document)`: one edge per rank, so a Document returned twice has two
-- `(Span)-[:CALLED]->(Tool)`, `(Span)-[:USED_MODEL]->(Model)`, `(Model)-[:FROM_PROVIDER]->(Provider)`
+- `(Span)-[:CALLED {attribute}]->(Tool)`: `attribute` is the key that named the Tool (`tool.name` or `gen_ai.tool.name`)
+- `(Span)-[:USED_MODEL]->(Model)`, `(Model)-[:FROM_PROVIDER]->(Provider)`
 - `(Span)-[:BY_AGENT]->(Agent)`, `(Span)-[:FAILED_WITH]->(ErrorSignature)`
 - `(Span)-[:USED_PROMPT]->(PromptVersion)-[:VERSION_OF]->(Prompt)`
 - `(Trace)-[:FOR_USER]->(User)`, `-[:IN_SESSION]->(Session)`, `-[:FROM_SERVICE]->(Service)`, `-[:IN_ENVIRONMENT]->(Environment)`, `-[:ON_RELEASE]->(Release)`, `-[:TAGGED]->(Tag)`
