@@ -82,12 +82,14 @@ Transcripts are not kept, because they contain local paths, so the record of eac
 
 | System | Store and tools |
 |---|---|
-| R1 | Relate through MCP (`relate serve --mcp stdio --read-only`) |
+| R1 | Relate's own MCP server (`relate serve --mcp stdio --read-only`) |
 | R1-sh | Relate's CLI in Bash inside Claude Code's sandbox; pipes, `jq` and `python3` work; no network |
 | R1-cli | Bash limited to `relate query --database <store> --read-only` |
-| L1 | Langfuse's own MCP server (`/api/public/mcp`), read-only tools only |
+| L1 | Langfuse's own MCP server, built into Langfuse at `/api/public/mcp`; Claude Code connects to the local Langfuse over HTTP; read-only tools only |
 | L2-sh | Langfuse's CLI (`@langfuse/cli`, pinned) in Bash inside the sandbox; network only to the local Langfuse |
 | L2 | Bash limited to the CLI's `api` commands, write actions denied by name |
+
+Both MCP Systems use the platform's own server, with nothing of ours in between. The only MCP server this project wrote is for the optional L3 (SQL on Langfuse's ClickHouse, `bench/l3_server.py`), which is not in the results above.
 
 - **Model and Trials.** `claude-sonnet-5-5`, 3 Trials per question and System, at most $0.50 and 600 s per Trial, 4 Trials at once. Run on 2026-11-17 and 2026-11-18 with Relate CLI 1.0.2 and Langfuse 4.80.0 (pinned in `dev/platforms/pins.json`).
 - **Questions.** 56 questions; the 3 Similarity questions are for R2 only (a stretch System), so 53 are scored here.
