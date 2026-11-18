@@ -3,7 +3,13 @@ from datetime import datetime
 from typing import Any
 
 from trace_to_graph import otlp
-from trace_to_graph.reading import Document, MalformedRecord, ReadReport, SkippedRecord
+from trace_to_graph.reading import (
+    Document,
+    MalformedRecord,
+    ReadReport,
+    SkippedRecord,
+    records_with_keys,
+)
 from trace_to_graph.span_record import SpanRecord
 
 _ATTRIBUTE_PREFIX = "attributes."
@@ -77,12 +83,12 @@ _PLATFORM_FIELDS = frozenset(
 
 
 def is_observation(document: Any) -> bool:
-    return _observations(document) is not None
+    return records_with_keys(document, _REQUIRED) is not None
 
 
 def records(documents: Iterable[Document], report: ReadReport) -> Iterator[SpanRecord]:
     for document in documents:
-        for observation in _observations(document.value) or []:
+        for observation in records_with_keys(document.value, _REQUIRED) or []:
             try:
                 if not isinstance(observation, dict):
                     raise MalformedRecord("not an observation object")
@@ -91,18 +97,6 @@ def records(documents: Iterable[Document], report: ReadReport) -> Iterator[SpanR
                 report.skipped.append(SkippedRecord(document.line, str(error)))
             except (KeyError, TypeError, AttributeError, ValueError):
                 report.skipped.append(SkippedRecord(document.line, "malformed observation"))
-
-
-def _observations(document: Any) -> list[Any] | None:
-    if isinstance(document, dict) and isinstance(document.get("data"), list):
-        document = document["data"]
-    if isinstance(document, dict):
-        document = [document]
-    if not isinstance(document, list):
-        return None
-    if any(isinstance(item, dict) and all(key in item for key in _REQUIRED) for item in document):
-        return document
-    return None
 
 
 def _to_record(observation: dict[str, Any], report: ReadReport) -> SpanRecord:

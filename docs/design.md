@@ -43,7 +43,7 @@ Export file ──► Adapter ──► Span Records ──► graph builder ─
 |---|---|---|
 | OTLP | Collector `file` exporter (enveloped `resourceSpans`), Phoenix `spans/otlpv1` (flat list); OpenInference and OTel GenAI Conventions | M1 |
 | Langfuse | `observations_v2` plus `scores`, as JSON or JSONL from the UI, API v2 or blob export | M5 |
-| Braintrust | Span NDJSON from `bt sync pull` or S3 export | M8 |
+| Braintrust | Span rows from `bt sync pull` (JSONL), a JSON array or a `bt sql --json` page | M8 |
 
 **Scores:** OTLP has no standard field for Scores, and platforms keep them separately. An OTLP Export can come with an optional Scores sidecar file (`--scores`), in the same record shape as Langfuse's score Export. The Langfuse Adapter reads its real scores file the same way.
 

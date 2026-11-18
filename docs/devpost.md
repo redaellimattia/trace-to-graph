@@ -14,7 +14,7 @@ Trace UIs show one Trace at a time. Debugging an agent usually needs a question 
 
 ## What it does
 
-`relate run trace-to-graph --file <Export>` reads any OpenTelemetry Export using the OpenInference or OTel GenAI Conventions, plus native Langfuse and Phoenix Exports (OTLP collector files, Langfuse observation Exports and Phoenix span lists, with an optional Scores file) and writes a single Relate `.rl` file. Recurring values (Tools, Models, Documents, Prompt Versions, Releases, Error Signatures and more) become Shared Entity nodes that connect Traces. A coding agent then queries the graph read-only through Relate's MCP server or the `relate` CLI, using the bundled `trace-forensics` skill and its Cookbook of reference queries, and writes an Investigation Report with the answer, the Cypher and a Mermaid diagram.
+`relate run trace-to-graph --file <Export>` reads any OpenTelemetry Export using the OpenInference or OTel GenAI Conventions, plus native Langfuse, Phoenix and Braintrust Exports (OTLP collector files, Langfuse observation Exports, Phoenix span lists and `bt sync pull` rows, with an optional Scores file) and writes a single Relate `.rl` file. Recurring values (Tools, Models, Documents, Prompt Versions, Releases, Error Signatures and more) become Shared Entity nodes that connect Traces. A coding agent then queries the graph read-only through Relate's MCP server or the `relate` CLI, using the bundled `trace-forensics` skill and its Cookbook of reference queries, and writes an Investigation Report with the answer, the Cypher and a Mermaid diagram.
 
 The `sample/` folder holds a synthetic support agent: 100 Traces, two Services using different Conventions, and five Planted Bugs with a known answer. `cd sample && claude` works with no setup beyond installing `relate` and the extension.
 
@@ -60,14 +60,15 @@ The `sample/` folder holds a synthetic support agent: 100 Traces, two Services u
   | Langfuse CLI, sandboxed shell | 89% | 93% | $0.070 | 34.2 s |
 
   Langfuse did as well or better inside single Traces, and most aggregates are a tie.
-- **Stretch (M8):** `--embed` vectors, Braintrust Adapter, datasets and experiments, a conventions metagraph.
+- **Built (M8):** a Braintrust Adapter for `bt sync pull` rows, tested on fixtures; no Round Trip yet.
+- **Stretch (M8):** `--embed` vectors, datasets and experiments, a conventions metagraph.
 
 ## Judging criteria
 
 | Criterion | Weight | How the project answers it |
 |---|---|---|
 | Relate and connected context | 30 | Shared Entities connect Traces across Services and Conventions; a typed graph with keys; a full-text index; ships as a Relate extension; agents use Relate's MCP server and CLI read-only. |
-| Functionality and completeness | 25 | End to end today: OTLP in both Conventions, Scores sidecar, five Planted Bugs answered correctly, agent skill and example report. Langfuse and Phoenix Exports ingest with equivalence tests; the Braintrust Adapter is planned, not claimed. |
+| Functionality and completeness | 25 | End to end today: OTLP in both Conventions, Scores sidecar, five Planted Bugs answered correctly, agent skill and example report. Langfuse and Phoenix Exports ingest with equivalence tests; Braintrust Exports ingest with fixture tests, without a Round Trip. |
 | Usefulness | 20 | One user (an agent developer debugging locally) and one problem (why, across Traces). The Benchmark measures it: through MCP, 96% against 92% for Langfuse's MCP server, at a quarter of the cost. |
 | Documentation and reproducibility | 15 | README quickstart without Docker, committed Sample and prebuilt graph, design doc, ADRs, a glossary, and a fresh-clone check of the quickstart (local, not yet from a published release). |
 | Creativity | 10 | "OTLP into a graph" has prior art (below); we do not claim novelty there. The angle is agent-first forensics with a skill, Cookbook and checkable Planted Bugs. |

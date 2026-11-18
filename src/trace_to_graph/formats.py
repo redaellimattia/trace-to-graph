@@ -4,7 +4,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from trace_to_graph import langfuse, otlp
+from trace_to_graph import braintrust, langfuse, otlp
 from trace_to_graph.reading import Document, ReadReport, SkippedRecord
 from trace_to_graph.span_record import SpanRecord
 
@@ -30,6 +30,11 @@ FORMATS = (
         "OTLP enveloped (resourceSpans, JSON or JSONL)", otlp.is_enveloped, otlp.enveloped_records
     ),
     Format("Phoenix flat OTLP span list (JSON or JSONL)", otlp.is_flat, otlp.flat_records),
+    Format(
+        "Braintrust span rows (bt sync pull JSONL, JSON array or SQL page)",
+        braintrust.is_row,
+        braintrust.records,
+    ),
 )
 
 

@@ -17,7 +17,7 @@ _KIND_BY_OPERATION = {
     "invoke_agent": "AGENT",
 }
 MODEL_KEYS = ("llm.model_name", "gen_ai.response.model", "gen_ai.request.model")
-_PROVIDER_KEYS = ("llm.provider", "gen_ai.provider.name")
+PROVIDER_KEYS = ("llm.provider", "gen_ai.provider.name")
 _PROMPT_NAME_KEYS = ("prompt.id", "gen_ai.prompt.name")
 _DOCUMENT_KEY = re.compile(r"retrieval\.documents\.(\d+)\.document\.(\w+)")
 _DOCUMENT_FIELDS = ("id", "score", "content")
@@ -164,7 +164,7 @@ def build_record(
         tool_name=attributes[tool_attribute] if tool_attribute else None,
         tool_attribute=tool_attribute,
         model=_first_present(attributes, *MODEL_KEYS) if is_llm else None,
-        provider=_first_present(attributes, *_PROVIDER_KEYS) if is_llm else None,
+        provider=_first_present(attributes, *PROVIDER_KEYS) if is_llm else None,
         input_tokens=_token_count(
             attributes, "llm.token_count.prompt", "gen_ai.usage.input_tokens"
         ),

@@ -2,7 +2,7 @@
 
 Turn exported agent Traces into one connected graph, so your coding agent can answer *why* an agent misbehaved across every Trace, not one at a time.
 
-Built for the [Relate hackathon](https://relate.devpost.com/). It ships as a [Relate](https://github.com/relatedb/relate) extension: `relate run trace-to-graph` reads any OpenTelemetry Export using the OpenInference or OTel GenAI Conventions, plus native Langfuse and Phoenix Exports, and writes a single `.rl` graph file. The sample data is synthetic.
+Built for the [Relate hackathon](https://relate.devpost.com/). It ships as a [Relate](https://github.com/relatedb/relate) extension: `relate run trace-to-graph` reads any OpenTelemetry Export using the OpenInference or OTel GenAI Conventions, plus native Langfuse, Phoenix and Braintrust Exports, and writes a single `.rl` graph file. The sample data is synthetic.
 
 ## The problem and who it is for
 
@@ -120,7 +120,7 @@ A full-text index `span_text` covers `Span.input` and `Span.output`. A value bec
 
 ## Supported Export formats
 
-It reads any OpenTelemetry Export using the OpenInference or OTel GenAI Conventions, plus native Langfuse and Phoenix Exports. OTLP without either Convention still gives Traces, Spans, timings, errors, Services, Environments, Releases, Users and Sessions, but no Tools, Models, Documents, Prompts or Agents; the ingest summary lists the attributes it did not read.
+It reads any OpenTelemetry Export using the OpenInference or OTel GenAI Conventions, plus native Langfuse, Phoenix and Braintrust Exports. OTLP without either Convention still gives Traces, Spans, timings, errors, Services, Environments, Releases, Users and Sessions, but no Tools, Models, Documents, Prompts or Agents; the ingest summary lists the attributes it did not read.
 
 | Format | Status |
 |---|---|
@@ -129,13 +129,15 @@ It reads any OpenTelemetry Export using the OpenInference or OTel GenAI Conventi
 | Scores sidecar (`--scores`), in Langfuse score shape or as Phoenix trace annotations | Supported |
 | OpenInference and OTel GenAI Conventions | Supported |
 | Langfuse `observations_v2` (JSON array, API page or JSONL) | Supported, with known gaps below |
-| Braintrust span NDJSON | Planned (milestone M8) |
+| Braintrust span rows from `bt sync pull` (JSONL), a JSON array or a `bt sql --json` page | Supported, with known gaps below |
 
 Only JSON and JSONL Exports are read. There are no live receivers.
 
 Phoenix Exports carry no resource attributes, so Service, Environment and Release and their edges are missing (the Phoenix project name is not used as a stand-in). Phoenix annotations have no original timestamp, and a `HUMAN` annotation yields a Person only when it carries `user_id`. See [dev/platforms/README.md](dev/platforms/README.md).
 
 Langfuse Exports lose some detail on the way in (see [dev/platforms/README.md](dev/platforms/README.md)): the exception type, so Error Signatures read `Error: <message>` when the Span has a status message; the OK status; sub-millisecond times; and the `execute_tool` prefix of tool Span names. Score `source` and `authorUserId` are lost too, so Person nodes appear only where the Scores file names an author. Scores also accept Langfuse's v3 shape (`subject.id` and `subject.kind`).
+
+Braintrust rows have no standard fields for Users, Sessions, Services, Environments, Releases or Agents. The Adapter reads `user_id` and `session_id` from `metadata`, and Convention keys such as `gen_ai.tool.name` when `metadata` carries them; everything else in `metadata` is listed as unread. Only `llm` and `tool` Spans get a kind, a `tool` Span's name is its Tool, and inline `scores` and `expected` are not read yet.
 
 ## Bring your own Export
 
@@ -178,7 +180,7 @@ trace-to-graph: wrote 100 traces and 675 spans, 86 scores (0 skipped)
 
 ## Status
 
-Working: OTLP, Langfuse and Phoenix ingestion with equivalence tests, Scores, the Sample with five Planted Bugs and Oracle, the agent path and Cookbook, and the Benchmark against Langfuse (M6 and M7). Planned (milestones in [docs/design.md](docs/design.md)): stretch work (M8).
+Working: OTLP, Langfuse and Phoenix ingestion with equivalence tests, Braintrust ingestion (fixture tests, no Round Trip), Scores, the Sample with five Planted Bugs and Oracle, the agent path and Cookbook, and the Benchmark against Langfuse (M6 and M7). Planned (milestones in [docs/design.md](docs/design.md)): stretch work (M8).
 
 Benchmark ([docs/benchmark.md](docs/benchmark.md)): Claude Code with Sonnet 5.5 answered 53 questions about the Sample, 3 times each. Through MCP, Relate got 96% against 92% for Langfuse's own MCP server, at a quarter of the cost per question and 3 times faster. On the Planted Bugs it got 99% against 94%. Inside single Traces Langfuse did as well or better, and most aggregates are a tie. The Benchmark also found three Schema Gaps in this project's graph; after fixing them, a full re-run of Relate through MCP got 99% (158/159), including every single-Trace question.
 
