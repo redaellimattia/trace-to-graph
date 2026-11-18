@@ -137,7 +137,7 @@ Tests check public behaviour only. The Span Record stays internal, so it can be 
   - 15 inside single Traces (lookups, timings, paths).
   - 10 aggregates where ClickHouse is expected to tie or win.
   - Published as a written comparison: what each question takes in Langfuse compared with Cypher, with screenshots.
-- **Stage 2 (M7):** the same questions, measured.
+- **Stage 2 (M7):** the same questions, measured. Results and the written comparison are in [benchmark.md](benchmark.md).
 
 | System | Store and tools |
 |---|---|

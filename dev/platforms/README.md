@@ -68,7 +68,7 @@ Trees and Scores are API-verified; screenshots need a human-driven browser. Run 
 2. Langfuse, one Trace tree for a Bug 1 Trace (refund with a thumbs-down), showing the nested `invoke_agent`, retrieval, generation and tool spans and the attached Scores.
 3. Langfuse, one Bug 3 Trace with the `crm_lookup` ERROR observation.
 4. Phoenix, the same Traces in the span tree view, with annotations visible.
-5. Benchmark write-up (`docs/benchmark-stage-1.md` names each file; UI steps there are to be confirmed during this pass):
+5. Benchmark write-up (`docs/benchmark.md` names each file; UI steps there are to be confirmed during this pass):
    - `bug1-traces-filtered`: Langfuse Traces table filtered to `user_feedback` = 0, Scores column and filter sidebar visible.
    - `bug1-trace-tree`: one Bug 1 Trace with the `retrieve` Span selected, its three Document ids and the attached `user_feedback` Score.
    - `bug2-trace-search-loop`: a looping Trace tree with several consecutive `search_kb` observations.

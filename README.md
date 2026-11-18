@@ -168,7 +168,7 @@ trace-to-graph: wrote 100 traces and 675 spans, 86 scores (0 skipped)
 | `generator/` | Sample generator and Oracle (maintainers) |
 | `dev/platforms/` | Local Langfuse, Phoenix and OTel Collector for Round Trips (maintainers only) |
 | `sample/roundtrips/` | Real Exports pulled back from Langfuse and Phoenix (maintainers only) |
-| `docs/` | [Design](docs/design.md), [ADRs](docs/adr/), [demo script](docs/demo-script.md), [Devpost draft](docs/devpost.md) |
+| `docs/` | [Design](docs/design.md), [Benchmark](docs/benchmark.md), [ADRs](docs/adr/), [demo script](docs/demo-script.md), [Devpost draft](docs/devpost.md) |
 
 ## Maintainers only: dev platforms
 
@@ -176,7 +176,9 @@ trace-to-graph: wrote 100 traces and 675 spans, 86 scores (0 skipped)
 
 ## Status
 
-Working: OTLP, Langfuse and Phoenix ingestion with equivalence tests, Scores, the Sample with five Planted Bugs and Oracle, the agent path and Cookbook. Planned (milestones in [docs/design.md](docs/design.md)): the Benchmark against Langfuse (M6 and M7), and stretch work (M8). No Benchmark results exist yet.
+Working: OTLP, Langfuse and Phoenix ingestion with equivalence tests, Scores, the Sample with five Planted Bugs and Oracle, the agent path and Cookbook, and the Benchmark against Langfuse (M6 and M7). Planned (milestones in [docs/design.md](docs/design.md)): stretch work (M8).
+
+Benchmark ([docs/benchmark.md](docs/benchmark.md)): Claude Code with Sonnet 5.5 answered 53 questions about the Sample, 3 times each. Through MCP, Relate got 96% against 92% for Langfuse's own MCP server, at a quarter of the cost per question and 3 times faster. On the Planted Bugs it got 99% against 94%. Inside single Traces Langfuse did as well or better, and most aggregates are a tie. The Benchmark also found two Schema Gaps in this project's graph; after fixing them, Relate through MCP got 99%.
 
 ## Development
 

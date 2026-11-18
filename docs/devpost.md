@@ -44,11 +44,21 @@ The `sample/` folder holds a synthetic support agent: 100 Traces, two Services u
 - Relate extensions are a small surface: a manifest, an executable and batched Cypher.
 - Promoting recurring values to nodes is what turns a Trace store into something you can ask "why" of.
 - Telling an agent when to say "the graph cannot answer" (a Schema Gap) matters as much as the queries.
+- Measuring against the incumbent pays off: the Benchmark found two Schema Gaps in our own graph (a Document retrieved at two ranks, and the number in an error message), and fixing them took R1 from 96% to 99%.
 
 ## What's next
 
 - **Planned (M5):** Langfuse Adapter, Scores and Persons from a real Source Platform's Export, Round Trips through Langfuse and Phoenix with equivalence tests.
-- **Planned (M6, M7):** a Benchmark of about 50 questions comparing Relate through MCP and CLI with Langfuse's MCP server and ClickHouse. **Placeholder:** no results yet; add the table here only once measured.
+- **Built (M6, M7):** a Benchmark of 53 questions, 3 Trials each, Claude Code with Sonnet 5.5, scored exactly against the generator's records ([docs/benchmark.md](benchmark.md)):
+
+  | System | Accuracy | Planted Bugs | Cost per question | Time per question |
+  |---|---|---|---|---|
+  | Relate through MCP | 96% (99% after fixing two Schema Gaps) | 99% | $0.032 | 8.9 s |
+  | Langfuse's MCP server | 92% | 94% | $0.134 | 26.8 s |
+  | Relate CLI, sandboxed shell | 96% (100% after the fix) | 100% | $0.049 | 21.3 s |
+  | Langfuse CLI, sandboxed shell | 89% | 93% | $0.070 | 34.2 s |
+
+  Langfuse did as well or better inside single Traces, and most aggregates are a tie.
 - **Stretch (M8):** `--embed` vectors, Braintrust Adapter, datasets and experiments, a conventions metagraph.
 
 ## Judging criteria
@@ -57,7 +67,7 @@ The `sample/` folder holds a synthetic support agent: 100 Traces, two Services u
 |---|---|---|
 | Relate and connected context | 30 | Shared Entities connect Traces across Services and Conventions; a typed graph with keys; a full-text index; ships as a Relate extension; agents use Relate's MCP server and CLI read-only. |
 | Functionality and completeness | 25 | End to end today: OTLP in both Conventions, Scores sidecar, five Planted Bugs answered correctly, agent skill and example report. Langfuse and Braintrust Adapters are planned, not claimed. |
-| Usefulness | 20 | One user (an agent developer debugging locally) and one problem (why, across Traces). The Benchmark is the intended evidence and is planned, not done. |
+| Usefulness | 20 | One user (an agent developer debugging locally) and one problem (why, across Traces). The Benchmark measures it: through MCP, 96% against 92% for Langfuse's MCP server, at a quarter of the cost. |
 | Documentation and reproducibility | 15 | README quickstart without Docker, committed Sample and prebuilt graph, design doc, ADRs, a glossary, and a fresh-clone check of the quickstart (local, not yet from a published release). |
 | Creativity | 10 | "OTLP into a graph" has prior art (below); we do not claim novelty there. The angle is agent-first forensics with a skill, Cookbook and checkable Planted Bugs. |
 
