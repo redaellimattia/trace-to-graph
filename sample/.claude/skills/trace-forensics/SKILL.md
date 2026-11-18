@@ -73,6 +73,10 @@ Write `investigations/<date>-<slug>.md` (date `YYYY-MM-DD` from the system date,
 
 ### Mermaid conventions (must render on GitHub)
 
+Render the diagram from one query and paste the block it prints:
+`relate query -d agent.rl --read-only --json "<cypher>" | python3 .claude/skills/trace-forensics/scripts/render_mermaid.py --highlight <culprit id or name>`.
+Return whole paths (`MATCH p = ... RETURN p AS p`, plus any Score with its `JUDGES` edge): each row is one example, the renderer keeps whole rows up to 15 nodes and summarises the rest. List that query under `## Cypher`. Draw by hand with the conventions below when no single query returns the picture.
+
 - First line `flowchart LR`. One diagram, at most 15 nodes. Past the limit, show a few examples plus a summary node such as `X["+7 more Traces"]`.
 - Short ids (`T1`, `S1`, `D1`, `SC1`); the real id goes in the label, truncated to 8 characters. Always quote labels: `T1["Trace 0a35c94e"]`.
 - Shape per label: Trace `["..."]` rectangle, Span `("...")` rounded, Score `(["..."])` stadium, Document `[("...")]` cylinder, Tool and other shared entities `{{"..."}}` hexagon, ErrorSignature `>"..."]`.

@@ -60,7 +60,7 @@ The `sample/` folder holds a synthetic support agent: 100 Traces, two Services u
   | Langfuse CLI, sandboxed shell | 89% | 93% | $0.070 | 34.2 s |
 
   Langfuse did as well or better inside single Traces, and most aggregates are a tie.
-- **Built (M8):** a Braintrust Adapter for `bt sync pull` rows, tested on fixtures; no Round Trip yet.
+- **Built (M8):** a Braintrust Adapter for `bt sync pull` rows, tested on fixtures; no Round Trip yet. A deterministic Mermaid renderer, so an Investigation Report's diagram can be redrawn exactly from its query.
 - **Stretch (M8):** `--embed` vectors, datasets and experiments, a conventions metagraph.
 
 ## Judging criteria

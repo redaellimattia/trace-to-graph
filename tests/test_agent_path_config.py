@@ -35,3 +35,12 @@ def test_every_cookbook_query_runs_against_the_sample(tmp_path: Path) -> None:
     assert queries
     for query in queries:
         assert writer.query(query.read_text()), query.name
+
+
+def test_the_skill_pipes_into_the_renderer_its_settings_allow() -> None:
+    settings = json.loads((SAMPLE / ".claude/settings.json").read_text())
+    command = "python3 .claude/skills/trace-forensics/scripts/render_mermaid.py"
+
+    assert f"Bash({command}:*)" in settings["permissions"]["allow"]
+    assert command in (SAMPLE / ".claude/skills/trace-forensics/SKILL.md").read_text()
+    assert (SAMPLE / command.split()[1]).is_file()

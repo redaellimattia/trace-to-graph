@@ -178,6 +178,7 @@ claude
 - `.mcp.json` starts Relate's own MCP server on `agent.rl`, read-only. For another file name, change it there and in `AGENTS.md`.
 - `.claude/settings.json` enables that server and allows its tools and `relate query`; it denies `relate run`, so the agent cannot write to the graph.
 - `.claude/skills/trace-forensics/` is the skill and its Cookbook. A few Cookbook queries name the Sample's Tools; read them as patterns.
+- The skill draws each report's diagram with `scripts/render_mermaid.py`, without an LLM: the same query result always gives the same Mermaid. Run it yourself to redraw one: `relate query -d agent.rl --read-only --json "<cypher returning paths>" | python3 .claude/skills/trace-forensics/scripts/render_mermaid.py --highlight <id>`.
 - Accept the workspace trust dialog the first time, or every query asks for permission. Close the agent before ingesting into `agent.rl` again.
 
 ## Repository layout
@@ -198,7 +199,7 @@ claude
 
 ## Status
 
-Working: OTLP, Langfuse and Phoenix ingestion with equivalence tests, Braintrust ingestion (fixture tests, no Round Trip), Scores, the Sample with five Planted Bugs and Oracle, the agent path and Cookbook, and the Benchmark against Langfuse (M6 and M7). Planned (milestones in [docs/design.md](docs/design.md)): stretch work (M8).
+Working: OTLP, Langfuse and Phoenix ingestion with equivalence tests, Braintrust ingestion (fixture tests, no Round Trip), a deterministic Mermaid renderer, Scores, the Sample with five Planted Bugs and Oracle, the agent path and Cookbook, and the Benchmark against Langfuse (M6 and M7). Planned (milestones in [docs/design.md](docs/design.md)): stretch work (M8).
 
 Benchmark ([docs/benchmark.md](docs/benchmark.md)): Claude Code with Sonnet 5.5 answered 53 questions about the Sample, 3 times each. Through MCP, Relate got 96% against 92% for Langfuse's own MCP server, at a quarter of the cost per question and 3 times faster. On the Planted Bugs it got 99% against 94%. Inside single Traces Langfuse did as well or better, and most aggregates are a tie. The Benchmark also found three Schema Gaps in this project's graph; after fixing them, a full re-run of Relate through MCP got 99% (158/159), including every single-Trace question.
 

@@ -15,13 +15,13 @@ platforms = ["opentelemetry-proto>=1.27"]
 default-groups = ["dev", "generator", "platforms"]
 
 [tool.pytest.ini_options]
-pythonpath = ["src", ".", "dev/platforms"]
+pythonpath = ["src", ".", "dev/platforms", "sample/.claude/skills/trace-forensics/scripts"]
 testpaths = ["tests"]
 markers = ["integration: needs the relate CLI on PATH"]
 
 [tool.pyright]
-include = ["src", "tests", "generator", "bench", "scripts", "dev"]
-extraPaths = ["src", ".", "dev/platforms"]
+include = ["src", "tests", "generator", "bench", "scripts", "dev", "sample/.claude/skills/trace-forensics/scripts"]
+extraPaths = ["src", ".", "dev/platforms", "sample/.claude/skills/trace-forensics/scripts"]
 pythonVersion = "3.12"
 
 [tool.ruff]

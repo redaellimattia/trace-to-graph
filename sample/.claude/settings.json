@@ -5,6 +5,7 @@
       "Bash(relate:*)",
       "mcp__relate__get_schema",
       "mcp__relate__read_cypher",
+      "Bash(python3 .claude/skills/trace-forensics/scripts/render_mermaid.py:*)",
       "Read",
       "Edit(investigations/**)"
     ],
