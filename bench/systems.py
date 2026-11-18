@@ -1,7 +1,10 @@
+import atexit
 import json
 import shutil
+import stat
 import subprocess
 import sys
+import tempfile
 from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -13,6 +16,13 @@ LANGFUSE_CLI_VERSION = "1.3.1"
 LANGFUSE_CLI_DIR = REPO / "bench" / ".cache" / "langfuse-cli"
 LANGFUSE_URL = "http://127.0.0.1:3000"
 EXCLUDED_MCP_TOOLS = ("listSkills", "getSkill", "loadSkill", "loadSkillResource")
+KIT_ROOT = Path("/private/tmp")
+
+
+@dataclass(frozen=True)
+class Sandbox:
+    read_paths: tuple[str, ...]
+    network_domains: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -23,6 +33,8 @@ class System:
     allowed_tools: tuple[str, ...]
     builtin_tools: tuple[str, ...] = ()
     disallowed_tools: tuple[str, ...] = ()
+    sandbox: Sandbox | None = None
+    applies_as: str | None = None
     env: Mapping[str, str] = field(default_factory=dict, repr=False)
 
     @property
@@ -64,6 +76,70 @@ def relate_cli(relate: str, store: Path) -> System:
         ),
         builtin_tools=("Bash",),
     )
+
+
+def stage_kit(root: Path) -> Path:
+    kit = Path(tempfile.mkdtemp(prefix="t2g-kit-", dir=root)).resolve()
+    atexit.register(shutil.rmtree, kit, True)
+    return kit
+
+
+def relate_shell(kit: Path) -> System:
+    command = f'{kit}/relate query --database {kit}/store.rl --read-only "<statement>"'
+    return System(
+        name="R1-sh",
+        applies_as="R1-cli",
+        store_line=(
+            f"The data is a Relate graph of the Traces. Your shell has the Relate CLI: `{command}`."
+        ),
+        mcp_servers={},
+        allowed_tools=("Bash",),
+        builtin_tools=("Bash",),
+        sandbox=Sandbox(read_paths=(str(kit),)),
+    )
+
+
+def stage_relate_kit(relate: str, store: Path, root: Path = KIT_ROOT) -> System:
+    kit = stage_kit(root)
+    shutil.copy2(relate, kit / "relate")
+    shutil.copy2(store, kit / "store.rl")
+    return relate_shell(kit)
+
+
+def langfuse_shell(
+    kit: Path, schema: Mapping[str, Any], url: str, public: str, secret: str
+) -> System:
+    cli = f"{kit}/langfuse"
+    return System(
+        name="L2-sh",
+        applies_as="L2",
+        store_line=(
+            "The data is a Langfuse project holding the Traces. "
+            f"Your shell has the Langfuse CLI: `{cli} api ...`."
+        ),
+        mcp_servers={},
+        allowed_tools=("Bash",),
+        disallowed_tools=langfuse_write_rules(cli, schema),
+        builtin_tools=("Bash",),
+        sandbox=Sandbox(read_paths=(str(kit),), network_domains=("127.0.0.1",)),
+        env={
+            "LANGFUSE_PUBLIC_KEY": public,
+            "LANGFUSE_SECRET_KEY": secret,
+            "LANGFUSE_BASE_URL": url,
+        },
+    )
+
+
+def stage_langfuse_kit(node: Path, cli_dir: Path, root: Path = KIT_ROOT) -> Path:
+    kit = stage_kit(root)
+    shutil.copy2(node.resolve(), kit / "node")
+    shutil.copytree(cli_dir / "node_modules" / "@langfuse" / "cli", kit / "cli")
+    wrapper = kit / "langfuse"
+    wrapper.write_text(
+        f'#!/bin/sh\nNODE_USE_ENV_PROXY=1 exec {kit}/node {kit}/cli/bin/langfuse.mjs "$@"\n'
+    )
+    wrapper.chmod(wrapper.stat().st_mode | stat.S_IEXEC)
+    return kit
 
 
 def langfuse_mcp(
@@ -178,8 +254,12 @@ def _r1_cli() -> System:
     return relate_cli(_relate(), SAMPLE_STORE.resolve())
 
 
-BUILDERS: dict[str, Callable[[], System]] = {"R1": _r1, "R1-cli": _r1_cli}
-STACK_SYSTEMS = ("L1", "L2", "L3")
+def _r1_sh() -> System:
+    return stage_relate_kit(_relate(), SAMPLE_STORE.resolve())
+
+
+BUILDERS: dict[str, Callable[[], System]] = {"R1": _r1, "R1-cli": _r1_cli, "R1-sh": _r1_sh}
+STACK_SYSTEMS = ("L1", "L2", "L2-sh", "L3")
 
 
 def resolve_system(name: str) -> System:

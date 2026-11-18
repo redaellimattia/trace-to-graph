@@ -9,7 +9,7 @@ from pathlib import Path
 from typing import Any
 
 from bench.scorer import score
-from bench.systems import REPO, System
+from bench.systems import REPO, Sandbox, System
 
 PREAMBLE = (
     "You are answering a question about recorded AI agent runs, using only the tools you "
@@ -19,6 +19,8 @@ DEFAULT_MODEL = "haiku"
 DEFAULT_BUDGET_USD = 0.5
 DEFAULT_TIMEOUT_SECONDS = 600
 FORBIDDEN_ROOTS = (REPO, Path.home() / "mattia-repos")
+HIDDEN_ROOTS = ("/Users", "/Volumes", "/private/tmp", "/private/var/tmp", "/private/var/folders")
+TRIAL_TMP = ".tmp"
 
 
 @dataclass
@@ -49,8 +51,29 @@ def prompt_for(question: dict[str, Any], system: System) -> str:
     return f"{PREAMBLE}\n{system.store_line}\n\n{question['text']}"
 
 
+def sandbox_settings(sandbox: Sandbox, folder: Path) -> dict[str, Any]:
+    hidden = list(dict.fromkeys([*HIDDEN_ROOTS, str(REPO), str(Path.home())]))
+    return {
+        "sandbox": {
+            "enabled": True,
+            "failIfUnavailable": True,
+            "allowUnsandboxedCommands": False,
+            "autoAllowBashIfSandboxed": True,
+            "filesystem": {
+                "denyRead": hidden,
+                "allowRead": [str(folder), *sandbox.read_paths],
+                "allowWrite": [str(folder)],
+            },
+            "network": {
+                "allowedDomains": list(sandbox.network_domains),
+                "allowLocalBinding": bool(sandbox.network_domains),
+            },
+        }
+    }
+
+
 def claude_command(
-    claude: str, system: System, prompt: str, model: str, budget_usd: float
+    claude: str, system: System, prompt: str, model: str, budget_usd: float, folder: Path
 ) -> list[str]:
     return [
         claude,
@@ -63,6 +86,11 @@ def claude_command(
         "--verbose",
         "--setting-sources",
         "",
+        *(
+            ["--settings", json.dumps(sandbox_settings(system.sandbox, folder))]
+            if system.sandbox
+            else []
+        ),
         "--disable-slash-commands",
         "--no-session-persistence",
         "--tools",
@@ -148,18 +176,24 @@ def run_trial(
     timeout_seconds: float = DEFAULT_TIMEOUT_SECONDS,
 ) -> Trial:
     trial = Trial(question["id"], question["category"], system.name, number, model, "n/a")
-    if system.name not in question["systems"]:
+    if (system.applies_as or system.name) not in question["systems"]:
         trial.reason = f"question is not scored for {system.name}"
         return trial
 
-    command = claude_command(claude, system, prompt_for(question, system), model, budget_usd)
     folder = new_trial_folder()
+    command = claude_command(
+        claude, system, prompt_for(question, system), model, budget_usd, folder
+    )
+    env = {**os.environ, **system.env}
+    if system.sandbox:
+        (folder / TRIAL_TMP).mkdir()
+        env["CLAUDE_CODE_TMPDIR"] = str(folder / TRIAL_TMP)
     started = time.monotonic()
     try:
         completed = subprocess.run(
             command,
             cwd=folder,
-            env={**os.environ, **system.env},
+            env=env,
             stdin=subprocess.DEVNULL,
             capture_output=True,
             text=True,

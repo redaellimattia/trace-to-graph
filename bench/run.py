@@ -112,7 +112,7 @@ def execute(
         for question in questions:
             for system in systems:
                 for number in range(args.first_trial, args.first_trial + args.trials):
-                    if system.name not in question["systems"]:
+                    if (system.applies_as or system.name) not in question["systems"]:
                         trials.append(one(question, system, number))
                         continue
                     while not may_start():

@@ -141,14 +141,16 @@ Tests check public behaviour only. The Span Record stays internal, so it can be 
 | System | Store and tools |
 |---|---|
 | R1 | Relate through MCP |
-| R1-cli | Relate through Bash, limited to read-only `relate query` on the store |
+| R1-sh | Relate's CLI in a sandboxed full shell (pipes, `jq`, `python3`); headline CLI System |
+| R1-cli | Single-command variant of R1-sh: Bash limited to read-only `relate query` on the store |
 | L1 | Langfuse's native MCP server (`/api/public/mcp`), read-only tools only |
-| L2 | Langfuse's official CLI (`@langfuse/cli`, pinned) through Bash, limited to its read actions |
+| L2-sh | Langfuse's official CLI (`@langfuse/cli`, pinned) in a sandboxed full shell; headline CLI System |
+| L2 | Single-command variant of L2-sh: Bash limited to the CLI's `api` prefix, write actions denied |
 | L3 (optional) | Langfuse's ClickHouse through read-only SQL; self-hosted only, not part of the default matrix because a coding agent has no such access by default |
 | R2 (after `--embed`) | Relate through MCP, with vectors |
 
 - **Trials:** 3 per System per question.
-- **Isolation:** each Trial is a headless `claude -p` started in an empty folder, with only that System's MCP server or its one Bash command prefix, and no other tools. Bash systems still allow Claude Code's harmless built-in commands (`echo`, `pwd`, `ls` of the empty folder) next to the allowed prefix.
+- **Isolation:** each Trial is a headless `claude -p` started in an empty folder, with only that System's MCP server, its one Bash command prefix or (R1-sh, L2-sh) Bash inside Claude Code's sandbox, and no other tools. The sandbox hides the repo, the home directory and other Trials' folders, writes only in the Trial folder, and gives R1-sh no network and L2-sh only the local Langfuse. Single-command Bash systems still allow Claude Code's harmless built-in commands (`echo`, `pwd`, `ls` of the empty folder) next to the allowed prefix.
 - **Scoring:** each question asks for a structured final answer, compared exactly with the Oracle. No LLM judge.
 - **Model:** a cheaper model during development; the final model only for the published table.
 - **Similarity questions:** marked n/a for every System except R2.
@@ -180,7 +182,7 @@ Each milestone is one PR into `main`, and `main` always has a working state.
 | M4 | Submittable | README quickstart, demo script, Devpost draft |
 | M5 | Langfuse | Langfuse Adapter, Score and Person nodes, Round Trips through Langfuse and Phoenix, equivalence tests |
 | M6 | Benchmark stage 1 | Written comparison over about 50 questions |
-| M7 | Benchmark stage 2 | Trial runner, results for R1, R1-cli, L1, L2 |
+| M7 | Benchmark stage 2 | Trial runner, results for R1, R1-sh, R1-cli, L1, L2-sh, L2 |
 | M8 | Stretch | `--embed` and R2, Braintrust Adapter, datasets and experiments, conventions metagraph, deterministic Mermaid renderer |
 
 ## Demo story (about 3 minutes)

@@ -7,15 +7,18 @@ The stack, its throwaway keys and its volumes live only for this command, even o
 import base64
 import json
 import os
+import shutil
 import signal
 import sys
 import urllib.request
 from collections.abc import Mapping
+from pathlib import Path
 from typing import Any
 
 from bench import run
 from bench.systems import (
     EXCLUDED_MCP_TOOLS,
+    LANGFUSE_CLI_DIR,
     LANGFUSE_URL,
     STACK_SYSTEMS,
     System,
@@ -24,7 +27,9 @@ from bench.systems import (
     l3_for_stack,
     langfuse_cli,
     langfuse_mcp,
+    langfuse_shell,
     resolve_system,
+    stage_langfuse_kit,
 )
 
 import langfuse_sql
@@ -74,6 +79,13 @@ def build_system(name: str, env: Mapping[str, str]) -> System:
     if name == "L2":
         cli = ensure_langfuse_cli()
         return langfuse_cli(cli, cli_schema(cli), LANGFUSE_URL, env[PUBLIC_KEY], env[SECRET_KEY])
+    if name == "L2-sh":
+        cli = ensure_langfuse_cli()
+        node = shutil.which("node")
+        if node is None:
+            raise SystemExit("node is needed to stage the Langfuse CLI for L2-sh")
+        kit = stage_langfuse_kit(Path(node), LANGFUSE_CLI_DIR)
+        return langfuse_shell(kit, cli_schema(cli), LANGFUSE_URL, env[PUBLIC_KEY], env[SECRET_KEY])
     if name == "L3":
         return l3_for_stack(env)
     return resolve_system(name)

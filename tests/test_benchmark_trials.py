@@ -13,9 +13,13 @@ from bench.systems import (
     clickhouse_mcp,
     langfuse_cli,
     langfuse_mcp,
+    langfuse_shell,
     langfuse_write_rules,
     relate_cli,
     relate_mcp,
+    relate_shell,
+    stage_langfuse_kit,
+    stage_relate_kit,
 )
 from bench.trial import PREAMBLE, run_trial
 
@@ -80,7 +84,8 @@ class FakeClaude:
             "import json, os, sys\n"
             f"lines = json.loads({json.dumps(json.dumps(lines))})\n"
             "record = {'argv': sys.argv[1:], 'cwd': os.path.realpath(os.getcwd()),\n"
-            "          'entries': sorted(os.listdir('.'))}\n"
+            "          'entries': sorted(os.listdir('.')),\n"
+            "          'env_tmpdir': os.environ.get('CLAUDE_CODE_TMPDIR', '')}\n"
             f"open({str(self.record_file)!r}, 'a').write(json.dumps(record) + '\\n')\n"
             "for line in lines:\n"
             "    print(line if isinstance(line, str) else json.dumps(line))\n"
@@ -622,3 +627,152 @@ def test_commands_the_permission_system_denied_are_recorded_on_the_trial(
 
     assert trial_with(tmp_path, r1, lines)[1].denied == ["relate query --bad"]
     assert trial_with(tmp_path, r1, good_run())[1].denied == []
+
+
+KIT = Path("/private/tmp/t2g-kit-x")
+
+
+def shell_systems() -> dict[str, System]:
+    return {
+        "R1-sh": relate_shell(KIT),
+        "L2-sh": langfuse_shell(KIT, SCHEMA, "http://127.0.0.1:3000", KEY_ID, KEY_SECRET),
+    }
+
+
+def sandbox_of(argv: list[str]) -> dict[str, Any]:
+    return json.loads(option(argv, "--settings"))["sandbox"]
+
+
+@pytest.mark.parametrize("name", ["R1-sh", "L2-sh"])
+def test_shell_systems_run_bash_only_inside_a_sandbox_that_fails_closed(
+    tmp_path: Path, name: str
+) -> None:
+    fake, _ = trial_with(tmp_path, shell_systems()[name], good_run())
+    argv = fake.only()["argv"]
+    sandbox = sandbox_of(argv)
+
+    assert option(argv, "--tools") == "Bash"
+    assert option(argv, "--setting-sources") == ""
+    assert option(argv, "--allowedTools").startswith("Bash")
+    assert json.loads(option(argv, "--mcp-config")) == {"mcpServers": {}}
+    assert sandbox["enabled"] is True
+    assert sandbox["failIfUnavailable"] is True
+    assert sandbox["allowUnsandboxedCommands"] is False
+    assert "excludedCommands" not in sandbox
+
+
+@pytest.mark.parametrize("name", ["R1-sh", "L2-sh"])
+def test_the_sandbox_hides_the_repo_and_home_and_writes_only_in_the_trial_folder(
+    tmp_path: Path, name: str
+) -> None:
+    fake, _ = trial_with(tmp_path, shell_systems()[name], good_run())
+    invocation = fake.only()
+    filesystem = sandbox_of(invocation["argv"])["filesystem"]
+    folder = invocation["cwd"]
+
+    assert str(REPO) in filesystem["denyRead"]
+    assert str(Path.home()) in filesystem["denyRead"]
+    assert {"/Users", "/private/tmp", "/private/var/folders"} <= set(filesystem["denyRead"])
+    assert filesystem["allowWrite"] == [folder]
+    assert set(filesystem["allowRead"]) == {folder, str(KIT)}
+    assert not any(Path(p).is_relative_to(REPO) for p in filesystem["allowRead"])
+    assert invocation["env_tmpdir"].startswith(folder)
+
+
+def test_r1_sh_has_no_network_and_l2_sh_reaches_only_the_local_langfuse(tmp_path: Path) -> None:
+    systems = shell_systems()
+    (tmp_path / "a").mkdir()
+    (tmp_path / "b").mkdir()
+    r1 = sandbox_of(trial_with(tmp_path / "a", systems["R1-sh"], good_run())[0].only()["argv"])
+    l2 = sandbox_of(trial_with(tmp_path / "b", systems["L2-sh"], good_run())[0].only()["argv"])
+
+    assert r1["network"]["allowedDomains"] == []
+    assert not r1["network"].get("allowLocalBinding")
+    assert l2["network"]["allowedDomains"] == ["127.0.0.1"]
+    assert l2["network"]["allowLocalBinding"] is True
+
+
+def test_systems_without_a_shell_get_no_sandbox_settings(tmp_path: Path, r1: System) -> None:
+    argv = trial_with(tmp_path, r1, good_run())[0].only()["argv"]
+
+    assert "--settings" not in argv
+
+
+def test_l2_sh_denies_langfuse_write_actions_by_name_on_the_kit_cli_and_keeps_keys_out_of_argv(
+    tmp_path: Path,
+) -> None:
+    system = shell_systems()["L2-sh"]
+    argv = trial_with(tmp_path, system, good_run())[0].only()["argv"]
+    denied = option(argv, "--disallowedTools").split(",")
+
+    assert f"Bash({KIT}/langfuse api observations delete:*)" in denied
+    assert not any(KEY_SECRET in arg or KEY_ID in arg for arg in argv)
+    assert system.env["LANGFUSE_SECRET_KEY"] == KEY_SECRET
+    assert KEY_SECRET not in repr(system)
+    assert str(KIT / "langfuse") in system.store_line
+
+
+def test_r1_sh_store_line_names_the_kit_binary_and_store() -> None:
+    line = shell_systems()["R1-sh"].store_line
+
+    assert f"{KIT}/relate" in line and f"{KIT}/store.rl" in line
+    assert line.startswith("The data is a Relate graph of the Traces")
+
+
+def test_a_shell_system_passes_isolation_with_exactly_bash(tmp_path: Path) -> None:
+    ok = [init_event(["Bash"], []), tool_call("t1"), result_event(CORRECT)]
+    extra = [init_event(["Bash", "Read"], []), tool_call("t1"), result_event(CORRECT)]
+
+    assert trial_with(tmp_path, shell_systems()["R1-sh"], ok)[1].outcome == "correct"
+    assert trial_with(tmp_path, shell_systems()["R1-sh"], extra)[1].outcome == "isolation-failure"
+
+
+def test_the_relate_kit_is_a_copy_of_the_binary_and_store_outside_home_and_the_repo(
+    tmp_path: Path,
+) -> None:
+    relate = tmp_path / "relate-bin"
+    relate.write_text("binary")
+    relate.chmod(0o755)
+    store = tmp_path / "store.rl"
+    store.write_text("data")
+    system = stage_relate_kit(str(relate), store, root=tmp_path)
+    (kit_dir,) = [p for p in tmp_path.glob("t2g-kit-*")]
+
+    assert (kit_dir / "relate").read_text() == "binary"
+    assert (kit_dir / "store.rl").read_text() == "data"
+    assert (kit_dir / "relate").stat().st_mode & stat.S_IEXEC
+    assert system.sandbox is not None and system.sandbox.read_paths == (str(kit_dir),)
+    assert f"{kit_dir}/relate" in system.store_line
+
+
+def test_the_langfuse_kit_copies_node_and_the_cli_and_wraps_them_with_the_env_proxy(
+    tmp_path: Path,
+) -> None:
+    node = tmp_path / "node"
+    node.write_text("node-binary")
+    cli = tmp_path / "pkg" / "node_modules" / "@langfuse" / "cli"
+    (cli / "bin").mkdir(parents=True)
+    (cli / "bin" / "langfuse.mjs").write_text("cli")
+    root = tmp_path / "kits"
+    root.mkdir()
+    kit_dir = stage_langfuse_kit(node, tmp_path / "pkg", root=root)
+    wrapper = (kit_dir / "langfuse").read_text()
+
+    assert (kit_dir / "node").read_text() == "node-binary"
+    assert (kit_dir / "cli" / "bin" / "langfuse.mjs").read_text() == "cli"
+    assert (kit_dir / "langfuse").stat().st_mode & stat.S_IEXEC
+    assert "NODE_USE_ENV_PROXY=1" in wrapper
+    assert f"{kit_dir}/node" in wrapper and f"{kit_dir}/cli/bin/langfuse.mjs" in wrapper
+
+
+def test_shell_systems_are_scored_on_the_questions_of_their_single_command_variants() -> None:
+    questions = load_questions()
+    systems = shell_systems()
+
+    for question in questions:
+        assert ("R1-cli" in question["systems"]) == run_applies(question, systems["R1-sh"])
+        assert ("L2" in question["systems"]) == run_applies(question, systems["L2-sh"])
+
+
+def run_applies(question: dict[str, Any], system: System) -> bool:
+    return (system.applies_as or system.name) in question["systems"]
