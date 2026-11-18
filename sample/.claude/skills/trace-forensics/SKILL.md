@@ -39,7 +39,7 @@ Keys are in brackets. Run `get_schema` (or `CALL db.schema.visualization()`) if 
 - `(Span)-[:USED_PROMPT]->(PromptVersion)-[:VERSION_OF]->(Prompt)`
 - `(Trace)-[:FOR_USER]->(User)`, `-[:IN_SESSION]->(Session)`, `-[:FROM_SERVICE]->(Service)`, `-[:IN_ENVIRONMENT]->(Environment)`, `-[:ON_RELEASE]->(Release)`, `-[:TAGGED]->(Tag)`
 
-Walk from a Span up to its Trace with `(t:Trace)-[:ROOT]->(:Span)-[:CHILD*0..]->(s:Span)`.
+Walk from a Span up to its Trace with `(t:Trace)-[:ROOT]->(:Span)-[:CHILD*0..]->(s:Span)`. To count or collect a Trace's Spans, match `(s:Span {trace_id: t.id})` instead: a Span whose parent is missing from the Export is not reachable through `CHILD`.
 
 **Text search.** Full-text index `span_text` over `Span.input` and `Span.output`:
 `MATCH (s:Span) SEARCH s IN (FULLTEXT INDEX span_text FOR 'refund' LIMIT 10) SCORE AS relevance RETURN s.name, relevance`.
