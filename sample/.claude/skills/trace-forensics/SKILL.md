@@ -22,7 +22,7 @@ Keys are in brackets. Run `get_schema` (or `CALL db.schema.visualization()`) if 
 
 **Nodes and properties**
 - `Trace` [id]
-- `Span` [trace_id, span_id]: name, kind (`AGENT`, `LLM`, `TOOL`, `RETRIEVER`, ...), start_time, end_time (ISO strings), duration_ms, status, input, output (text), input_tokens, output_tokens, cost
+- `Span` [trace_id, span_id]: name, kind (`AGENT`, `LLM`, `TOOL`, `RETRIEVER`, ...), start_time, end_time (ISO strings), duration_ms, status, input, output (text), input_tokens, output_tokens, cost, error_message (the raw message of a failed Span)
 - `Document` [id]: content
 - `Score` [id]: name, value (FLOAT), string_value, data_type, source, comment, timestamp. A thumbs-down is `name = 'user_feedback'` with `value = 0`.
 - `ErrorSignature` [name]: kind, message
@@ -32,7 +32,7 @@ Keys are in brackets. Run `get_schema` (or `CALL db.schema.visualization()`) if 
 **Relationships**
 - `(Trace)-[:ROOT]->(Span)`, `(Span)-[:CHILD]->(Span)`
 - `(Score)-[:JUDGES]->(Trace|Span)`, `(Score)-[:GIVEN_BY]->(Person)`
-- `(Span)-[:RETRIEVED {rank, score}]->(Document)`
+- `(Span)-[:RETRIEVED {rank, score}]->(Document)`: one edge per rank, so a Document returned twice has two
 - `(Span)-[:CALLED]->(Tool)`, `(Span)-[:USED_MODEL]->(Model)`, `(Model)-[:FROM_PROVIDER]->(Provider)`
 - `(Span)-[:BY_AGENT]->(Agent)`, `(Span)-[:FAILED_WITH]->(ErrorSignature)`
 - `(Span)-[:USED_PROMPT]->(PromptVersion)-[:VERSION_OF]->(Prompt)`

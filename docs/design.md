@@ -78,6 +78,7 @@ Initial relationships, refined in M1:
 ```
 
 - **Missing data:** an Adapter emits only what its format carries. A missing value creates no node.
+- **Ranks and raw errors:** a Span has one `RETRIEVED` edge per rank, so a Document returned twice keeps both ranks. A failed Span keeps its raw error message; its Error Signature stays normalised.
 - **Privacy:** `--hash-user-ids` replaces User ids with a stable hash before anything is written. An optional salt comes only from the `TRACE_TO_GRAPH_USER_ID_SALT` environment variable.
 - **Schema Gaps:** a Benchmark question the graph can't answer is a Schema Gap. It gets logged, and fixed by adding a node or relationship plus a Cookbook query.
 

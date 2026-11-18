@@ -479,3 +479,60 @@ def test_an_errored_span_without_an_exception_event_fails_with_its_status_messag
         {"span": "d100000000000003", "name": shared, "kind": "Error"},
         {"span": "d100000000000004", "name": "ValueError: bad input", "kind": "ValueError"},
     ]
+
+
+def test_a_failed_span_keeps_its_error_message_with_ids_and_numbers() -> None:
+    writer = InMemoryWriter()
+    ingest(STATUS_FIXTURE, writer)
+
+    rows = writer.query(
+        "MATCH (s:Span)-[:FAILED_WITH]->(:ErrorSignature) "
+        "RETURN s.span_id AS span, s.error_message AS message ORDER BY span"
+    )
+
+    assert rows == [
+        {"span": "d100000000000002", "message": "upstream returned 503 for 'acme'"},
+        {"span": "d100000000000003", "message": "upstream returned 504 for 'globex'"},
+        {"span": "d100000000000004", "message": "bad input"},
+    ]
+
+
+def test_a_document_returned_at_two_ranks_keeps_both_ranks(tmp_path: Path) -> None:
+    def doc(index: int, doc_id: str) -> dict[str, object]:
+        return {
+            "key": f"retrieval.documents.{index}.document.id",
+            "value": {"stringValue": doc_id},
+        }
+
+    span = {
+        "traceId": "c7" + "0" * 30,
+        "spanId": "c700000000000001",
+        "name": "retrieve",
+        "kind": 1,
+        "startTimeUnixNano": "1700000400000000000",
+        "endTimeUnixNano": "1700000401000000000",
+        "attributes": [
+            {"key": "openinference.span.kind", "value": {"stringValue": "RETRIEVER"}},
+            doc(0, "kb/a"),
+            doc(1, "kb/b"),
+            doc(2, "kb/a"),
+        ],
+        "status": {"code": 1},
+    }
+    export = tmp_path / "repeated.jsonl"
+    export.write_text(
+        json.dumps({"resourceSpans": [{"resource": {}, "scopeSpans": [{"spans": [span]}]}]})
+    )
+    writer = InMemoryWriter()
+    ingest(export, writer)
+
+    rows = writer.query(
+        "MATCH (:Span)-[r:RETRIEVED]->(d:Document) RETURN d.id AS document, r.rank AS rank "
+        "ORDER BY rank"
+    )
+
+    assert rows == [
+        {"document": "kb/a", "rank": 1},
+        {"document": "kb/b", "rank": 2},
+        {"document": "kb/a", "rank": 3},
+    ]

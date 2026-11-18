@@ -1117,7 +1117,7 @@
       "trace_id": "bae3a82ce4d7ce652d81855e710dff25"
     },
     "question": "Which Documents did Trace bae3a82ce4d7ce652d81855e710dff25 retrieve, best rank first? List a Document once per rank it was returned at.",
-    "schema_gap": "A Span has one RETRIEVED relationship per Document, so a Document returned at two ranks keeps only the last rank.",
+    "schema_gap": null,
     "shape": {
       "documents": {
         "type": "list"
@@ -1305,7 +1305,7 @@
       "trace_id": "832ddce8977c96b2c2fa8fe406aaee39"
     },
     "question": "After how many milliseconds did the failed Span in Trace 832ddce8977c96b2c2fa8fe406aaee39 time out?",
-    "schema_gap": "Error Signatures drop numbers from the message, so the stated timeout is not in the graph.",
+    "schema_gap": null,
     "shape": {
       "timeout_ms": {
         "type": "integer"

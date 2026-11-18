@@ -99,7 +99,7 @@ Nodes, with key properties in brackets:
 | Used | `Tool` [name], `Prompt` [name], `PromptVersion` [prompt, version], `Document` [id] |
 | Outcome | `Score` [id], `ErrorSignature` [name], `Tag` [name] |
 
-`Span` carries name, kind, start and end time, `duration_ms`, status, input, output, token counts and cost. `Score` carries name, value, source and comment. A thumbs-down is a `Score` named `user_feedback` with value 0.
+`Span` carries name, kind, start and end time, `duration_ms`, status, input, output, token counts, cost and, on a failed Span, its raw error message. `Score` carries name, value, source and comment. A thumbs-down is a `Score` named `user_feedback` with value 0.
 
 Relationships:
 

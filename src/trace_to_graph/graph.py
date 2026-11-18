@@ -20,7 +20,8 @@ _STEPS = (
     "SET s.name = row.name, s.kind = row.kind, s.start_time = row.start_time, "
     "s.end_time = row.end_time, s.duration_ms = row.duration_ms, "
     "s.status = row.status, s.input = row.input, s.output = row.output, "
-    "s.input_tokens = row.input_tokens, s.output_tokens = row.output_tokens, s.cost = row.cost",
+    "s.input_tokens = row.input_tokens, s.output_tokens = row.output_tokens, s.cost = row.cost, "
+    "s.error_message = row.raw_error_message",
     "WITH row WHERE row.tool IS NOT NULL MERGE (:Tool {name: row.tool})",
     "WITH row WHERE row.model IS NOT NULL MERGE (:Model {name: row.model})",
     "WITH row WHERE row.provider IS NOT NULL MERGE (:Provider {name: row.provider})",
@@ -81,7 +82,7 @@ _STEPS = (
     "MERGE (s)-[:USED_PROMPT]->(v)",
     "UNWIND row.documents AS doc "
     "MATCH (s:Span {trace_id: row.trace_id, span_id: row.span_id}), (d:Document {id: doc.id}) "
-    "MERGE (s)-[r:RETRIEVED]->(d) SET r.rank = doc.rank, r.score = doc.score",
+    "MERGE (s)-[r:RETRIEVED {rank: doc.rank}]->(d) SET r.score = doc.score",
     "WITH row WHERE row.error_name IS NOT NULL "
     "MATCH (s:Span {trace_id: row.trace_id, span_id: row.span_id}), "
     "(e:ErrorSignature {name: row.error_name}) MERGE (s)-[:FAILED_WITH]->(e)",
@@ -191,6 +192,7 @@ def _row(record: SpanRecord, hash_user_id: Callable[[str], str] | None = None) -
         "error_name": signature.name if signature else None,
         "error_kind": signature.kind if signature else None,
         "error_message": signature.message if signature else None,
+        "raw_error_message": record.error_message if signature else None,
         "trace_id": record.trace_id,
         "span_id": record.span_id,
         "parent": record.parent_span_id,

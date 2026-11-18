@@ -224,10 +224,6 @@ def single_trace_questions(facts: Facts) -> list[Question]:
             ),
             shape={"documents": LIST},
             expected={"documents": _retrieved_documents(repeated)},
-            schema_gap=(
-                "A Span has one RETRIEVED relationship per Document, so a Document returned at "
-                "two ranks keeps only the last rank."
-            ),
             parameters={"trace_id": repeated.trace_id},
         ),
         Question(
@@ -306,10 +302,6 @@ def single_trace_questions(facts: Facts) -> list[Question]:
             ),
             shape={"timeout_ms": INTEGER},
             expected={"timeout_ms": _timeout_ms(timeout)},
-            schema_gap=(
-                "Error Signatures drop numbers from the message, so the stated timeout "
-                "is not in the graph."
-            ),
             parameters={"trace_id": timeout.trace_id},
         ),
     ]

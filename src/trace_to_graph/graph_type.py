@@ -6,7 +6,8 @@ GRAPH_TYPE = Statement(
   (:Span => {
     trace_id STRING, span_id STRING, name STRING, kind STRING,
     start_time STRING, end_time STRING, duration_ms FLOAT, status STRING,
-    input STRING, output STRING, input_tokens INTEGER, output_tokens INTEGER, cost FLOAT
+    input STRING, output STRING, input_tokens INTEGER, output_tokens INTEGER, cost FLOAT,
+    error_message STRING
   }),
   (:Tool => {name STRING}),
   (:Model => {name STRING}),
