@@ -178,7 +178,7 @@ trace-to-graph: wrote 100 traces and 675 spans, 86 scores (0 skipped)
 
 Working: OTLP, Langfuse and Phoenix ingestion with equivalence tests, Scores, the Sample with five Planted Bugs and Oracle, the agent path and Cookbook, and the Benchmark against Langfuse (M6 and M7). Planned (milestones in [docs/design.md](docs/design.md)): stretch work (M8).
 
-Benchmark ([docs/benchmark.md](docs/benchmark.md)): Claude Code with Sonnet 5.5 answered 53 questions about the Sample, 3 times each. Through MCP, Relate got 96% against 92% for Langfuse's own MCP server, at a quarter of the cost per question and 3 times faster. On the Planted Bugs it got 99% against 94%. Inside single Traces Langfuse did as well or better, and most aggregates are a tie. The Benchmark also found two Schema Gaps in this project's graph; after fixing them, Relate through MCP got 99%.
+Benchmark ([docs/benchmark.md](docs/benchmark.md)): Claude Code with Sonnet 5.5 answered 53 questions about the Sample, 3 times each. Through MCP, Relate got 96% against 92% for Langfuse's own MCP server, at a quarter of the cost per question and 3 times faster. On the Planted Bugs it got 99% against 94%. Inside single Traces Langfuse did as well or better, and most aggregates are a tie. The Benchmark also found three Schema Gaps in this project's graph; after fixing them, a full re-run of Relate through MCP got 99% (158/159), including every single-Trace question.
 
 ## Development
 

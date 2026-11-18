@@ -6,37 +6,42 @@ A coding agent (Claude Code, Sonnet 5.5) answered 53 questions about the Sample,
 
 | System | All questions | Planted Bugs | Single Traces | Aggregates | Cost per Trial | Time per Trial | Tool calls | Tokens |
 |---|---|---|---|---|---|---|---|---|
-| R1, Relate MCP | 152/158 (96%) | 79/80 (99%) | 43/48 (90%) | 30/30 (100%) | $0.032 | 8.9 s | 3.1 | 33k |
+| R1, Relate MCP | 153/159 (96%) | 80/81 (99%) | 43/48 (90%) | 30/30 (100%) | $0.032 | 8.9 s | 3.1 | 33k |
 | R1-sh, Relate CLI, sandboxed shell | 153/159 (96%) | 81/81 (100%) | 42/48 (88%) | 30/30 (100%) | $0.049 | 21.3 s | 4.4 | 73k |
 | R1-cli, Relate CLI, one command | 150/159 (94%) | 77/81 (95%) | 44/48 (92%) | 29/30 (97%) | $0.045 | 21.3 s | 5.9 | 68k |
-| L1, Langfuse MCP | 146/158 (92%) | 75/80 (94%) | 48/48 (100%) | 23/30 (77%) | $0.134 | 26.8 s | 9.8 | 368k |
+| L1, Langfuse MCP | 147/159 (92%) | 76/81 (94%) | 48/48 (100%) | 23/30 (77%) | $0.135 | 27.0 s | 9.9 | 371k |
 | L2-sh, Langfuse CLI, sandboxed shell | 142/159 (89%) | 75/81 (93%) | 44/48 (92%) | 23/30 (77%) | $0.070 | 34.2 s | 8.0 | 134k |
 | L2, Langfuse CLI, one command | 136/159 (86%) | 67/81 (83%) | 46/48 (96%) | 23/30 (77%) | $0.092 | 34.2 s | 10.1 | 159k |
 
-Cost, time, tool calls and tokens are means per Trial. Tokens count input, output and cache tokens. Time is wall clock with 4 Trials running at once. `bug1-document` has 2 Trials for R1 and L1 instead of 3 (see [Raw data](#raw-data)).
+Cost, time, tool calls and tokens are means per Trial. Tokens count input, output and cache tokens. Time is wall clock with 4 Trials running at once, except Trial 1 of `bug1-document` for R1 and L1, which ran later on its own (see [Raw data](#raw-data)).
 
 `agg-ratings-per-reviewer` cannot be answered through Langfuse here, because the Round Trip loses each Score's author (see [Aggregates](#aggregates)). Without it, the overall accuracy is R1 96%, R1-sh 96%, R1-cli 94%, L1 94%, L2-sh 91% and L2 87%, and the Langfuse Systems score 23/27 (85%) on Aggregates.
 
 How to read it:
 
 - **Same kind of access, side by side.** Through MCP, R1 is as accurate as L1 or more, at a quarter of the cost (4.2 times cheaper), 3 times faster and with 3 times fewer tool calls. Through a sandboxed shell, R1-sh against L2-sh is 96% against 89%, 1.4 times cheaper and 1.6 times faster. With one command, R1-cli against L2 is 94% against 86%, and more than half of L2's misses are give-ups.
-- **Planted Bugs, the question this project is about.** Finding a cause across Traces: R1 and R1-sh 99 to 100%, Langfuse 83 to 94%. Here R1 costs $0.039 per Trial against $0.194 for L1 (5 times less) and takes 10.6 s against 37.3 s.
-- **Single Traces, where Langfuse won before the fix.** L1 got 48/48. All of R1's misses there came from two Schema Gaps, which are now fixed; see [After fixing two Schema Gaps](#after-fixing-two-schema-gaps).
+- **Planted Bugs, the question this project is about.** Finding a cause across Traces: R1 and R1-sh 99 to 100%, Langfuse 83 to 94%. Here R1 costs $0.039 per Trial against $0.196 for L1 (5 times less) and takes 10.6 s against 37.5 s.
+- **Single Traces, where Langfuse won before the fix.** L1 got 48/48. All of R1's misses there came from two Schema Gaps; after fixing them, a full re-run of R1 got 48/48 too. See [After fixing the Schema Gaps](#after-fixing-the-schema-gaps).
 - **Aggregates are close, apart from two questions.** On the 8 aggregate questions other than `agg-ratings-per-reviewer` and `agg-cost-per-environment`, every System got 23 or 24 of 24. All 9 Langfuse answers to `agg-cost-per-environment` were slightly high (see [Aggregates](#aggregates)).
 - **MCP is the cheap path to Relate.** R1-sh and R1-cli start a new `relate` process for every query, and their agents spend calls reading `--help`. Over MCP an agent answers in about 3 calls.
 
-### After fixing two Schema Gaps
+### After fixing the Schema Gaps
 
-The Benchmark found two things the graph did not keep: a Document returned at two ranks kept only one `RETRIEVED` edge, and an Error Signature drops the numbers from the error message. The fix stores one `RETRIEVED` edge per rank and the raw message as `error_message` on the failed Span (see [Schema Gaps](#schema-gaps)). The two questions were then re-run 3 times on R1, R1-sh and R1-cli, and all 18 Trials were correct:
+The Benchmark found three things the graph did not keep:
+- a Document returned at two ranks kept only one `RETRIEVED` edge;
+- an Error Signature drops the numbers from the error message;
+- the attribute that named a Tool was lost.
 
-| System | All questions | Single Traces | Without `agg-ratings-per-reviewer` |
-|---|---|---|---|
-| R1 | 157/158 (99%) | 48/48 (100%) | 154/155 (99%) |
-| R1-sh | 159/159 (100%) | 48/48 (100%) | 156/156 (100%) |
-| R1-cli | 154/159 (97%) | 48/48 (100%) | 151/156 (97%) |
-| L1, L2-sh, L2 | unchanged | unchanged | unchanged |
+The fix stores one `RETRIEVED` edge per rank, the raw message as `error_message` on the failed Span, and the attribute on `CALLED` (see [Schema Gaps](#schema-gaps)). R1 was then re-run in full on the fixed graph, 3 Trials per question:
 
-Only those two questions were re-run on the fixed graph; the other 51 results are from the graph before the fix. Every reference Cypher still returns its expected answer on the fixed graph (`tests/test_benchmark_questions.py`).
+| R1, Relate MCP | All questions | Planted Bugs | Single Traces | Aggregates | Cost per Trial | Time per Trial | Tool calls | Tokens |
+|---|---|---|---|---|---|---|---|---|
+| Before the fix | 153/159 (96%) | 80/81 (99%) | 43/48 (90%) | 30/30 (100%) | $0.032 | 8.9 s | 3.1 | 33k |
+| After the fix | 158/159 (99%) | 80/81 (99%) | 48/48 (100%) | 30/30 (100%) | $0.031 | 8.6 s | 3.0 | 32k |
+
+The one miss after the fix is a `bug3-decoy-failures` Trial that counted 1 Trace instead of 4; R1 missed that question once before the fix too, and no Schema Gap touches it. Without `agg-ratings-per-reviewer`, R1 got 155/156 (99%).
+
+R1-sh and R1-cli were re-run only on `trace-retrieved-documents-repeated` and `trace-timeout-milliseconds`, before the `CALLED` fix; all 12 of those Trials were correct. Combined with their other results, that makes R1-sh 159/159 (100%) and R1-cli 154/159 (97%). The Langfuse rows are unchanged. Every reference Cypher returns its expected answer on the fixed graph (`tests/test_benchmark_questions.py`).
 
 ### Every question some System missed
 
@@ -44,7 +49,7 @@ Correct Trials out of those run, before the fix. The 31 questions not listed wer
 
 | Question | R1 | R1-sh | R1-cli | L1 | L2-sh | L2 |
 |---|---|---|---|---|---|---|
-| `bug1-document` | 2/2 | 3/3 | 3/3 | 1/2 | 3/3 | 2/3 |
+| `bug1-document` | 3/3 | 3/3 | 3/3 | 2/3 | 3/3 | 2/3 |
 | `bug2-rate` | 3/3 | 3/3 | 3/3 | 0/3 | 0/3 | 1/3 |
 | `bug2-traces` | 3/3 | 3/3 | 3/3 | 3/3 | 2/3 | 1/3 |
 | `bug3-decoy-failures` | 2/3 | 3/3 | 3/3 | 3/3 | 3/3 | 3/3 |
@@ -67,9 +72,9 @@ Correct Trials out of those run, before the fix. The 31 questions not listed wer
 | `agg-most-retrieved-document` | 3/3 | 3/3 | 3/3 | 2/3 | 3/3 | 2/3 |
 | `agg-ratings-per-reviewer` | 3/3 | 3/3 | 3/3 | 0/3 | 0/3 | 0/3 |
 
-Transcripts are not kept, because they contain local paths, so the record of each Trial is its outcome, answer, tool calls, tokens, cost and time. Where a cause is given below, it is read from the answers, not from the transcript. Patterns worth noting:
+Transcripts are not kept, because they contain local paths, so the record of each Trial is its outcome, answer, tool calls, tokens, cost and time. Where a cause is given below, it is read from the answers, except for `bug2-rate`, where two extra Trials kept their transcripts. Patterns worth noting:
 
-- `bug2-rate`: 7 of the 9 Langfuse answers were the same wrong value, 0.2174 (5 of 23) instead of 0.2963 (8 of 27). Its ClickHouse query returns the right value, so the data is in Langfuse; the cause is not established.
+- `bug2-rate`: 7 of the 9 Langfuse answers were the same wrong value, 0.2174 (5 of 23) instead of 0.2963 (8 of 27). Two more L1 Trials, run with their transcripts kept, show why. Langfuse's `promptName` and `promptVersion` are empty on every observation, because the Spans carry the Prompt Version as an OpenInference attribute, which Langfuse keeps only in metadata. The one field Langfuse calls `version` is the Release (`service.version`). The agent that answered 0.2174 grouped by that field and took Release 2.3.0, where 5 of 23 Traces loop. The agent that answered 0.2963 found `attributes.llm.prompt_template.version` in the metadata. The two extra Trials are not counted above.
 - `trace-feedback-comment`: 4 of the 6 Langfuse CLI answers returned an empty comment.
 - **Give-ups.** 21 Trials ended without a JSON answer: 12 for L2, 5 for R1-cli, 2 for L2-sh and 1 each for L1 and R1-sh. One more L2-sh Trial (`bug5-shared-tools`) hit the 600 s timeout. On the single-command Systems, the agent typically wanted to pipe the output into a script or save it to a file, the allowlist refused, and the agent stopped and asked for permission instead of guessing. That is why the sandboxed shell Systems exist; with a full shell, L2-sh's misses are mostly wrong answers.
 
@@ -89,7 +94,7 @@ Transcripts are not kept, because they contain local paths, so the record of eac
 - **Langfuse's data.** A disposable local Langfuse receives the Sample's Traces as OTLP and its Scores through the public API, the same Round Trip `dev/platforms/` tests. Langfuse therefore holds what an OTLP Export gives it. A Score's author and an exception's type are lost on the way (listed in `dev/platforms/README.md`).
 - **Same start for every System.** Each Trial is a headless `claude -p` in a new empty folder, with only its System's tools, no settings, skills, plugins, Cookbook or `AGENTS.md`, and the same neutral preamble plus one line naming the store. The sandboxed Systems cannot read the repository, the home directory or other Trials. A Trial whose tools differ from its System's is not scored; none did. Details in `bench/README.md`.
 - **What a coding agent has by default.** Langfuse's ClickHouse is not something an agent can reach on Langfuse Cloud, so SQL is not a System here; it is in the [appendix](#appendix-clickhouse-sql-self-hosted-only).
-- **Spend.** $72.45 in total, including the superseded calibration Trials and smoke tests.
+- **Spend.** $78.09 in total, including the superseded calibration Trials, smoke tests, the `bug2-rate` investigation and the R1 re-run after the fix.
 
 ### Caveats
 
@@ -156,14 +161,14 @@ RETURN d.id AS document, thumbs_down_rate
 
 | System | Correct | Tool calls | Cost | Time |
 |---|---|---|---|---|
-| R1 | 2/2 | 3.0 | $0.035 | 8 s |
+| R1 | 3/3 | 3.3 | $0.036 | 9 s |
 | R1-sh | 3/3 | 3.7 | $0.044 | 23 s |
 | R1-cli | 3/3 | 6.3 | $0.045 | 26 s |
-| L1 | 1/2 | 27.5 | $0.456 | 69 s |
+| L1 | 2/3 | 24.7 | $0.426 | 64 s |
 | L2-sh | 3/3 | 9.0 | $0.082 | 36 s |
 | L2 | 2/3 | 20.7 | $0.311 | 84 s |
 
-Every System named the right Document. The two Langfuse misses got the rate wrong (0.5 and 0.9 instead of 0.8333). L1 needed 27.5 tool calls and 13 times R1's cost, because it reads Scores and observations separately and joins them itself.
+Every System named the right Document. The two Langfuse misses got the rate wrong (0.5 and 0.9 instead of 0.8333). L1 needed 24.7 tool calls and 12 times R1's cost, because it reads Scores and observations separately and joins them itself.
 
 **Verdict.** The graph wins. The Document is a node with an edge to every Span that retrieved it, so the question is one pattern; through Langfuse it is a join the agent writes by hand.
 
@@ -555,7 +560,7 @@ The other 8 aggregates (Traces per Service and per day, average tokens per Model
 
 ## Schema Gaps
 
-A Schema Gap is a question the graph cannot answer because something in the Export was not modelled. The Benchmark found two that cost R1 single-Trace answers. Both are fixed; one known gap remains.
+A Schema Gap is a question the graph cannot answer because something in the Export was not modelled. The Benchmark found three: two cost R1 single-Trace answers, and one R1 answered only by inference. All three are fixed.
 
 ### Fixed: `trace-retrieved-documents-repeated`
 
@@ -589,13 +594,20 @@ MATCH (s:Span {trace_id: $trace_id})-[:FAILED_WITH]->(:ErrorSignature)
 RETURN toInteger(split(split(s.error_message, ' after ')[1], ' ms')[0]) AS timeout_ms
 ```
 
-### Remaining: `bug5-conventions`
+### Fixed: `bug5-conventions`
 
 Which attribute name does each Service use to report the Tool name?
 
 Expected: `{"support-mobile": "gen_ai.tool.name", "support-web": "tool.name"}`
 
-**Why the graph cannot answer directly.** Both attribute names feed one Tool node, so the attribute a Service reports under is not stored. Every Relate System still answered it in all 9 Trials, most likely by inference: the OTel GenAI Service names its Tool Spans `execute_tool <tool>`, which identifies its Convention. A fix would record the attribute name on `CALLED`.
+**Before.** Both attribute names fed one Tool node, so the attribute a Service reports under was not stored. Every Relate System still answered it in all 9 Trials, most likely by inference: the OTel GenAI Service names its Tool Spans `execute_tool <tool>`, which identifies its Convention.
+
+**Fix.** `CALLED` records the attribute that named the Tool. Phoenix adds a derived `tool.name` next to `gen_ai.tool.name`, so `gen_ai.tool.name` takes precedence; the Phoenix and Langfuse Round Trips give the same attributes as the OTLP Sample. After the fix: 3 of 3 on R1.
+
+```cypher
+MATCH (sv:Service)<-[:FROM_SERVICE]-(:Trace)-[:ROOT]->(:Span)-[:CHILD*0..]->(:Span)-[c:CALLED]->(:Tool)
+RETURN sv.name AS key, head(collect(DISTINCT c.attribute)) AS value
+```
 
 ## Raw data
 
@@ -607,7 +619,10 @@ Expected: `{"support-mobile": "gen_ai.tool.name", "support-web": "tool.name"}`
 | `calibration2.jsonl` | Trial 1 for R1-cli and L2, re-run after their Bash allowlist was fixed | Yes |
 | `full.jsonl` | Trials 2 and 3 for R1, R1-cli, L1 and L2 | Yes |
 | `sh.jsonl` | Trials 1 to 3 for R1-sh and L2-sh | Yes |
-| `gaps-fixed.jsonl`, `gaps-fixed-cli.jsonl` | The two fixed questions on R1, R1-sh and R1-cli, after the Schema Gap fix | In [After fixing](#after-fixing-two-schema-gaps) only |
+| `gaps-fixed.jsonl`, `gaps-fixed-cli.jsonl` | The first two fixed questions on R1, R1-sh and R1-cli, after their fix | In [After fixing](#after-fixing-the-schema-gaps) only, for R1-sh and R1-cli |
+| `r1-all-gaps-fixed.jsonl` | Trials 1 to 3 of every question on R1, on the graph with all three Schema Gaps fixed | In [After fixing](#after-fixing-the-schema-gaps) only |
+| `fill-bug1-document.jsonl` | Trial 1 of `bug1-document` for R1 (on the graph before the fix) and L1, run later because calibration skipped that question | Yes |
+| `investigate-bug2-rate.jsonl` | Trials 4 and 5 of `bug2-rate` on L1, run with their transcripts kept to find the cause of the repeated wrong answer | No |
 | `smoke.jsonl`, `smoke-retry.jsonl` | Runner smoke tests | No |
 
 The R1-cli and L2 rows in `calibration.jsonl` are superseded because their first Bash allowlists were too narrow (L2's did not match the CLI's absolute path and allowed only `GET` commands), so many agents gave up. Each record has the question, System, Trial number, model, outcome and reason, the parsed answer, tool calls, input, output and cache tokens, cost, duration, turns, and any denied commands.

@@ -45,7 +45,7 @@ The `sample/` folder holds a synthetic support agent: 100 Traces, two Services u
 - Relate extensions are a small surface: a manifest, an executable and batched Cypher.
 - Promoting recurring values to nodes is what turns a Trace store into something you can ask "why" of.
 - Telling an agent when to say "the graph cannot answer" (a Schema Gap) matters as much as the queries.
-- Measuring against the incumbent pays off: the Benchmark found two Schema Gaps in our own graph (a Document retrieved at two ranks, and the number in an error message), and fixing them took R1 from 96% to 99%.
+- Measuring against the incumbent pays off: the Benchmark found three Schema Gaps in our own graph (a Document retrieved at two ranks, the number in an error message, and which attribute named a Tool), and fixing them took R1 from 96% to 99% in a full re-run.
 
 ## What's next
 
@@ -54,8 +54,8 @@ The `sample/` folder holds a synthetic support agent: 100 Traces, two Services u
 
   | System | Accuracy | Planted Bugs | Cost per question | Time per question |
   |---|---|---|---|---|
-  | Relate through MCP | 96% (99% after fixing two Schema Gaps) | 99% | $0.032 | 8.9 s |
-  | Langfuse's MCP server | 92% | 94% | $0.134 | 26.8 s |
+  | Relate through MCP | 96% (99% after fixing three Schema Gaps) | 99% | $0.032 | 8.9 s |
+  | Langfuse's MCP server | 92% | 94% | $0.135 | 27.0 s |
   | Relate CLI, sandboxed shell | 96% (100% after the fix) | 100% | $0.049 | 21.3 s |
   | Langfuse CLI, sandboxed shell | 89% | 93% | $0.070 | 34.2 s |
 
