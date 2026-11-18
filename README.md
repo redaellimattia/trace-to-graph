@@ -148,7 +148,7 @@ relate run trace-to-graph --file my-export.jsonl [--scores my-scores.json] [--ha
 - `--file` is the Export. The format is detected from its content.
 - `--scores` is an optional file of Scores in Langfuse's score shape. OTLP has no standard place for Scores, so they come separately.
 - `--hash-user-ids` replaces User ids with a SHA-256 hash before anything is written. To salt the hash, set the `TRACE_TO_GRAPH_USER_ID_SALT` environment variable. The salt is never taken from a flag or a file.
-- `-d` is the graph file. Copy `sample/AGENTS.md` and the `trace-forensics` skill next to it to query it the same way.
+- `-d` is the graph file. To ask a coding agent about it, see [Ask your coding agent about your graph](#ask-your-coding-agent-about-your-graph).
 
 The command prints a summary. Read it before trusting the graph:
 
@@ -162,6 +162,23 @@ trace-to-graph: wrote 100 traces and 675 spans, 86 scores (0 skipped)
 - `N skipped records: line 3: <reason>; ...` lists lines the Adapter could not read, with the first few reasons. Skipped records are not in the graph.
 - `orphan spans: N` counts Spans whose parent is not in the Export. They and their children are in the graph but not reachable from their Trace's root through `CHILD`, so walk by `Span.trace_id` when it is not zero.
 - `unmapped attribute keys` are span attributes the Adapter saw but does not map, with how many Spans carried each. A key you care about showing up here means a Schema Gap.
+
+### Ask your coding agent about your graph
+
+The agent setup in `sample/` works in any folder. Name the graph `agent.rl` and copy the setup next to it:
+
+```bash
+mkdir my-traces && cd my-traces
+relate run trace-to-graph --file ~/exports/my-export.jsonl -d agent.rl
+cp -R path/to/trace-to-graph/sample/{.mcp.json,.claude,AGENTS.md} .
+mkdir investigations
+claude
+```
+
+- `.mcp.json` starts Relate's own MCP server on `agent.rl`, read-only. For another file name, change it there and in `AGENTS.md`.
+- `.claude/settings.json` enables that server and allows its tools and `relate query`; it denies `relate run`, so the agent cannot write to the graph.
+- `.claude/skills/trace-forensics/` is the skill and its Cookbook. A few Cookbook queries name the Sample's Tools; read them as patterns.
+- Accept the workspace trust dialog the first time, or every query asks for permission. Close the agent before ingesting into `agent.rl` again.
 
 ## Repository layout
 
