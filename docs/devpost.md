@@ -75,7 +75,6 @@ The `sample/` folder holds a synthetic support agent: 100 Traces, two Services u
 ## Prior art
 
 - [decision-graph/otel-to-neo4j](https://github.com/decision-graph/otel-to-neo4j): loads OpenTelemetry agent traces into Neo4j for Cypher analysis.
-- [otel-genai-graph](https://pypi.org/project/otel-genai-graph/) ([source](https://github.com/kums1234/otel_genai_graph_exporter)): turns OTel GenAI traces into a queryable graph in Neo4j or DuckDB, with a library of saved queries.
 - [jexp/relate-ideas, agent-trace-warehouse](https://github.com/jexp/relate-ideas/blob/main/Project/agent-trace-warehouse.md): the idea of agent spans, tools and prompts as a graph in Relate.
 - [relatedb/relate](https://github.com/relatedb/relate): lists the first-party `git-to-graph` and `fs-to-graph` extensions, which this project follows as a pattern.
 
