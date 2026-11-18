@@ -160,6 +160,7 @@ trace-to-graph: wrote 100 traces and 675 spans, 86 scores (0 skipped)
 
 - `skipped` after the Scores count is the number of Scores that did not match a Trace or Span.
 - `N skipped records: line 3: <reason>; ...` lists lines the Adapter could not read, with the first few reasons. Skipped records are not in the graph.
+- `orphan spans: N` counts Spans whose parent is not in the Export. They and their children are in the graph but not reachable from their Trace's root through `CHILD`, so walk by `Span.trace_id` when it is not zero.
 - `unmapped attribute keys` are span attributes the Adapter saw but does not map, with how many Spans carried each. A key you care about showing up here means a Schema Gap.
 
 ## Repository layout

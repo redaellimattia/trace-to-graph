@@ -110,6 +110,11 @@ def _report(summary: IngestSummary) -> str:
             f"  {len(summary.skipped_records)} skipped records: {details}"
             + (f"; and {more} more" if more else "")
         )
+    if summary.orphan_spans:
+        lines.append(
+            f"  orphan spans: {summary.orphan_spans} (parent not in the Export, "
+            "so not reachable from the Trace's root)"
+        )
     if summary.unmapped_keys:
         keys = ", ".join(f"{key} ({n})" for key, n in summary.unmapped_keys.items())
         lines.append(f"  unmapped attribute keys: {keys}")

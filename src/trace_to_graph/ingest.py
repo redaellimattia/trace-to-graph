@@ -25,6 +25,7 @@ class IngestSummary:
     nodes: dict[str, int] = field(default_factory=dict)
     skipped_records: tuple[SkippedRecord, ...] = ()
     unmapped_keys: dict[str, int] = field(default_factory=dict)
+    orphan_spans: int = 0
 
 
 def ingest(
@@ -44,6 +45,16 @@ def ingest(
         nodes=count_nodes(records, judging.kept),
         skipped_records=tuple(report.skipped),
         unmapped_keys=_most_frequent(report.unmapped_keys),
+        orphan_spans=_orphans(records),
+    )
+
+
+def _orphans(records: list[SpanRecord]) -> int:
+    spans = {(record.trace_id, record.span_id) for record in records}
+    return sum(
+        1
+        for record in records
+        if record.parent_span_id and (record.trace_id, record.parent_span_id) not in spans
     )
 
 

@@ -61,6 +61,22 @@ def _export(*spans: dict[str, Any], resource: list[dict[str, Any]] | None = None
     return json.dumps({"resourceSpans": resource_spans}) + "\n"
 
 
+def test_spans_whose_parent_is_not_in_the_export_are_counted_once_per_gap(tmp_path: Path) -> None:
+    path = tmp_path / "export.jsonl"
+    path.write_text(
+        _export(
+            _span("f100000000000001"),
+            _span("f100000000000002", parentSpanId="f100000000000001"),
+            _span("f100000000000003", parentSpanId="f1000000000000ff"),
+            _span("f100000000000004", parentSpanId="f100000000000003"),
+        )
+    )
+
+    summary = ingest(path, InMemoryWriter())
+
+    assert (summary.spans, summary.orphan_spans) == (4, 1)
+
+
 @pytest.mark.parametrize(
     ("broken", "reason"),
     [
