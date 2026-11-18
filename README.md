@@ -2,7 +2,7 @@
 
 Turn exported agent Traces into one connected graph, so your coding agent can answer *why* an agent misbehaved across every Trace, not one at a time.
 
-Built for the [Relate hackathon](https://relate.devpost.com/). It ships as a [Relate](https://github.com/relatedb/relate) extension: `relate run trace-to-graph` reads an Export file and writes a single `.rl` graph file. The sample data is synthetic.
+Built for the [Relate hackathon](https://relate.devpost.com/). It ships as a [Relate](https://github.com/relatedb/relate) extension: `relate run trace-to-graph` reads any OpenTelemetry Export using the OpenInference or OTel GenAI Conventions, plus native Langfuse and Phoenix Exports, and writes a single `.rl` graph file. The sample data is synthetic.
 
 ## The problem and who it is for
 
@@ -119,6 +119,8 @@ Relationships:
 A full-text index `span_text` covers `Span.input` and `Span.output`. A value becomes a node when it recurs across Traces and someone would ask "which Traces share X?" ([ADR-0003](docs/adr/0003-shared-values-become-nodes.md)). An Export only creates what it carries: a missing value makes no node.
 
 ## Supported Export formats
+
+It reads any OpenTelemetry Export using the OpenInference or OTel GenAI Conventions, plus native Langfuse and Phoenix Exports. OTLP without either Convention still gives Traces, Spans, timings, errors, Services, Environments, Releases, Users and Sessions, but no Tools, Models, Documents, Prompts or Agents; the ingest summary lists the attributes it did not read.
 
 | Format | Status |
 |---|---|

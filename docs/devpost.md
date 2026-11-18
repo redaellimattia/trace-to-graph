@@ -14,7 +14,7 @@ Trace UIs show one Trace at a time. Debugging an agent usually needs a question 
 
 ## What it does
 
-`relate run trace-to-graph --file <Export>` reads an Export of agent Traces (OTLP collector files, Langfuse observation Exports and Phoenix span lists, with an optional Scores file) and writes a single Relate `.rl` file. Recurring values (Tools, Models, Documents, Prompt Versions, Releases, Error Signatures and more) become Shared Entity nodes that connect Traces. A coding agent then queries the graph read-only through Relate's MCP server or the `relate` CLI, using the bundled `trace-forensics` skill and its Cookbook of reference queries, and writes an Investigation Report with the answer, the Cypher and a Mermaid diagram.
+`relate run trace-to-graph --file <Export>` reads any OpenTelemetry Export using the OpenInference or OTel GenAI Conventions, plus native Langfuse and Phoenix Exports (OTLP collector files, Langfuse observation Exports and Phoenix span lists, with an optional Scores file) and writes a single Relate `.rl` file. Recurring values (Tools, Models, Documents, Prompt Versions, Releases, Error Signatures and more) become Shared Entity nodes that connect Traces. A coding agent then queries the graph read-only through Relate's MCP server or the `relate` CLI, using the bundled `trace-forensics` skill and its Cookbook of reference queries, and writes an Investigation Report with the answer, the Cypher and a Mermaid diagram.
 
 The `sample/` folder holds a synthetic support agent: 100 Traces, two Services using different Conventions, and five Planted Bugs with a known answer. `cd sample && claude` works with no setup beyond installing `relate` and the extension.
 
