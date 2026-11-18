@@ -14,7 +14,7 @@ Trace UIs show one Trace at a time. Debugging an agent usually needs a question 
 
 ## What it does
 
-`relate run trace-to-graph --file <Export>` reads an Export of agent Traces (OTLP collector files and Phoenix span lists, with an optional Scores file) and writes a single Relate `.rl` file. Recurring values (Tools, Models, Documents, Prompt Versions, Releases, Error Signatures and more) become Shared Entity nodes that connect Traces. A coding agent then queries the graph read-only through Relate's MCP server or the `relate` CLI, using the bundled `trace-forensics` skill and its Cookbook of reference queries, and writes an Investigation Report with the answer, the Cypher and a Mermaid diagram.
+`relate run trace-to-graph --file <Export>` reads an Export of agent Traces (OTLP collector files, Langfuse observation Exports and Phoenix span lists, with an optional Scores file) and writes a single Relate `.rl` file. Recurring values (Tools, Models, Documents, Prompt Versions, Releases, Error Signatures and more) become Shared Entity nodes that connect Traces. A coding agent then queries the graph read-only through Relate's MCP server or the `relate` CLI, using the bundled `trace-forensics` skill and its Cookbook of reference queries, and writes an Investigation Report with the answer, the Cypher and a Mermaid diagram.
 
 The `sample/` folder holds a synthetic support agent: 100 Traces, two Services using different Conventions, and five Planted Bugs with a known answer. `cd sample && claude` works with no setup beyond installing `relate` and the extension.
 
@@ -38,6 +38,7 @@ The `sample/` folder holds a synthetic support agent: 100 Traces, two Services u
 - A working path from Export to graph to an agent-written Investigation Report, verified from a fresh local clone with isolated Relate config, no Docker and no Source Platform account. The repository is not published yet, so the `--github` install path is untested.
 - Five Planted Bugs, each answered by a Cookbook query that matches the Oracle.
 - Ingestion that reports skipped records and unmapped attribute keys instead of failing quietly.
+- Round Trips through a real local Langfuse and Phoenix: the Sample sent in and exported back builds the same graph as the OTLP Sample, apart from what each platform loses on the way, and equivalence tests check it.
 
 ## What we learned
 
@@ -48,7 +49,7 @@ The `sample/` folder holds a synthetic support agent: 100 Traces, two Services u
 
 ## What's next
 
-- **Planned (M5):** Langfuse Adapter, Scores and Persons from a real Source Platform's Export, Round Trips through Langfuse and Phoenix with equivalence tests.
+- **Built (M5):** Langfuse Adapter, Scores and Persons from a real Source Platform's Export, Round Trips through Langfuse and Phoenix with equivalence tests.
 - **Built (M6, M7):** a Benchmark of 53 questions, 3 Trials each, Claude Code with Sonnet 5.5, scored exactly against the generator's records ([docs/benchmark.md](benchmark.md)):
 
   | System | Accuracy | Planted Bugs | Cost per question | Time per question |
@@ -66,7 +67,7 @@ The `sample/` folder holds a synthetic support agent: 100 Traces, two Services u
 | Criterion | Weight | How the project answers it |
 |---|---|---|
 | Relate and connected context | 30 | Shared Entities connect Traces across Services and Conventions; a typed graph with keys; a full-text index; ships as a Relate extension; agents use Relate's MCP server and CLI read-only. |
-| Functionality and completeness | 25 | End to end today: OTLP in both Conventions, Scores sidecar, five Planted Bugs answered correctly, agent skill and example report. Langfuse and Braintrust Adapters are planned, not claimed. |
+| Functionality and completeness | 25 | End to end today: OTLP in both Conventions, Scores sidecar, five Planted Bugs answered correctly, agent skill and example report. Langfuse and Phoenix Exports ingest with equivalence tests; the Braintrust Adapter is planned, not claimed. |
 | Usefulness | 20 | One user (an agent developer debugging locally) and one problem (why, across Traces). The Benchmark measures it: through MCP, 96% against 92% for Langfuse's MCP server, at a quarter of the cost. |
 | Documentation and reproducibility | 15 | README quickstart without Docker, committed Sample and prebuilt graph, design doc, ADRs, a glossary, and a fresh-clone check of the quickstart (local, not yet from a published release). |
 | Creativity | 10 | "OTLP into a graph" has prior art (below); we do not claim novelty there. The angle is agent-first forensics with a skill, Cookbook and checkable Planted Bugs. |
@@ -74,7 +75,7 @@ The `sample/` folder holds a synthetic support agent: 100 Traces, two Services u
 ## Prior art
 
 - [decision-graph/otel-to-neo4j](https://github.com/decision-graph/otel-to-neo4j): loads OpenTelemetry agent traces into Neo4j for Cypher analysis.
-- [kums1234/otel_genai_graph_exporter](https://github.com/kums1234/otel_genai_graph_exporter): turns OTel GenAI traces into a graph in Neo4j or DuckDB. This is the closest match we could verify for "otel-genai-graph".
+- [otel-genai-graph](https://pypi.org/project/otel-genai-graph/) ([source](https://github.com/kums1234/otel_genai_graph_exporter)): turns OTel GenAI traces into a queryable graph in Neo4j or DuckDB, with a library of saved queries.
 - [jexp/relate-ideas, agent-trace-warehouse](https://github.com/jexp/relate-ideas/blob/main/Project/agent-trace-warehouse.md): the idea of agent spans, tools and prompts as a graph in Relate.
 - [relatedb/relate](https://github.com/relatedb/relate): lists the first-party `git-to-graph` and `fs-to-graph` extensions, which this project follows as a pattern.
 
