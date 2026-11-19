@@ -31,7 +31,7 @@ The `sample/` folder holds a synthetic support agent: 100 Traces, two Services u
 - Two Conventions (OpenInference and OTel GenAI) name the same things differently; one Tool must become one node.
 - The `.rl` file has an exclusive lock, so ingest and agent sessions cannot overlap. We documented it rather than hide it.
 - Making answers checkable: the Sample plants bugs with decoys and the Oracle computes answers without querying the graph.
-- Agent terminals do not render Mermaid, so reports are written for GitHub or an editor preview.
+- Agent terminals do not render Mermaid, so a script turns each report into an HTML page the agent opens in the browser. Report text quotes Trace content, so the page escapes all of it.
 
 ## Accomplishments
 
@@ -60,7 +60,7 @@ The `sample/` folder holds a synthetic support agent: 100 Traces, two Services u
   | Langfuse CLI, sandboxed shell | 89% | 93% | $0.070 | 34.2 s |
 
   Langfuse did as well or better inside single Traces, and most aggregates are a tie.
-- **Built (M8):** a Braintrust Adapter for `bt sync pull` rows, tested on fixtures; no Round Trip yet. A deterministic Mermaid renderer, so an Investigation Report's diagram can be redrawn exactly from its query.
+- **Built (M8):** a Braintrust Adapter for `bt sync pull` rows, tested on fixtures; no Round Trip yet. A deterministic Mermaid renderer, so an Investigation Report's diagram can be redrawn exactly from its query, and an HTML view the agent opens after writing each report.
 - **Stretch (M8):** `--embed` vectors, datasets and experiments, a conventions metagraph.
 
 ## Judging criteria
@@ -72,7 +72,7 @@ The five criteria are weighted equally.
 | Creativity | "OTLP into a graph" has prior art (below); we do not claim novelty there. The angle is agent-first forensics with a skill, Cookbook and checkable Planted Bugs, measured against the incumbent trace platform. |
 | Usefulness | One user (an agent developer debugging locally) and one problem (why, across Traces). The Benchmark measures it: through MCP, 96% against 92% for Langfuse's MCP server, at a quarter of the cost. |
 | Completeness | End to end today: OTLP in both Conventions, Scores sidecar, five Planted Bugs answered correctly, agent skill and example report. Langfuse and Phoenix Exports ingest with equivalence tests; Braintrust Exports ingest with fixture tests, without a Round Trip. A fresh-clone check of the quickstart (local, not yet from a published release). |
-| Clarity | README quickstart without Docker, committed Sample and prebuilt graph, Investigation Reports with a Mermaid diagram, design doc, ADRs and a glossary. Demo video: **placeholder**. |
+| Clarity | README quickstart without Docker, committed Sample and prebuilt graph, Investigation Reports with a Mermaid diagram, opened as an HTML page, design doc, ADRs and a glossary. Demo video: **placeholder**. |
 | Effective use of connected context | Shared Entities connect Traces across Services and Conventions; a typed graph with keys; a full-text index; ships as a Relate extension; agents use Relate's MCP server and CLI read-only. |
 
 ## Prior art

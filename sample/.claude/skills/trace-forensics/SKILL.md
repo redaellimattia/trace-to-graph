@@ -55,6 +55,7 @@ The searched `MATCH` must be a single node pattern; join to other nodes in a lat
 2. Check the Cookbook, then query. Confirm a suspected cause with a second query (rates and counts, not one example).
 3. If the graph cannot answer, report a Schema Gap (below) instead of continuing.
 4. Write the Investigation Report.
+5. Render it as a page and open it: `python3 .claude/skills/trace-forensics/scripts/render_report.py investigations/<date>-<slug>.md --open`. Give the user the path it prints.
 
 ## Schema Gap rule
 

@@ -1,6 +1,7 @@
 import json
 from pathlib import Path
 
+import pytest
 from generator.generate import DEFAULT_SEED, generate
 
 from trace_to_graph.ingest import ingest
@@ -37,9 +38,10 @@ def test_every_cookbook_query_runs_against_the_sample(tmp_path: Path) -> None:
         assert writer.query(query.read_text()), query.name
 
 
-def test_the_skill_pipes_into_the_renderer_its_settings_allow() -> None:
+@pytest.mark.parametrize("script", ["render_mermaid.py", "render_report.py"])
+def test_the_skill_runs_each_renderer_its_settings_allow(script: str) -> None:
     settings = json.loads((SAMPLE / ".claude/settings.json").read_text())
-    command = "python3 .claude/skills/trace-forensics/scripts/render_mermaid.py"
+    command = f"python3 .claude/skills/trace-forensics/scripts/{script}"
 
     assert f"Bash({command}:*)" in settings["permissions"]["allow"]
     assert command in (SAMPLE / ".claude/skills/trace-forensics/SKILL.md").read_text()
