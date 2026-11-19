@@ -111,7 +111,7 @@ Open `claude` in `sample/` and ask these. The Sample has 100 Traces over 7 days 
 
 ## Graph model
 
-One node per Shared Entity, one Trace node per Trace. The source of truth is [src/trace_to_graph/graph_type.py](src/trace_to_graph/graph_type.py); `get_schema` shows it live.
+One node per Shared Entity, one Trace node per Trace. The source of truth is the graph type at the top of [src/trace_to_graph/graph.py](src/trace_to_graph/graph.py); `get_schema` shows it live.
 
 Nodes, with key properties in brackets:
 

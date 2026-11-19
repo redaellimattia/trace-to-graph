@@ -1,19 +1,17 @@
 import json
+import re
 from pathlib import Path
 from typing import Any
 
 import pytest
 from generator.generate import DEFAULT_SEED, generate
 
+from trace_to_graph.graph import GRAPH_TYPE
 from trace_to_graph.ingest import ingest
 from trace_to_graph.writers import InMemoryWriter
 
 COOKBOOK = Path(__file__).parent.parent / "sample/.claude/skills/trace-forensics/cookbook"
-ALL_LABELS = {
-    "Agent", "Document", "Environment", "ErrorSignature", "Model", "Person", "Prompt",
-    "PromptVersion", "Provider", "Release", "Score", "Service", "Session", "Span", "Tag",
-    "Tool", "Trace", "User",
-}  # fmt: skip
+DECLARED_LABELS = set(re.findall(r"\(:(\w+) =>", GRAPH_TYPE.text))
 
 
 def _ingested_sample(tmp_path: Path) -> tuple[InMemoryWriter, dict[str, Any]]:
@@ -107,4 +105,4 @@ def test_every_label_in_the_graph_type_has_nodes_in_the_sample(tmp_path: Path) -
 
     rows = writer.query("MATCH (n) RETURN labels(n)[0] AS label, count(n) AS nodes")
 
-    assert {row["label"] for row in rows} == ALL_LABELS
+    assert {row["label"] for row in rows} == DECLARED_LABELS

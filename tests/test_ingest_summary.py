@@ -12,6 +12,7 @@ from trace_to_graph.writers import InMemoryWriter
 
 FIXTURES = Path(__file__).parent / "fixtures"
 SPANS = FIXTURES / "openinference_enveloped.jsonl"
+SAMPLE = Path(__file__).parent.parent / "sample"
 
 
 def test_summary_counts_traces_spans_and_nodes_per_label() -> None:
@@ -20,6 +21,15 @@ def test_summary_counts_traces_spans_and_nodes_per_label() -> None:
     assert summary.traces == 2
     assert summary.spans == 7
     assert summary.nodes == {"Trace": 2, "Span": 7, "Tool": 2, "Service": 1}
+
+
+def test_the_summary_counts_every_label_as_the_store_holds_it() -> None:
+    writer = InMemoryWriter()
+
+    summary = ingest(SAMPLE / "traces.jsonl", writer, scores=SAMPLE / "scores.json")
+
+    rows = writer.query("MATCH (n) RETURN labels(n)[0] AS label, count(n) AS n")
+    assert summary.nodes == {row["label"]: row["n"] for row in rows}
 
 
 def test_a_line_that_is_not_json_is_skipped_with_its_line_number_and_the_rest_ingests(
@@ -120,7 +130,20 @@ def test_a_span_with_a_broken_attribute_entry_is_skipped_not_fatal(tmp_path: Pat
 
     summary = ingest(path, InMemoryWriter())
 
-    assert [skip.reason for skip in summary.skipped_records] == ["malformed span structure"]
+    assert [skip.reason for skip in summary.skipped_records] == ["malformed span"]
+    assert summary.spans == 1
+
+
+def test_an_attribute_value_that_is_not_its_type_skips_only_its_span(tmp_path: Path) -> None:
+    broken = {"key": "llm.token_count.prompt", "value": {"intValue": "abc"}}
+    path = tmp_path / "export.jsonl"
+    path.write_text(
+        _export(_span("f100000000000001"), _span("f100000000000002", attributes=[broken]))
+    )
+
+    summary = ingest(path, InMemoryWriter())
+
+    assert [skip.reason for skip in summary.skipped_records] == ["malformed span"]
     assert summary.spans == 1
 
 

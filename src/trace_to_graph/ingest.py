@@ -5,9 +5,8 @@ from pathlib import Path
 
 from trace_to_graph.formats import read_span_records
 from trace_to_graph.graph import build_statements, count_nodes
-from trace_to_graph.graph_type import GRAPH_TYPE, SPAN_TEXT_INDEX
 from trace_to_graph.privacy import user_id_hasher
-from trace_to_graph.reading import SkippedRecord
+from trace_to_graph.reading import ReadReport, SkippedRecord
 from trace_to_graph.score_record import ScoreRecord
 from trace_to_graph.scores import read_score_records
 from trace_to_graph.span_record import SpanRecord
@@ -24,6 +23,7 @@ class IngestSummary:
     skipped_scores: int = 0
     nodes: dict[str, int] = field(default_factory=dict)
     skipped_records: tuple[SkippedRecord, ...] = ()
+    skipped_score_records: tuple[SkippedRecord, ...] = ()
     unmapped_keys: dict[str, int] = field(default_factory=dict)
     orphan_spans: int = 0
 
@@ -33,17 +33,17 @@ def ingest(
 ) -> IngestSummary:
     records, report = read_span_records(path)
     hash_user_id = user_id_hasher() if hash_user_ids else None
-    judging = _judging_known_targets(records, read_score_records(scores) if scores else [])
-    writer.write(
-        [GRAPH_TYPE, SPAN_TEXT_INDEX, *build_statements(records, judging.kept, hash_user_id)]
-    )
+    score_records, score_report = read_score_records(scores) if scores else ([], ReadReport())
+    judging = _judging_known_targets(records, score_records)
+    writer.write(build_statements(records, judging.kept, hash_user_id))
     return IngestSummary(
         traces=len({record.trace_id for record in records}),
         spans=len(records),
         scores=len(judging.kept),
-        skipped_scores=judging.skipped,
+        skipped_scores=judging.skipped + len(score_report.skipped),
         nodes=count_nodes(records, judging.kept),
         skipped_records=tuple(report.skipped),
+        skipped_score_records=tuple(score_report.skipped),
         unmapped_keys=_most_frequent(report.unmapped_keys),
         orphan_spans=_orphans(records),
     )

@@ -1,13 +1,14 @@
 from collections.abc import Iterable, Iterator
 from datetime import datetime
+from functools import partial
 from typing import Any
 
-from trace_to_graph import otlp
+from trace_to_graph.conventions import RESOURCE_ALIASES, Attributes, build_record, promote
 from trace_to_graph.reading import (
     Document,
     MalformedRecord,
     ReadReport,
-    SkippedRecord,
+    each_record,
     records_with_keys,
 )
 from trace_to_graph.span_record import SpanRecord
@@ -88,15 +89,9 @@ def is_observation(document: Any) -> bool:
 
 def records(documents: Iterable[Document], report: ReadReport) -> Iterator[SpanRecord]:
     for document in documents:
-        for observation in records_with_keys(document.value, _REQUIRED) or []:
-            try:
-                if not isinstance(observation, dict):
-                    raise MalformedRecord("not an observation object")
-                yield _to_record(observation, report)
-            except MalformedRecord as error:
-                report.skipped.append(SkippedRecord(document.line, str(error)))
-            except (KeyError, TypeError, AttributeError, ValueError):
-                report.skipped.append(SkippedRecord(document.line, "malformed observation"))
+        observations = records_with_keys(document.value, _REQUIRED) or []
+        convert = partial(_to_record, report=report)
+        yield from each_record(document.line, observations, convert, report, "observation")
 
 
 def _to_record(observation: dict[str, Any], report: ReadReport) -> SpanRecord:
@@ -104,20 +99,17 @@ def _to_record(observation: dict[str, Any], report: ReadReport) -> SpanRecord:
         if not observation.get(key):
             raise MalformedRecord(f"missing {key}")
     metadata: dict[str, Any] = observation.get("metadata") or {}
-    original = _strip(metadata, _ATTRIBUTE_PREFIX)
-    promoted = _promoted(observation, original)
-    attributes = otlp.Attributes(original | promoted)
-    for key in promoted:
-        attributes.mark_read(key)
+    attributes, _ = promote(_strip(metadata, _ATTRIBUTE_PREFIX), _native(observation))
     resource_values = _strip(metadata, _RESOURCE_PREFIX)
     environment = observation.get("environment")
-    if environment and environment != "default" and not _has_environment(resource_values):
-        resource_values["deployment.environment.name"] = environment
-    resource = otlp.Attributes(resource_values)
+    aliases = RESOURCE_ALIASES["environment"]
+    if environment and environment != "default" and not any(k in resource_values for k in aliases):
+        resource_values[aliases[0]] = environment
+    resource = Attributes(resource_values)
     status = "ERROR" if observation.get("level") == "ERROR" else "UNSET"
     message = observation.get("statusMessage") or None
     report.unmapped_keys.update(_unmapped_fields(observation, metadata))
-    return otlp.build_record(
+    return build_record(
         trace_id=str(observation["traceId"]),
         span_id=str(observation["id"]),
         parent_span_id=observation.get("parentObservationId") or None,
@@ -133,48 +125,27 @@ def _to_record(observation: dict[str, Any], report: ReadReport) -> SpanRecord:
     )
 
 
-def _has_environment(resource: dict[str, Any]) -> bool:
-    return "deployment.environment.name" in resource or "deployment.environment" in resource
-
-
 def _strip(metadata: dict[str, Any], prefix: str) -> dict[str, Any]:
     return {
         key.removeprefix(prefix): value for key, value in metadata.items() if key.startswith(prefix)
     }
 
 
-def _promoted(observation: dict[str, Any], original: dict[str, Any]) -> dict[str, Any]:
+def _native(observation: dict[str, Any]) -> dict[str, Any]:
     usage = observation.get("usageDetails") or {}
     is_generation = observation.get("type") == "GENERATION"
-    candidates = {
-        "input.value": (observation.get("input"), ("input.value",)),
-        "output.value": (observation.get("output"), ("output.value",)),
-        "user.id": (observation.get("userId"), ("user.id",)),
-        "session.id": (observation.get("sessionId"), ("session.id", "gen_ai.conversation.id")),
-        "tag.tags": (observation.get("tags"), ("tag.tags",)),
-        "prompt.id": (observation.get("promptName"), ("prompt.id", "gen_ai.prompt.name")),
-        "llm.prompt_template.version": (
-            observation.get("promptVersion"),
-            ("llm.prompt_template.version",),
-        ),
-        "llm.model_name": (observation.get("model") if is_generation else None, otlp.MODEL_KEYS),
-        "llm.token_count.prompt": (
-            usage.get("input") if is_generation else None,
-            ("llm.token_count.prompt", "gen_ai.usage.input_tokens"),
-        ),
-        "llm.token_count.completion": (
-            usage.get("output") if is_generation else None,
-            ("llm.token_count.completion", "gen_ai.usage.output_tokens"),
-        ),
-        "openinference.span.kind": (
-            _KIND_BY_TYPE.get(str(observation.get("type"))),
-            ("openinference.span.kind", "gen_ai.operation.name"),
-        ),
-    }
     return {
-        key: value
-        for key, (value, original_keys) in candidates.items()
-        if value not in (None, "", []) and not any(name in original for name in original_keys)
+        "input": observation.get("input"),
+        "output": observation.get("output"),
+        "user_id": observation.get("userId"),
+        "session_id": observation.get("sessionId"),
+        "tags": observation.get("tags"),
+        "prompt_name": observation.get("promptName"),
+        "prompt_version": observation.get("promptVersion"),
+        "model": observation.get("model") if is_generation else None,
+        "input_tokens": usage.get("input") if is_generation else None,
+        "output_tokens": usage.get("output") if is_generation else None,
+        "kind": _KIND_BY_TYPE.get(str(observation.get("type"))),
     }
 
 

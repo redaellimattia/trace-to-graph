@@ -1,23 +1,26 @@
-import json
-from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
 
+from trace_to_graph.reading import ReadReport, each_record, read_documents
 from trace_to_graph.score_record import ScoreRecord
 
 _BOOLEAN_LABELS = ("True", "False")
 
 
-def read_score_records(path: Path) -> Iterator[ScoreRecord]:
-    for entry in _entries(path.read_text()):
-        yield _to_record(entry)
+def read_score_records(path: Path) -> tuple[list[ScoreRecord], ReadReport]:
+    report = ReadReport()
+    documents, _ = read_documents(path.read_text(), report)
+    records = [
+        record
+        for document in documents
+        for record in each_record(
+            document.line, _entries(document.value), _to_record, report, "score"
+        )
+    ]
+    return records, report
 
 
-def _entries(text: str) -> list[dict[str, Any]]:
-    try:
-        document = json.loads(text)
-    except json.JSONDecodeError:
-        return [json.loads(line) for line in text.splitlines() if line.strip()]
+def _entries(document: Any) -> list[Any]:
     if isinstance(document, dict) and isinstance(document.get("data"), list):
         return document["data"]
     return document if isinstance(document, list) else [document]

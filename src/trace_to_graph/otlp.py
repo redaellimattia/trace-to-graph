@@ -1,26 +1,14 @@
-import re
 from collections.abc import Iterable, Iterator
 from datetime import UTC, datetime, timedelta
+from functools import partial
 from typing import Any
 
-from trace_to_graph.reading import Document, MalformedRecord, ReadReport, SkippedRecord
-from trace_to_graph.span_record import RetrievedDocument, SpanRecord
+from trace_to_graph.conventions import Attributes, build_record
+from trace_to_graph.reading import Document, MalformedRecord, ReadReport, each_record
+from trace_to_graph.span_record import SpanRecord
 
 _EPOCH = datetime(1970, 1, 1, tzinfo=UTC)
 _STATUS_BY_CODE = {0: "UNSET", 1: "OK", 2: "ERROR"}
-_KIND_BY_OPERATION = {
-    "chat": "LLM",
-    "text_completion": "LLM",
-    "generate_content": "LLM",
-    "embeddings": "EMBEDDING",
-    "execute_tool": "TOOL",
-    "invoke_agent": "AGENT",
-}
-MODEL_KEYS = ("llm.model_name", "gen_ai.response.model", "gen_ai.request.model")
-PROVIDER_KEYS = ("llm.provider", "gen_ai.provider.name")
-_PROMPT_NAME_KEYS = ("prompt.id", "gen_ai.prompt.name")
-_DOCUMENT_KEY = re.compile(r"retrieval\.documents\.(\d+)\.document\.(\w+)")
-_DOCUMENT_FIELDS = ("id", "score", "content")
 _STATUS_BY_NAME = {"STATUS_CODE_UNSET": 0, "STATUS_CODE_OK": 1, "STATUS_CODE_ERROR": 2}
 
 
@@ -35,29 +23,19 @@ def is_flat(document: Any) -> bool:
 def enveloped_records(documents: Iterable[Document], report: ReadReport) -> Iterator[SpanRecord]:
     for document in documents:
         for resource in document.value["resourceSpans"]:
-            resource_attributes = _attributes(resource.get("resource", {}).get("attributes", []))
-            for scope in resource.get("scopeSpans", []):
-                for span in scope.get("spans", []):
-                    yield from _read(span, resource_attributes, document.line, report)
+            spans = [
+                span for scope in resource.get("scopeSpans", []) for span in scope.get("spans", [])
+            ]
+            entries = resource.get("resource", {}).get("attributes", [])
+            convert = partial(_to_record, resource_entries=entries, report=report)
+            yield from each_record(document.line, spans, convert, report, "span")
 
 
 def flat_records(documents: Iterable[Document], report: ReadReport) -> Iterator[SpanRecord]:
     for document in documents:
-        for span in _flat_spans(document.value) or []:
-            yield from _read(span, {}, document.line, report)
-
-
-def _read(
-    span: Any, resource: dict[str, Any], line: int, report: ReadReport
-) -> Iterator[SpanRecord]:
-    try:
-        if not isinstance(span, dict):
-            raise MalformedRecord("not a span object")
-        yield _to_record(span, resource, report)
-    except MalformedRecord as error:
-        report.skipped.append(SkippedRecord(line, str(error)))
-    except (KeyError, TypeError, AttributeError):
-        report.skipped.append(SkippedRecord(line, "malformed span structure"))
+        spans = _flat_spans(document.value) or []
+        convert = partial(_to_record, resource_entries=[], report=report)
+        yield from each_record(document.line, spans, convert, report, "span")
 
 
 def _flat_spans(document: Any) -> list[dict[str, Any]] | None:
@@ -86,34 +64,11 @@ def _camel(key: str) -> str:
     return head + "".join(part.capitalize() for part in rest)
 
 
-class Attributes(dict[str, Any]):
-    def __init__(self, values: dict[str, Any]) -> None:
-        super().__init__(values)
-        self._read: set[str] = set()
-
-    def __getitem__(self, key: str) -> Any:
-        self._read.add(key)
-        return super().__getitem__(key)
-
-    def __contains__(self, key: object) -> bool:
-        self._read.add(str(key))
-        return super().__contains__(key)
-
-    def get(self, key: str, default: Any = None) -> Any:
-        self._read.add(key)
-        return super().get(key, default)
-
-    def mark_read(self, key: str) -> None:
-        self._read.add(key)
-
-    def unread(self) -> set[str]:
-        return set(self) - self._read
-
-
 def _to_record(
-    span: dict[str, Any], resource_values: dict[str, Any], report: ReadReport
+    span: dict[str, Any], resource_entries: list[dict[str, Any]], report: ReadReport
 ) -> SpanRecord:
     status = _status(span.get("status", {}))
+    message = span.get("status", {}).get("message")
     return build_record(
         trace_id=_required(span, "traceId"),
         span_id=_required(span, "spanId"),
@@ -123,100 +78,10 @@ def _to_record(
         end=_from_unix_nano(span, "endTimeUnixNano"),
         status=status,
         attributes=Attributes(_attributes(span.get("attributes", []))),
-        resource=Attributes(resource_values),
+        resource=Attributes(_attributes(resource_entries)),
         exception=_exception(span.get("events", [])) if status == "ERROR" else {},
-        status_message=_text(span.get("status", {}), "message"),
+        status_message=str(message) if message is not None and str(message).strip() else None,
         report=report,
-    )
-
-
-def build_record(
-    *,
-    trace_id: str,
-    span_id: str,
-    parent_span_id: str | None,
-    name: str,
-    start: datetime,
-    end: datetime,
-    status: str,
-    attributes: Attributes,
-    resource: Attributes,
-    exception: dict[str, Any],
-    status_message: str | None,
-    report: ReadReport,
-) -> SpanRecord:
-    kind = _kind(attributes)
-    is_llm = kind == "LLM"
-    tool_attribute = (
-        _first_key(attributes, "gen_ai.tool.name", "tool.name") if kind == "TOOL" else None
-    )
-    record = SpanRecord(
-        trace_id=trace_id,
-        span_id=span_id,
-        parent_span_id=parent_span_id,
-        name=name,
-        kind=kind,
-        start=start,
-        end=end,
-        status=status,
-        input=attributes.get("input.value"),
-        output=attributes.get("output.value"),
-        tool_name=attributes[tool_attribute] if tool_attribute else None,
-        tool_attribute=tool_attribute,
-        model=_first_present(attributes, *MODEL_KEYS) if is_llm else None,
-        provider=_first_present(attributes, *PROVIDER_KEYS) if is_llm else None,
-        input_tokens=_token_count(
-            attributes, "llm.token_count.prompt", "gen_ai.usage.input_tokens"
-        ),
-        output_tokens=_token_count(
-            attributes, "llm.token_count.completion", "gen_ai.usage.output_tokens"
-        ),
-        cost=_as_float(attributes.get("llm.cost.total"), "invalid cost"),
-        user_id=_text(attributes, "user.id"),
-        session_id=_text(attributes, "session.id", "gen_ai.conversation.id"),
-        service=_text(resource, "service.name"),
-        environment=_text(resource, "deployment.environment.name", "deployment.environment"),
-        tags=_tags(attributes.get("tag.tags")),
-        agent=_text(attributes, "agent.name", "gen_ai.agent.name"),
-        release=_text(resource, "service.version"),
-        prompt_name=_text(attributes, *_PROMPT_NAME_KEYS) if is_llm else None,
-        prompt_version=_text(attributes, "llm.prompt_template.version") if is_llm else None,
-        documents=_documents(attributes) if kind == "RETRIEVER" else (),
-        error_type=_text(exception, "exception.type"),
-        error_message=_text(exception, "exception.message")
-        or (status_message if status == "ERROR" else None),
-    )
-    report.unmapped_keys.update(attributes.unread() | resource.unread())
-    return record
-
-
-def _kind(attributes: dict[str, Any]) -> str | None:
-    if "openinference.span.kind" in attributes:
-        return attributes["openinference.span.kind"]
-    return _KIND_BY_OPERATION.get(str(attributes.get("gen_ai.operation.name")))
-
-
-def _text(attributes: dict[str, Any], *keys: str) -> str | None:
-    value = _first_present(attributes, *keys)
-    return str(value) if value is not None and str(value).strip() else None
-
-
-def _documents(attributes: Attributes) -> tuple[RetrievedDocument, ...]:
-    fields: dict[int, dict[str, Any]] = {}
-    for key, value in attributes.items():
-        match = _DOCUMENT_KEY.fullmatch(key)
-        if match and match[2] in _DOCUMENT_FIELDS:
-            attributes.mark_read(key)
-            fields.setdefault(int(match[1]), {})[match[2]] = value
-    return tuple(
-        RetrievedDocument(
-            id=str(doc["id"]),
-            rank=index + 1,
-            score=_as_float(doc.get("score"), "invalid document score"),
-            content=_text(doc, "content"),
-        )
-        for index, doc in sorted(fields.items())
-        if doc.get("id") not in (None, "")
     )
 
 
@@ -227,40 +92,11 @@ def _exception(events: list[dict[str, Any]]) -> dict[str, Any]:
     return {}
 
 
-def _tags(value: Any) -> tuple[str, ...]:
-    if isinstance(value, str):
-        return (value,)
-    return tuple(value or ())
-
-
-def _as_float(value: Any, reason: str) -> float | None:
-    if value is None:
-        return None
-    try:
-        return float(value)
-    except (TypeError, ValueError):
-        raise MalformedRecord(reason) from None
-
-
-def _token_count(attributes: dict[str, Any], *keys: str) -> int | None:
-    value = _as_float(_first_present(attributes, *keys), "invalid token count")
-    return None if value is None else int(value)
-
-
 def _required(span: dict[str, Any], key: str, allow_empty: bool = False) -> str:
     value = span.get(key)
     if value is None or (value == "" and not allow_empty):
         raise MalformedRecord(f"missing {key}")
     return str(value)
-
-
-def _first_present(attributes: dict[str, Any], *keys: str) -> Any:
-    key = _first_key(attributes, *keys)
-    return None if key is None else attributes[key]
-
-
-def _first_key(attributes: dict[str, Any], *keys: str) -> str | None:
-    return next((key for key in keys if key in attributes), None)
 
 
 def _attributes(entries: list[dict[str, Any]]) -> dict[str, Any]:

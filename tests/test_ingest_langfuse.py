@@ -62,6 +62,18 @@ def test_langfuse_jsonl_ingests_spans_with_hierarchy_and_millisecond_times(tmp_p
     assert writer.query("MATCH (n:Environment) RETURN n.name AS name") == []
 
 
+def test_a_time_with_an_offset_is_stored_in_utc(tmp_path: Path) -> None:
+    observation = _observation(
+        ROOT, startTime="2025-03-09T21:26:20.000+02:00", endTime="2025-03-09T21:26:21.500+02:00"
+    )
+
+    writer, _ = _ingest(_write_jsonl(tmp_path, observation))
+
+    assert writer.query("MATCH (s:Span) RETURN s.start_time AS start") == [
+        {"start": "2025-03-09T19:26:20.000000Z"}
+    ]
+
+
 def test_original_attributes_in_metadata_drive_the_convention_mapping(tmp_path: Path) -> None:
     llm = _observation(
         CHILD,

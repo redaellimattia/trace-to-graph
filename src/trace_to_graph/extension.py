@@ -7,6 +7,7 @@ from typing import Any
 from trace_to_graph.formats import UnknownFormatError
 from trace_to_graph.graph import Statement
 from trace_to_graph.ingest import IngestSummary, ingest
+from trace_to_graph.reading import SkippedRecord
 
 PROTOCOL_VERSION = "2025-06-18"
 NAME = "trace-to-graph"
@@ -103,13 +104,9 @@ def _report(summary: IngestSummary) -> str:
     if summary.nodes:
         lines.append("  nodes: " + ", ".join(f"{label} {n}" for label, n in summary.nodes.items()))
     if summary.skipped_records:
-        shown = summary.skipped_records[:_SKIPS_SHOWN]
-        details = "; ".join(f"line {skip.line}: {skip.reason}" for skip in shown)
-        more = len(summary.skipped_records) - len(shown)
-        lines.append(
-            f"  {len(summary.skipped_records)} skipped records: {details}"
-            + (f"; and {more} more" if more else "")
-        )
+        lines.append(_skipped("skipped records", summary.skipped_records))
+    if summary.skipped_score_records:
+        lines.append(_skipped("skipped Scores file records", summary.skipped_score_records))
     if summary.orphan_spans:
         lines.append(
             f"  orphan spans: {summary.orphan_spans} (parent not in the Export, "
@@ -119,6 +116,13 @@ def _report(summary: IngestSummary) -> str:
         keys = ", ".join(f"{key} ({n})" for key, n in summary.unmapped_keys.items())
         lines.append(f"  unmapped attribute keys: {keys}")
     return "\n".join(lines)
+
+
+def _skipped(title: str, skipped: tuple[SkippedRecord, ...]) -> str:
+    shown = skipped[:_SKIPS_SHOWN]
+    details = "; ".join(f"line {skip.line}: {skip.reason}" for skip in shown)
+    more = len(skipped) - len(shown)
+    return f"  {len(skipped)} {title}: {details}" + (f"; and {more} more" if more else "")
 
 
 def main() -> None:

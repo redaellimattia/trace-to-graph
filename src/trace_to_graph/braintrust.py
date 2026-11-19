@@ -2,14 +2,15 @@ import json
 from collections.abc import Iterable, Iterator
 from dataclasses import replace
 from datetime import UTC, datetime
+from functools import partial
 from typing import Any
 
-from trace_to_graph import otlp
+from trace_to_graph.conventions import Attributes, build_record, promote
 from trace_to_graph.reading import (
     Document,
     MalformedRecord,
     ReadReport,
-    SkippedRecord,
+    each_record,
     records_with_keys,
 )
 from trace_to_graph.span_record import SpanRecord
@@ -63,15 +64,9 @@ def is_row(document: Any) -> bool:
 
 def records(documents: Iterable[Document], report: ReadReport) -> Iterator[SpanRecord]:
     for document in documents:
-        for row in records_with_keys(document.value, _REQUIRED) or []:
-            try:
-                if not isinstance(row, dict):
-                    raise MalformedRecord("not a span row")
-                yield _to_record(row, report)
-            except MalformedRecord as error:
-                report.skipped.append(SkippedRecord(document.line, str(error)))
-            except (KeyError, TypeError, AttributeError, ValueError):
-                report.skipped.append(SkippedRecord(document.line, "malformed span row"))
+        rows = records_with_keys(document.value, _REQUIRED) or []
+        convert = partial(_to_record, report=report)
+        yield from each_record(document.line, rows, convert, report, "span row")
 
 
 def _to_record(row: dict[str, Any], report: ReadReport) -> SpanRecord:
@@ -86,8 +81,7 @@ def _to_record(row: dict[str, Any], report: ReadReport) -> SpanRecord:
     end = _time(metrics["end"]) if metrics.get("end") is not None else start
     attributes, promoted = _attributes(row, kind, name, metadata, metrics)
     error = _text(row.get("error")) or None
-    read = ReadReport()
-    record = otlp.build_record(
+    record = build_record(
         trace_id=str(row["root_span_id"]),
         span_id=str(row["span_id"]),
         parent_span_id=next(iter(row.get("span_parents") or []), None),
@@ -96,21 +90,21 @@ def _to_record(row: dict[str, Any], report: ReadReport) -> SpanRecord:
         end=end,
         status="ERROR" if error else "UNSET",
         attributes=attributes,
-        resource=otlp.Attributes({}),
+        resource=Attributes({}),
         exception={},
         status_message=error,
-        report=read,
+        report=report,
+        unmapped_prefix="metadata.",
     )
     report.unmapped_keys.update(
-        [f"metadata.{key}" for key in read.unmapped_keys]
-        + [f"metrics.{key}" for key in metrics if key not in _MAPPED_METRICS]
+        [f"metrics.{key}" for key in metrics if key not in _MAPPED_METRICS]
         + [
             key
             for key, value in row.items()
             if key not in _MAPPED_FIELDS | _PLATFORM_FIELDS and value not in (None, {}, [])
         ]
     )
-    if "tool.name" in promoted:
+    if "tool" in promoted:
         return replace(record, tool_attribute=_NAME_FIELD)
     return record
 
@@ -121,37 +115,25 @@ def _attributes(
     name: str,
     metadata: dict[str, Any],
     metrics: dict[str, Any],
-) -> tuple[otlp.Attributes, set[str]]:
+) -> tuple[Attributes, set[str]]:
     is_llm = kind == "LLM"
-    candidates = {
-        "openinference.span.kind": (kind, ("openinference.span.kind", "gen_ai.operation.name")),
-        "input.value": (_text(row.get("input")), ("input.value",)),
-        "output.value": (_text(row.get("output")), ("output.value",)),
-        "llm.model_name": (metadata.get("model") if is_llm else None, otlp.MODEL_KEYS),
-        "llm.provider": (metadata.get("provider") if is_llm else None, otlp.PROVIDER_KEYS),
-        "llm.token_count.prompt": (
-            metrics.get("prompt_tokens"),
-            ("llm.token_count.prompt", "gen_ai.usage.input_tokens"),
-        ),
-        "llm.token_count.completion": (
-            metrics.get("completion_tokens"),
-            ("llm.token_count.completion", "gen_ai.usage.output_tokens"),
-        ),
-        "llm.cost.total": (metrics.get("estimated_cost"), ("llm.cost.total",)),
-        "tool.name": (name if kind == "TOOL" else None, ("tool.name", "gen_ai.tool.name")),
-        "user.id": (metadata.get("user_id"), ("user.id",)),
-        "session.id": (metadata.get("session_id"), ("session.id", "gen_ai.conversation.id")),
-        "tag.tags": (row.get("tags"), ("tag.tags",)),
+    native = {
+        "kind": kind,
+        "input": _text(row.get("input")),
+        "output": _text(row.get("output")),
+        "model": metadata.get("model") if is_llm else None,
+        "provider": metadata.get("provider") if is_llm else None,
+        "input_tokens": metrics.get("prompt_tokens"),
+        "output_tokens": metrics.get("completion_tokens"),
+        "cost": metrics.get("estimated_cost"),
+        "tool": name if kind == "TOOL" else None,
+        "user_id": metadata.get("user_id"),
+        "session_id": metadata.get("session_id"),
+        "tags": row.get("tags"),
     }
-    promoted = {
-        key: value
-        for key, (value, original_keys) in candidates.items()
-        if value not in (None, "", []) and not any(name in metadata for name in original_keys)
-    }
-    attributes = otlp.Attributes(metadata | promoted)
-    for key in [*promoted, "user_id", "session_id", *(("model", "provider") if is_llm else ())]:
-        attributes.mark_read(key)
-    return attributes, set(promoted)
+    attributes, promoted = promote(metadata, native)
+    attributes.mark_read("user_id", "session_id", *(("model", "provider") if is_llm else ()))
+    return attributes, promoted
 
 
 def _flatten(value: dict[str, Any], prefix: str = "") -> dict[str, Any]:

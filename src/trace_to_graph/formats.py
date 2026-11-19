@@ -1,11 +1,10 @@
-import json
 from collections.abc import Callable, Iterable, Iterator
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
 from trace_to_graph import braintrust, langfuse, otlp
-from trace_to_graph.reading import Document, ReadReport, SkippedRecord
+from trace_to_graph.reading import Document, ReadReport, SkippedRecord, read_documents
 from trace_to_graph.span_record import SpanRecord
 
 
@@ -40,7 +39,7 @@ FORMATS = (
 
 def read_span_records(path: Path) -> tuple[list[SpanRecord], ReadReport]:
     report = ReadReport()
-    documents, total = _documents(path.read_text(), report)
+    documents, total = read_documents(path.read_text(), report)
     for candidate in FORMATS:
         matching = [document for document in documents if candidate.matches(document.value)]
         if len(matching) * 2 > total:
@@ -53,21 +52,3 @@ def read_span_records(path: Path) -> tuple[list[SpanRecord], ReadReport]:
     raise UnknownFormatError(
         f"{path.name}: unrecognised export format. Supported formats: {supported}"
     )
-
-
-def _documents(text: str, report: ReadReport) -> tuple[list[Document], int]:
-    try:
-        return [Document(1, json.loads(text))], 1
-    except json.JSONDecodeError:
-        pass
-    documents: list[Document] = []
-    total = 0
-    for number, line in enumerate(text.splitlines(), start=1):
-        if not line.strip():
-            continue
-        total += 1
-        try:
-            documents.append(Document(number, json.loads(line)))
-        except json.JSONDecodeError:
-            report.skipped.append(SkippedRecord(number, "not valid JSON"))
-    return documents, total

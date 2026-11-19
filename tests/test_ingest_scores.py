@@ -113,6 +113,26 @@ def test_scores_for_an_unknown_trace_or_span_are_skipped_and_reported() -> None:
     assert (summary.traces, summary.spans) == (2, 7)
 
 
+def test_a_broken_line_in_the_scores_file_is_skipped_with_its_reason(tmp_path: Path) -> None:
+    scores = tmp_path / "scores.jsonl"
+    scores.write_text(
+        '{"id": "ok", "name": "helpful", "value": 1, "traceId": "' + TRACE_A + '"}\n'
+        "not json\n"
+        "5\n"
+        '{"id": "bad", "name": "helpful", "value": "1", "result": 7}\n'
+    )
+
+    summary = ingest(SPANS, InMemoryWriter(), scores=scores)
+
+    assert summary.scores == 1
+    assert summary.skipped_scores == 3
+    assert [(skip.line, skip.reason) for skip in summary.skipped_score_records] == [
+        (2, "not valid JSON"),
+        (3, "score is not an object"),
+        (4, "malformed score"),
+    ]
+
+
 def test_a_score_with_an_author_is_given_by_a_person_not_a_user() -> None:
     writer = InMemoryWriter()
     ingest(SPANS, writer, scores=SCORES)
