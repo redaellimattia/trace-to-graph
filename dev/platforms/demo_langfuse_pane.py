@@ -1,4 +1,4 @@
-"""Maintainer-only: set up the Langfuse pane of the side-by-side demo (docs/demo-script.md).
+"""Set up the Langfuse pane of the side-by-side demo (docs/demo-script.md).
 
 Needs the stack left up by `roundtrip.py --keep`, with its keys in the environment.
 Run with PYTHONPATH=. so `bench` imports. No key is written: Claude Code reads the header from

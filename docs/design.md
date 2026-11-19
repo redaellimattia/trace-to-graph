@@ -159,13 +159,13 @@ Tests check public behaviour only. The Span Record stays internal, so it can be 
 
 ## Repository layout
 
-| Path | Contents | Who needs it |
+| Path | Contents | Needed for |
 |---|---|---|
-| `src/` | Adapters, graph builder, extension entry point | Everyone |
-| `sample/` | Exports, prebuilt `agent.rl`, coding-agent config (Claude Code as reference), `trace-forensics` skill | Judges and users |
-| `generator/` | Sample generator and Oracle | Maintainers |
-| `bench/` | Questions, Trial runner, published results | Maintainers |
-| `dev/platforms/` | OTel Collector, Phoenix, pinned download of Langfuse's official compose file | Maintainers, only for Round Trips and Benchmark stage 2 |
+| `src/` | Adapters, Convention mapping, graph builder, extension entry point | Everything |
+| `sample/` | Exports, prebuilt `agent.rl`, coding-agent config (Claude Code as reference), `trace-forensics` skill | Using trace-to-graph and trying the Sample |
+| `generator/` | Sample generator and Oracle | Rebuilding the Sample |
+| `bench/` | Questions, Trial runner, published results | Rerunning the Benchmark |
+| `dev/platforms/` | OTel Collector, Phoenix, pinned download of Langfuse's official compose file | Round Trips and the Langfuse side of the Benchmark (Docker) |
 
 **Secrets:** keys come from environment variables only. The repository never contains `.env` files.
 

@@ -1,4 +1,4 @@
-"""Maintainer-only: send the committed Sample to a local Source Platform or the Collector."""
+"""Send the committed Sample to a local Source Platform or the Collector."""
 
 import base64
 import json

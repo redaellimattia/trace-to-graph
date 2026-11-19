@@ -1,6 +1,6 @@
-# Running Trials
+# Benchmark: running Trials
 
-A Trial is one headless `claude -p` run of one question against one System. Systems are entries in `bench/systems.py`.
+The Benchmark asks a coding agent the same questions about the Sample through each System and scores the answers against the Oracle; results are in [docs/benchmark.md](../docs/benchmark.md). A Trial is one headless `claude -p` run of one question against one System. Systems are entries in `bench/systems.py`.
 
 | System | Store and tools |
 |---|---|
@@ -10,7 +10,7 @@ A Trial is one headless `claude -p` run of one question against one System. Syst
 | `L1` | Langfuse's native MCP server at `/api/public/mcp`; only tools annotated read-only (discovered from the server's tool list, minus the project-skill tools) are allowed, the rest are disallowed |
 | `L2-sh` | Headline CLI System: Bash in the sandbox, with the pinned `@langfuse/cli` and a copy of `node` outside `$HOME`; network only to the local Langfuse |
 | `L2` | Single-command variant of `L2-sh`: Bash limited to commands starting with the pinned `@langfuse/cli` `api` (installed once into `bench/.cache/`); every non-`GET` action and alias in its schema is denied by name |
-| `L3` | optional, self-hosted only: read-only SQL on Langfuse's ClickHouse through `bench/l3_server.py`. Not access a coding agent has by default, so it is outside the default matrix |
+| `L3` | Optional, self-hosted only: read-only SQL on Langfuse's ClickHouse through `bench/l3_server.py`. A coding agent does not have this access by default, so it is not in the default matrix. It was never run: no question lists it yet, so every L3 Trial is recorded as `n/a` |
 
 `L1`, `L2`, `L2-sh` and `L3` need a Langfuse, so they run through one command that brings up a disposable pinned stack, round-trips the Sample, runs the Trials and always tears the stack down with its volumes:
 

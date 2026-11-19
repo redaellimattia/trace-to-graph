@@ -1,4 +1,4 @@
-"""Maintainer-only: run the Benchmark's ClickHouse SQL on a disposable Langfuse holding the Sample.
+"""Run the Benchmark's ClickHouse SQL on a disposable Langfuse holding the Sample.
 
 Run with PYTHONPATH=. so `bench` imports. --hold keeps the stack until the stop file appears.
 """

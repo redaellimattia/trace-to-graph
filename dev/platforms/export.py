@@ -1,4 +1,4 @@
-"""Maintainer-only: pull a Round Trip Export back out of a local Source Platform."""
+"""Pull a Round Trip Export back out of a local Source Platform."""
 
 import json
 import time

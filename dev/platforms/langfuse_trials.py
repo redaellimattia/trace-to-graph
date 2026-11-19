@@ -1,4 +1,4 @@
-"""Maintainer-only: run Benchmark Trials, bringing up a disposable Langfuse when a System needs it.
+"""Run Benchmark Trials, bringing up a disposable Langfuse when a System needs it.
 
 Run with PYTHONPATH=. so `bench` imports. Takes the arguments of `python -m bench.run`.
 The stack, its throwaway keys and its volumes live only for this command, even on failure.

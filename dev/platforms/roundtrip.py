@@ -1,4 +1,4 @@
-"""Maintainer-only: run the Sample through real Source Platforms and write the Exports.
+"""Run the Sample through real Source Platforms and write the Exports.
 
 Flags: --disposable (throwaway in-memory keys), --keep (leave the stack up). See README.md.
 """

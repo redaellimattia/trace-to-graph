@@ -1,6 +1,9 @@
-# Dev platforms (maintainers only)
+# Dev platforms
 
-Judges and users never need this. It runs real Source Platforms locally so the Sample can make a Round Trip, and so the Adapters are proven against real output.
+Real Source Platforms (Langfuse and Phoenix) and an OTel Collector, run locally in Docker. You do not need them to use trace-to-graph. They are here to reproduce two results:
+
+- the Round Trips: the Sample is sent into each platform and exported back into `sample/roundtrips/`, so the Adapters are checked against real platform output;
+- the Langfuse side of the Benchmark ([bench/README.md](../../bench/README.md)).
 
 | File | Purpose |
 |---|---|
@@ -57,19 +60,19 @@ Phoenix (`spans_otlpv1.json`, `trace_annotations.jsonl`):
 - Resource attributes and the scope are absent. `kind` is `SPAN_KIND_INTERNAL`, status is `{code, message}`.
 - Start and end times are JSON numbers, and 597 of 675 Spans have a time that lost nanosecond precision as a double (for example `1741548382757999872`).
 - Phoenix adds OpenInference attributes derived from GenAI ones (`openinference.span.kind`, `llm.model_name`, `llm.token_count.*`, `llm.provider`, `llm.system`, `tool.name`, `output.mime_type`, `session.id`). The original `gen_ai.*` attributes stay.
-- `tag.tags` stays one array attribute here, not `tag.tags.N`. The flattening, if any, happens elsewhere.
+- `tag.tags` stays one array attribute, not `tag.tags.N`.
 - Events are kept. Scores are trace annotations: `score` is a float, `label` carries the boolean text, `annotator_kind` is `CODE` or `HUMAN`, `identifier` is the original Score id. Timestamps are the time of sending.
 
 The OTLP Adapter reads the Phoenix Export without skipped records. Phoenix's all-fields-with-nulls attribute values needed one fix: null value fields are ignored, so `int_value` and `double_value` are no longer hidden behind a null `string_value`. The added OpenInference attributes change nothing: `openinference.span.kind` and `llm.*` already take precedence in the mapping and agree with the `gen_ai.*` ones, so Models, tokens, cost and Prompts are not double-counted. For Tools, `gen_ai.tool.name` takes precedence over the added `tool.name`, so `CALLED.attribute` keeps the original Convention. Numeric nanosecond timestamps parse as integers; the double precision loss is under a millisecond.
 
 ## Screenshots
 
-Trees and Scores are API-verified; screenshots need a human-driven browser. Run `roundtrip.py --keep` with keys in the environment to leave the stack up, sign in at http://127.0.0.1:3000 as `maintainer@example.com` with `LANGFUSE_INIT_USER_PASSWORD`, then capture:
+The Round Trip checks Trace trees and Scores through the API; screenshots have to be taken by hand. Run `roundtrip.py --keep` with keys in the environment to leave the stack up, sign in at http://127.0.0.1:3000 as `maintainer@example.com` with `LANGFUSE_INIT_USER_PASSWORD`, then capture:
 1. Langfuse, Traces list filtered to `user_feedback` Scores, with the score column visible.
 2. Langfuse, one Trace tree for a Bug 1 Trace (refund with a thumbs-down), showing the nested `invoke_agent`, retrieval, generation and tool spans and the attached Scores.
 3. Langfuse, one Bug 3 Trace with the `crm_lookup` ERROR observation.
 4. Phoenix, the same Traces in the span tree view, with annotations visible.
-5. Benchmark write-up (`docs/benchmark.md` names each file; UI steps there are to be confirmed during this pass):
+5. For the Benchmark write-up (`docs/benchmark.md` names each file and where it is used):
    - `bug1-traces-filtered`: Langfuse Traces table filtered to `user_feedback` = 0, Scores column and filter sidebar visible.
    - `bug1-trace-tree`: one Bug 1 Trace with the `retrieve` Span selected, its three Document ids and the attached `user_feedback` Score.
    - `bug2-trace-search-loop`: a looping Trace tree with several consecutive `search_kb` observations.

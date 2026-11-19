@@ -1,4 +1,4 @@
-"""Maintainer-only: bring the local Source Platforms up and down.
+"""Bring the local Source Platforms up and down.
 
 Usage: python dev/platforms/stack.py up|down
 Keys come from the environment only; see require_keys for the names.

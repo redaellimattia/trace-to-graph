@@ -4,7 +4,7 @@ Turn exported agent Traces into one connected graph, so your coding agent can an
 
 Built for the [Relate hackathon](https://relate.devpost.com/). It ships as a [Relate](https://github.com/relatedb/relate) extension: `relate run trace-to-graph` reads any OpenTelemetry Export using the OpenInference or OTel GenAI Conventions, plus native Langfuse, Phoenix and Braintrust Exports, and writes a single `.rl` graph file. The sample data is synthetic.
 
-**Try it without installing anything:** [the Sample's graph in your browser](https://redaellimattia.github.io/trace-to-graph/), rebuilt by Relate's WebAssembly build, with the five Planted Bugs answered live and a Cypher box. The link works once the repository is published; until then, run it locally ([The browser page](#the-browser-page)).
+**Try it without installing anything:** [the Sample's graph in your browser](https://redaellimattia.github.io/trace-to-graph/), rebuilt by Relate's WebAssembly build, with the five Planted Bugs answered live and a Cypher box. The page goes live when the repository is public; until then, [run it locally](#the-browser-page).
 
 ## Use case
 
@@ -40,7 +40,7 @@ cd sample && relate query -d agent.rl --read-only "MATCH (t:Trace) RETURN count(
 
 You need `python3` (3.12 or newer), `git`, and a coding agent. No Docker, no Source Platform account and no API key beyond your coding agent's own. The extension uses only the Python standard library, so building it needs no `uv` and no `pip`.
 
-The repository is not published yet, so these steps work from a local clone.
+These steps use a clone of this repository.
 
 ```bash
 # 1. Install the relate CLI (read the script first if you prefer)
@@ -69,9 +69,9 @@ Check the graph without an agent:
 relate query -d sample/agent.rl --read-only --json "MATCH (t:Trace) RETURN count(t) AS traces"
 ```
 
-### Eventual install path (not verified)
+### Installing from GitHub
 
-Once the repository is published with a tagged release, this should replace step 2. It has not been tested.
+Once a release is tagged, this replaces step 2 and needs no clone. This path is not tested yet.
 
 ```bash
 relate extension install trace-to-graph --github redaellimattia/trace-to-graph@<tag>
@@ -182,9 +182,9 @@ trace-to-graph: wrote 100 traces and 675 spans, 86 scores (0 skipped)
   unmapped attribute keys: gen_ai.request.model (90)
 ```
 
-- `skipped` after the Scores count is the number of Scores that did not match a Trace or Span.
-- `N skipped records: line 3: <reason>; ...` lists lines the Adapter could not read, with the first few reasons. Skipped records are not in the graph.
-- `orphan spans: N` counts Spans whose parent is not in the Export. They and their children are in the graph but not reachable from their Trace's root through `CHILD`, so walk by `Span.trace_id` when it is not zero.
+- `skipped` after the Scores count is the number of Scores not written: those that match no Trace or Span, plus lines of the Scores file that could not be read.
+- `N skipped records: line 3: <reason>; ...` lists Export lines the Adapter could not read, with the first few reasons; `skipped Scores file records` does the same for the Scores file. Skipped records are not in the graph.
+- `orphan spans: N` counts Spans whose parent is not in the Export. They and their children are in the graph but not reachable from their Trace's root through `CHILD`. If the count is not zero, find a Trace's Spans by `Span.trace_id` instead.
 - `unmapped attribute keys` are span attributes the Adapter saw but does not map, with how many Spans carried each. A key you care about showing up here means a Schema Gap.
 
 ### Ask your coding agent about your graph
@@ -211,36 +211,38 @@ claude
 [`site/`](site/) is a static page with no backend. A Web Worker loads Relate's WebAssembly build (`@relate/relate-wasm` 1.1.0 from jsDelivr) and replays `site/graph.json`, the Cypher statements ingest writes for the Sample, into an in-memory graph. The wasm build cannot open a `.rl` file ([ADR-0005](docs/adr/0005-the-browser-replays-the-ingest.md)). The page then runs the five Cookbook queries and shows each Planted Bug's diagram, drawn at build time by `render_mermaid.py`. A Cypher box queries the same graph; writes change only that tab, and Stop rebuilds it. It needs a browser with module workers and network access to jsDelivr.
 
 - Run it locally: `python3 -m http.server -d site`, then open <http://localhost:8000>. Opening `index.html` as a file does not work, because workers need HTTP.
-- Rebuild its data after changing the Sample or the Cookbook: `PYTHONPATH=src uv run python scripts/build_site.py` (needs `relate`). Tests fail while it is stale.
+- Rebuild its data after changing the Sample or the Cookbook: `PYTHONPATH=src uv run python scripts/build_site.py` (needs `relate`). The tests fail while it is out of date.
 - `.github/workflows/pages.yml` publishes `site/` to GitHub Pages on each push to `main` that changes it.
 
 ## Repository layout
 
 | Path | Contents |
 |---|---|
-| `src/` | Adapters, graph builder, extension entry point |
-| `extension/`, `scripts/` | Extension manifest, the stdlib build script, the Sample and browser page builds |
+| `src/` | Adapters, Convention mapping, graph builder, extension entry point |
+| `extension/`, `scripts/` | Extension manifest; build scripts for the extension, the Sample and the browser page |
 | `site/` | The browser page and its data |
 | `sample/` | Export, Scores, prebuilt `agent.rl`, coding-agent config, the `trace-forensics` skill |
-| `generator/` | Sample generator and Oracle (maintainers) |
-| `dev/platforms/` | Local Langfuse, Phoenix and OTel Collector for Round Trips (maintainers only) |
-| `sample/roundtrips/` | Real Exports pulled back from Langfuse and Phoenix (maintainers only) |
+| `generator/` | Sample generator and the Oracle, the record of each Planted Bug's answer |
+| `bench/` | The Benchmark: questions, Systems, Trial runner and scorer ([bench/README.md](bench/README.md)) |
+| `dev/platforms/` | Langfuse, Phoenix and an OTel Collector in Docker, for Round Trips and the Benchmark |
+| `sample/roundtrips/` | Exports pulled back from a real Langfuse and Phoenix, used by the equivalence tests |
+| `tests/` | Unit, equivalence and integration tests |
 | `docs/` | [Design](docs/design.md), [Benchmark](docs/benchmark.md), [ADRs](docs/adr/), [demo script](docs/demo-script.md), [Devpost draft](docs/devpost.md) |
 
-## Maintainers only: dev platforms
+## Dev platforms
 
-`dev/platforms/` runs Langfuse, Phoenix and an OTel Collector in Docker to produce the Round Trip Exports in `sample/roundtrips/`. Judges and users never need it. See [dev/platforms/README.md](dev/platforms/README.md).
+You do not need Docker or a Source Platform to use trace-to-graph. `dev/platforms/` is there to reproduce two results: it runs Langfuse, Phoenix and an OTel Collector in Docker to produce the Round Trip Exports in `sample/roundtrips/`, which check the Adapters against real platform output, and it runs the Langfuse side of the Benchmark. See [dev/platforms/README.md](dev/platforms/README.md).
 
 ## Status
 
-Working: OTLP, Langfuse and Phoenix ingestion with equivalence tests, Braintrust ingestion (fixture tests, no Round Trip), a deterministic Mermaid renderer, an HTML view of each report, the Sample's graph in the browser with Relate WebAssembly, Scores, the Sample with five Planted Bugs and Oracle, the agent path and Cookbook, and the Benchmark against Langfuse (M6 and M7). Planned (milestones in [docs/design.md](docs/design.md)): stretch work (M8).
+Working: OTLP, Langfuse and Phoenix ingestion with equivalence tests, Braintrust ingestion (fixture tests, no Round Trip), a deterministic Mermaid renderer, an HTML view of each report, the Sample's graph in the browser with Relate WebAssembly, Scores, the Sample with five Planted Bugs and Oracle, the agent path and Cookbook, and the Benchmark against Langfuse. Ideas for later are in [docs/design.md](docs/design.md).
 
 Benchmark ([docs/benchmark.md](docs/benchmark.md)): Claude Code with Sonnet 5.5 answered 53 questions about the Sample, 3 times each. Through MCP, Relate got 96% against 92% for Langfuse's own MCP server, at a quarter of the cost per question and 3 times faster. On the Planted Bugs it got 99% against 94%. Inside single Traces Langfuse did as well or better, and most aggregates are a tie. The Benchmark also found three Schema Gaps in this project's graph; after fixing them, a full re-run of Relate through MCP got 99% (158/159), including every single-Trace question.
 
 ## Development
 
 ```bash
-uv run pytest -q     # needs relate on PATH for the integration test
+uv run pytest -q     # the integration tests need relate on PATH
 uv run pyright
 uv run ruff check .
 ```
