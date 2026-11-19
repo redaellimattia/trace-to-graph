@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<title>trace-to-graph in your browser</title>
+<style>
+body { margin: 0; background: #f7f6f3; color: #1f2937; font: 16px/1.6 system-ui, sans-serif; }
+main { max-width: 1040px; margin: 0 auto; padding: 48px 24px; }
+h1 { font: 600 2rem/1.25 Georgia, serif; margin: 0 0 8px; }
+h2 { font-size: .8rem; letter-spacing: .08em; text-transform: uppercase; color: #6b7280; margin: 48px 0 16px; }
+h3 { font-size: 1.15rem; margin: 0 0 8px; }
+a { color: #1d4ed8; }
+#status { background: #fff; border-left: 4px solid #2563eb; padding: 8px 16px; }
+#status.failed { border-color: #c00; }
+.bug { background: #fff; border: 1px solid #e5e7eb; border-radius: 6px; padding: 20px 24px; margin: 0 0 24px; }
+.label, .meta { color: #6b7280; font-size: .9rem; margin: 4px 0; }
+.error { color: #b91c1c; font-family: ui-monospace, monospace; white-space: pre-wrap; }
+.result { overflow-x: auto; }
+table { border-collapse: collapse; background: #fff; font-size: .85rem; }
+th, td { border: 1px solid #e5e7eb; padding: 4px 10px; text-align: left; vertical-align: top; }
+th { background: #f3f4f6; }
+td.null { color: #9ca3af; }
+code { font: .9em ui-monospace, monospace; background: #eceae4; padding: 1px 4px; }
+pre { background: #111827; color: #e5e7eb; padding: 16px; border-radius: 6px; overflow-x: auto; }
+pre code { background: none; padding: 0; color: inherit; }
+.diagram { border: 1px solid #e5e7eb; border-radius: 6px; padding: 8px; margin: 16px 0; }
+.diagram pre.mermaid { background: none; color: #1f2937; text-align: center; margin: 0; }
+details { margin: 8px 0; }
+summary { cursor: pointer; color: #374151; }
+button { font: inherit; cursor: pointer; }
+button.link { background: none; border: 0; padding: 0; margin: 0 16px 0 0; color: #1d4ed8; text-decoration: underline; }
+textarea { width: 100%; box-sizing: border-box; min-height: 120px; font: .9rem/1.5 ui-monospace, monospace;
+  padding: 12px; border: 1px solid #d1d5db; border-radius: 6px; }
+.controls { display: flex; gap: 12px; align-items: center; margin: 8px 0 16px; }
+.controls button:not(.link) { padding: 4px 16px; border: 1px solid #d1d5db; border-radius: 4px; background: #fff; }
+</style>
+<script type="module" src="app.js"></script>
+</head>
+<body>
+<main>
+<h1>trace-to-graph in your browser</h1>
+<p>The <a href="https://github.com/redaellimattia/trace-to-graph">trace-to-graph</a> Sample: 100 Traces from a synthetic support agent with five Planted Bugs, as a Relate graph. Relate's WebAssembly build rebuilds the graph in this tab from the same statements <code>relate run trace-to-graph</code> writes, then runs the coding agent's Cookbook queries here. Nothing is sent to a server.</p>
+<p id="status" role="status">Starting…</p>
+
+<h2>The five Planted Bugs</h2>
+<p>Each question comes from the Benchmark. The table is the live result of the skill's Cookbook query; the diagram is the one the skill would put in its Investigation Report.</p>
+<div id="bugs"></div>
+
+<h2 id="playground">Ask the graph</h2>
+<p>Any Cypher against your own copy of the graph. A write changes only this tab; Stop or a reload rebuilds it. The graph model is in the <a href="https://github.com/redaellimattia/trace-to-graph/blob/main/sample/.claude/skills/trace-forensics/SKILL.md">skill</a>.</p>
+<p id="examples" class="meta">Examples: </p>
+<textarea id="query" spellcheck="false" aria-label="Cypher query"></textarea>
+<div class="controls">
+<button id="run">Run</button>
+<button id="stop" disabled>Stop</button>
+<span class="meta">Ctrl or ⌘ + Enter runs the query.</span>
+</div>
+<div id="playground-result" class="result"></div>
+</main>
+</body>
+</html>

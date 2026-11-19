@@ -18,6 +18,8 @@ Trace UIs show one Trace at a time. Debugging an agent usually needs a question 
 
 The `sample/` folder holds a synthetic support agent: 100 Traces, two Services using different Conventions, and five Planted Bugs with a known answer. `cd sample && claude` works with no setup beyond installing `relate` and the extension.
 
+A static page (GitHub Pages, no backend, link live once published) rebuilds the same graph in the browser with Relate's WebAssembly build, runs the five Cookbook queries live, draws each Planted Bug's diagram and offers a Cypher box, so a judge can explore it without installing anything.
+
 ## How we built it
 
 - A stdlib-only Python Relate extension (ADR-0001), so judges install only `relate` and `python3`.
@@ -25,6 +27,7 @@ The `sample/` folder holds a synthetic support agent: 100 Traces, two Services u
 - A Relate graph type with keys, and batched Cypher writes through the extension's MCP channel.
 - A seeded generator on the OTel Python SDK writes the Sample and an Oracle, the record of what was planted. Cookbook queries are tested against the Oracle.
 - Agent config for Claude Code as the reference agent; any MCP- or shell-capable agent works.
+- The browser page replays the ingest's own Cypher statements into Relate's WebAssembly build in a Web Worker, because the wasm build cannot open a `.rl` file (ADR-0005). A test checks the replayed graph answers every Cookbook query exactly like the ingested one.
 
 ## Challenges
 
@@ -60,7 +63,7 @@ The `sample/` folder holds a synthetic support agent: 100 Traces, two Services u
   | Langfuse CLI, sandboxed shell | 89% | 93% | $0.070 | 34.2 s |
 
   Langfuse did as well or better inside single Traces, and most aggregates are a tie.
-- **Built (M8):** a Braintrust Adapter for `bt sync pull` rows, tested on fixtures; no Round Trip yet. A deterministic Mermaid renderer, so an Investigation Report's diagram can be redrawn exactly from its query, and an HTML view the agent opens after writing each report.
+- **Built (M8):** a Braintrust Adapter for `bt sync pull` rows, tested on fixtures; no Round Trip yet. A deterministic Mermaid renderer, so an Investigation Report's diagram can be redrawn exactly from its query, and an HTML view the agent opens after writing each report. The Sample's graph in the browser with Relate WebAssembly.
 - **Stretch (M8):** `--embed` vectors, datasets and experiments, a conventions metagraph.
 
 ## Judging criteria
@@ -72,8 +75,8 @@ The five criteria are weighted equally.
 | Creativity | "OTLP into a graph" has prior art (below); we do not claim novelty there. The angle is agent-first forensics with a skill, Cookbook and checkable Planted Bugs, measured against the incumbent trace platform. |
 | Usefulness | One user (an agent developer debugging locally) and one problem (why, across Traces). The Benchmark measures it: through MCP, 96% against 92% for Langfuse's MCP server, at a quarter of the cost. |
 | Completeness | End to end today: OTLP in both Conventions, Scores sidecar, five Planted Bugs answered correctly, agent skill and example report. Langfuse and Phoenix Exports ingest with equivalence tests; Braintrust Exports ingest with fixture tests, without a Round Trip. A fresh-clone check of the quickstart (local, not yet from a published release). |
-| Clarity | README quickstart without Docker, committed Sample and prebuilt graph, Investigation Reports with a Mermaid diagram, opened as an HTML page, design doc, ADRs and a glossary. Demo video: **placeholder**. |
-| Effective use of connected context | Shared Entities connect Traces across Services and Conventions; a typed graph with keys; a full-text index; ships as a Relate extension; agents use Relate's MCP server and CLI read-only. |
+| Clarity | README quickstart without Docker, committed Sample and prebuilt graph, Investigation Reports with a Mermaid diagram, opened as an HTML page, the graph explorable in the browser with nothing installed, design doc, ADRs and a glossary. Demo video: **placeholder**. |
+| Effective use of connected context | Shared Entities connect Traces across Services and Conventions; a typed graph with keys; a full-text index; ships as a Relate extension; agents use Relate's MCP server and CLI read-only; the same graph runs in the browser on Relate's WebAssembly build. |
 
 ## Prior art
 
@@ -83,7 +86,7 @@ The five criteria are weighted equally.
 
 ## Built with
 
-- **Relate:** single-file store, an extension run by `relate run`, a graph type with keys, a full-text index, the MCP server and `relate query --json` (read-only), and the `relate-db` Python library in tests.
-- **Third-party tools:** Python (standard library), OpenTelemetry Python SDK (generator only), Langfuse, Phoenix and an OTel Collector in Docker (Round Trips and the Benchmark only), uv, pytest, ruff, pyright.
+- **Relate:** single-file store, an extension run by `relate run`, a graph type with keys, a full-text index, the MCP server and `relate query --json` (read-only), the `relate-db` Python library in tests, and the WebAssembly build `@relate/relate-wasm` (in memory, in a Web Worker) for the browser page.
+- **Third-party tools:** Python (standard library), OpenTelemetry Python SDK (generator only), Langfuse, Phoenix and an OTel Collector in Docker (Round Trips and the Benchmark only), uv, pytest, ruff, pyright. Mermaid (report pages and the browser page) and Relate's WebAssembly build (browser page) load from jsDelivr.
 - **AI tools:** Claude Code wrote most of the code, tests and docs, directed and reviewed by the maintainer. Claude Code with Sonnet 5.5 is also the coding agent in the Sample, the demo and the Benchmark.
 - **Reused code:** none; the project was started on 2026-11-16.

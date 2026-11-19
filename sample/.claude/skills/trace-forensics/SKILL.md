@@ -76,6 +76,7 @@ Write `investigations/<date>-<slug>.md` (date `YYYY-MM-DD` from the system date,
 
 Render the diagram from one query and paste the block it prints:
 `relate query -d agent.rl --read-only --json "<cypher>" | python3 .claude/skills/trace-forensics/scripts/render_mermaid.py --highlight <culprit id or name>`.
+A Span is highlighted by its `span_id`, a PromptVersion as `<prompt> <version>` (`support-answer v2`).
 Return whole paths (`MATCH p = ... RETURN p AS p`, plus any Score with its `JUDGES` edge): each row is one example, the renderer keeps whole rows up to 15 nodes and summarises the rest. List that query under `## Cypher`. Draw by hand with the conventions below when no single query returns the picture.
 
 - First line `flowchart LR`. One diagram, at most 15 nodes. Past the limit, show a few examples plus a summary node such as `X["+7 more Traces"]`.

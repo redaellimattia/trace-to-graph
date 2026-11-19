@@ -40,6 +40,11 @@ def main() -> None:
             env=env,
             check=True,
         )
+    subprocess.run(
+        [sys.executable, str(ROOT / "scripts" / "build_site.py")],
+        env={**os.environ, "PYTHONPATH": str(ROOT / "src")},
+        check=True,
+    )
 
 
 main()

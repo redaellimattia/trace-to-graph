@@ -103,8 +103,11 @@ def _elements(value: Any) -> list[dict[str, Any]]:
 
 
 def _keys(node: dict[str, Any]) -> set[str]:
-    properties = node["properties"]
-    return {str(properties[key]) for key in ("id", "name", "span_id") if key in properties}
+    properties, label = node["properties"], _label_of(node)
+    if label == "PromptVersion":
+        return {f"{properties.get('prompt')} {properties.get('version')}"}
+    keys = ("span_id",) if label == "Span" else ("id", "name")
+    return {str(properties[key]) for key in keys if key in properties}
 
 
 def _label_of(node: dict[str, Any]) -> str:

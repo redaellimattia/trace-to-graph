@@ -4,6 +4,8 @@ Turn exported agent Traces into one connected graph, so your coding agent can an
 
 Built for the [Relate hackathon](https://relate.devpost.com/). It ships as a [Relate](https://github.com/relatedb/relate) extension: `relate run trace-to-graph` reads any OpenTelemetry Export using the OpenInference or OTel GenAI Conventions, plus native Langfuse, Phoenix and Braintrust Exports, and writes a single `.rl` graph file. The sample data is synthetic.
 
+**Try it without installing anything:** [the Sample's graph in your browser](https://redaellimattia.github.io/trace-to-graph/), rebuilt by Relate's WebAssembly build, with the five Planted Bugs answered live and a Cypher box. The link works once the repository is published; until then, run it locally ([The browser page](#the-browser-page)).
+
 ## Use case
 
 You build an AI agent and watch it through a trace UI such as Langfuse or Phoenix. Those UIs show one Trace at a time. "Why are refund answers wrong?" needs a path from many thumbs-down Scores back to the one Document that caused them, and clicking through Traces does not find it.
@@ -17,7 +19,7 @@ Terms such as Trace, Span, Export, Adapter and Shared Entity are defined in [GLO
 - **Mode: single file.** `relate run trace-to-graph` writes one `.rl` file. The Sample's is [`sample/agent.rl`](sample/agent.rl).
 - **Why this mode:** an Export is a snapshot, so its graph is built once and then only read. One file can sit next to the Export, be copied or committed, be handed to a coding agent, and be deleted when the investigation is over. An in-memory graph would be gone when ingest exits, before the agent opens it. A directory store lets readers in while a writer works, which a snapshot does not need. The price is the file's exclusive lock: close agent sessions before re-ingesting.
 - **What the graph models:** every Trace as a tree of Spans, plus one node per value that recurs across Traces (Document, Prompt Version, Tool, Model, Release, Error Signature, User and more). "Which Document do the thumbs-down Traces share?" becomes one path query. See [Graph model](#graph-model).
-- **Relate features used:** a Relate extension run by `relate run`, a graph type with keys, a full-text index, and Relate's MCP server and `relate query --json`, both read-only, for the coding agent. Tests use the `relate-db` Python library in memory.
+- **Relate features used:** a Relate extension run by `relate run`, a graph type with keys, a full-text index, and Relate's MCP server and `relate query --json`, both read-only, for the coding agent. Tests use the `relate-db` Python library in memory. The [browser page](#the-browser-page) runs Relate's WebAssembly build in memory.
 
 ## Where the data lives
 
@@ -26,6 +28,7 @@ Terms such as Trace, Span, Export, Adapter and Shared Entity are defined in [GLO
 | [`sample/agent.rl`](sample/agent.rl) | The persistent Relate store: the Sample's graph, prebuilt |
 | [`sample/traces.jsonl`](sample/traces.jsonl), [`sample/scores.json`](sample/scores.json) | The Export and Scores it is built from |
 | [`sample/investigations/`](sample/investigations/) | Investigation Reports written by a coding agent |
+| [`site/graph.json`](site/graph.json) | The same graph as the statements ingest writes, replayed in memory by the browser page |
 
 Inspect the store without a coding agent:
 
@@ -203,12 +206,21 @@ claude
 - `scripts/render_report.py` turns a finished report into one HTML page with the diagram drawn, also without an LLM. To view any report: `python3 .claude/skills/trace-forensics/scripts/render_report.py investigations/<report>.md --open`.
 - Accept the workspace trust dialog the first time, or every query asks for permission. Close the agent before ingesting into `agent.rl` again.
 
+## The browser page
+
+[`site/`](site/) is a static page with no backend. A Web Worker loads Relate's WebAssembly build (`@relate/relate-wasm` 1.1.0 from jsDelivr) and replays `site/graph.json`, the Cypher statements ingest writes for the Sample, into an in-memory graph. The wasm build cannot open a `.rl` file ([ADR-0005](docs/adr/0005-the-browser-replays-the-ingest.md)). The page then runs the five Cookbook queries and shows each Planted Bug's diagram, drawn at build time by `render_mermaid.py`. A Cypher box queries the same graph; writes change only that tab, and Stop rebuilds it. It needs a browser with module workers and network access to jsDelivr.
+
+- Run it locally: `python3 -m http.server -d site`, then open <http://localhost:8000>. Opening `index.html` as a file does not work, because workers need HTTP.
+- Rebuild its data after changing the Sample or the Cookbook: `PYTHONPATH=src uv run python scripts/build_site.py` (needs `relate`). Tests fail while it is stale.
+- `.github/workflows/pages.yml` publishes `site/` to GitHub Pages on each push to `main` that changes it.
+
 ## Repository layout
 
 | Path | Contents |
 |---|---|
 | `src/` | Adapters, graph builder, extension entry point |
-| `extension/`, `scripts/` | Extension manifest and the stdlib build script |
+| `extension/`, `scripts/` | Extension manifest, the stdlib build script, the Sample and browser page builds |
+| `site/` | The browser page and its data |
 | `sample/` | Export, Scores, prebuilt `agent.rl`, coding-agent config, the `trace-forensics` skill |
 | `generator/` | Sample generator and Oracle (maintainers) |
 | `dev/platforms/` | Local Langfuse, Phoenix and OTel Collector for Round Trips (maintainers only) |
@@ -221,7 +233,7 @@ claude
 
 ## Status
 
-Working: OTLP, Langfuse and Phoenix ingestion with equivalence tests, Braintrust ingestion (fixture tests, no Round Trip), a deterministic Mermaid renderer, an HTML view of each report, Scores, the Sample with five Planted Bugs and Oracle, the agent path and Cookbook, and the Benchmark against Langfuse (M6 and M7). Planned (milestones in [docs/design.md](docs/design.md)): stretch work (M8).
+Working: OTLP, Langfuse and Phoenix ingestion with equivalence tests, Braintrust ingestion (fixture tests, no Round Trip), a deterministic Mermaid renderer, an HTML view of each report, the Sample's graph in the browser with Relate WebAssembly, Scores, the Sample with five Planted Bugs and Oracle, the agent path and Cookbook, and the Benchmark against Langfuse (M6 and M7). Planned (milestones in [docs/design.md](docs/design.md)): stretch work (M8).
 
 Benchmark ([docs/benchmark.md](docs/benchmark.md)): Claude Code with Sonnet 5.5 answered 53 questions about the Sample, 3 times each. Through MCP, Relate got 96% against 92% for Langfuse's own MCP server, at a quarter of the cost per question and 3 times faster. On the Planted Bugs it got 99% against 94%. Inside single Traces Langfuse did as well or better, and most aggregates are a tie. The Benchmark also found three Schema Gaps in this project's graph; after fixing them, a full re-run of Relate through MCP got 99% (158/159), including every single-Trace question.
 

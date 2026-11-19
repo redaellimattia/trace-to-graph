@@ -1,0 +1,42 @@
+[
+  {
+    "id": "bug1-document",
+    "question": "Several users gave thumbs-down feedback. Which Document is behind it, and how often does retrieving it end in a thumbs-down?",
+    "cookbook": "document-behind-thumbs-down.cypher",
+    "cypher": "MATCH (d:Document)<-[:RETRIEVED]-(:Span)<-[:CHILD*0..]-(:Span)<-[:ROOT]-(t:Trace)\nWITH d, collect(DISTINCT t) AS retrievers\nUNWIND retrievers AS t\nOPTIONAL MATCH (t)<-[:JUDGES]-(s:Score {name: 'user_feedback', value: 0})\nWITH d, size(retrievers) AS traces, collect(DISTINCT CASE WHEN s IS NULL THEN NULL ELSE t.id END) AS thumbs_down_traces\nWHERE size(thumbs_down_traces) >= 3\nRETURN d.id AS document, thumbs_down_traces, size(thumbs_down_traces) * 1.0 / traces AS thumbs_down_rate\nORDER BY thumbs_down_rate DESC\nLIMIT 3",
+    "diagram_cypher": "MATCH p = (:Score {name: 'user_feedback', value: 0})-[:JUDGES]->(t:Trace)-[:ROOT]->(:Span)-[:CHILD*0..]->(:Span)-[:RETRIEVED]->(:Document {id: 'kb/refund-policy-2023'})\nRETURN p AS p ORDER BY t.id LIMIT 3",
+    "mermaid": "flowchart LR\n  SC1([\"Score user_feedback=0\"])\n  T1[\"Trace 0a35c94e\"]\n  S1(\"Span invoke_agent support_agent\")\n  S2(\"Span execute_tool search_kb\")\n  S3(\"Span retrieve\")\n  D1[(\"kb/refund-policy-2023\")]\n  SC2([\"Score user_feedback=0\"])\n  T2[\"Trace 324e219f\"]\n  S4(\"Span support_agent\")\n  S5(\"Span search_kb\")\n  S6(\"Span retrieve\")\n  X1[\"+1 more Score\"]\n  X2[\"+1 more Trace\"]\n  X3[\"+3 more Spans\"]\n  SC1 -->|JUDGES| T1\n  T1 -->|ROOT| S1\n  S1 -->|CHILD| S2\n  S2 -->|CHILD| S3\n  S3 -->|RETRIEVED rank 1| D1\n  SC2 -->|JUDGES| T2\n  T2 -->|ROOT| S4\n  S4 -->|CHILD| S5\n  S5 -->|CHILD| S6\n  S6 -->|RETRIEVED rank 1| D1\n  X1 -.->|JUDGES| X2\n  X2 -.->|ROOT| X3\n  X3 -.->|RETRIEVED| D1\n  style D1 fill:#fdd,stroke:#c00\n"
+  },
+  {
+    "id": "bug2-prompt-version",
+    "question": "Some Traces call the search_kb Tool over and over. Which Prompt Version is behind it?",
+    "cookbook": "prompt-version-behind-search-loops.cypher",
+    "cypher": "MATCH (t:Trace)-[:ROOT]->(:Span)-[:CHILD*0..]->(:Span)-[:USED_PROMPT]->(v:PromptVersion)\nWITH DISTINCT t, v\nOPTIONAL MATCH (t)-[:ROOT]->(:Span)-[:CHILD*0..]->(c:Span)-[:CALLED]->(:Tool {name: 'search_kb'})\nWITH v, t, count(c) AS searches\nWITH v, count(t) AS traces, collect(CASE WHEN searches >= 4 THEN t.id ELSE NULL END) AS looping_traces\nRETURN v.prompt AS prompt, v.version AS prompt_version, looping_traces, size(looping_traces) * 1.0 / traces AS looping_rate\nORDER BY looping_rate DESC\nLIMIT 3",
+    "diagram_cypher": "MATCH (t:Trace)-[:ROOT]->(:Span)-[:CHILD*0..]->(:Span)-[:USED_PROMPT]->(:PromptVersion {prompt: 'support-answer', version: 'v2'})\nMATCH (t)-[:ROOT]->(:Span)-[:CHILD*0..]->(c:Span)-[:CALLED]->(:Tool {name: 'search_kb'})\nWITH t, count(c) AS searches WHERE searches >= 4\nWITH t ORDER BY t.id LIMIT 1\nMATCH p = (t)-[:ROOT]->(:Span)-[:CHILD*0..]->(:Span)-[:USED_PROMPT|CALLED]->(x)\nWHERE x:PromptVersion OR x.name = 'search_kb'\nRETURN p AS p",
+    "mermaid": "flowchart LR\n  T1[\"Trace 41870bc7\"]\n  S1(\"Span support_agent\")\n  S2(\"Span answer\")\n  PV1{{\"PromptVersion support-answer v2\"}}\n  S3(\"Span search_kb\")\n  TL1{{\"Tool search_kb\"}}\n  S4(\"Span search_kb\")\n  S5(\"Span search_kb\")\n  S6(\"Span search_kb\")\n  S7(\"Span search_kb\")\n  T1 -->|ROOT| S1\n  S1 -->|CHILD| S2\n  S2 -->|USED_PROMPT| PV1\n  S1 -->|CHILD| S3\n  S3 -->|CALLED| TL1\n  S1 -->|CHILD| S4\n  S4 -->|CALLED| TL1\n  S1 -->|CHILD| S5\n  S5 -->|CALLED| TL1\n  S1 -->|CHILD| S6\n  S6 -->|CALLED| TL1\n  S1 -->|CHILD| S7\n  S7 -->|CALLED| TL1\n  style PV1 fill:#fdd,stroke:#c00\n"
+  },
+  {
+    "id": "bug3-error-signature",
+    "question": "Some failures make cost balloon through retries and fallbacks. Which Error Signature is behind it?",
+    "cookbook": "error-signature-behind-cost-inflation.cypher",
+    "cypher": "MATCH (f:Span)-[:FAILED_WITH]->(e:ErrorSignature)\nMATCH (f)-[:CHILD*0..]->(s:Span)\nWITH e, f, sum(s.cost) AS span_subtree_cost\nWITH e, collect(DISTINCT f.trace_id) AS affected_traces, sum(span_subtree_cost) AS subtree_cost\nRETURN e.name AS error_signature, affected_traces, subtree_cost\nORDER BY subtree_cost DESC\nLIMIT 3",
+    "diagram_cypher": "MATCH (t:Trace)-[:ROOT]->(:Span)-[:CHILD*0..]->(f:Span)-[:FAILED_WITH]->(e:ErrorSignature)\nWHERE e.name STARTS WITH 'TimeoutError: crm_lookup'\nWITH t, f, e ORDER BY t.id LIMIT 1\nMATCH p = (e)<-[:FAILED_WITH]-(f)-[:CHILD*0..]->(s:Span) WHERE s.cost > 0\nRETURN p AS p",
+    "mermaid": "flowchart LR\n  E1>\"TimeoutError: crm_lookup timed out after n ms...\"]\n  S1(\"Span crm_lookup\")\n  S2(\"Span fallback_answer\")\n  S3(\"Span retry crm_lookup\")\n  S4(\"Span retry_plan\")\n  S5(\"Span retry crm_lookup\")\n  S6(\"Span retry_plan\")\n  S1 -->|FAILED_WITH| E1\n  S1 -->|CHILD| S2\n  S1 -->|CHILD| S3\n  S3 -->|CHILD| S4\n  S1 -->|CHILD| S5\n  S5 -->|CHILD| S6\n  style E1 fill:#fdd,stroke:#c00\n"
+  },
+  {
+    "id": "bug4-release-environment-segment",
+    "question": "Some Traces are routed to the expensive Model. Where does it come from?",
+    "cookbook": "release-behind-expensive-model-routing.cypher",
+    "cypher": "MATCH (t:Trace)-[:ON_RELEASE]->(r:Release), (t)-[:IN_ENVIRONMENT]->(e:Environment), (t)-[:TAGGED]->(g:Tag)\nWHERE g.name STARTS WITH 'plan:'\nOPTIONAL MATCH (t)-[:ROOT]->(:Span)-[:CHILD*0..]->(:Span)-[:USED_MODEL]->(m:Model {name: 'claude-opus-4'})\nWITH r, e, g, t, count(m) > 0 AS expensive\nWITH r, e, g, count(t) AS traces, collect(CASE WHEN expensive THEN t.id ELSE NULL END) AS expensive_traces\nWHERE size(expensive_traces) >= 3\nRETURN r.name AS release, e.name AS environment, g.name AS segment, 'claude-opus-4' AS model, expensive_traces, size(expensive_traces) * 1.0 / traces AS expensive_share\nORDER BY expensive_share DESC\nLIMIT 3",
+    "diagram_cypher": "MATCH p = (:Release {name: '2.4.0'})<-[:ON_RELEASE]-(t:Trace)-[:TAGGED]->(:Tag {name: 'plan:enterprise'}),\n  q = (t)-[:IN_ENVIRONMENT]->(:Environment {name: 'production-eu'}),\n  m = (t)-[:ROOT]->(:Span)-[:CHILD*0..]->(:Span)-[:USED_MODEL]->(:Model {name: 'claude-opus-4'})\nRETURN p AS p, q AS q, m AS m ORDER BY t.id LIMIT 2",
+    "mermaid": "flowchart LR\n  T1[\"Trace 324e219f\"]\n  S1(\"Span support_agent\")\n  S2(\"Span answer\")\n  M1{{\"Model claude-opus-4\"}}\n  R1{{\"Release 2.4.0\"}}\n  TG1{{\"Tag plan:enterprise\"}}\n  EN1{{\"Environment production-eu\"}}\n  S3(\"Span plan\")\n  T1 -->|ROOT| S1\n  S1 -->|CHILD| S2\n  S2 -->|USED_MODEL| M1\n  T1 -->|ON_RELEASE| R1\n  T1 -->|TAGGED| TG1\n  T1 -->|IN_ENVIRONMENT| EN1\n  S1 -->|CHILD| S3\n  S3 -->|USED_MODEL| M1\n  style R1 fill:#fdd,stroke:#c00\n  style TG1 fill:#fdd,stroke:#c00\n  style EN1 fill:#fdd,stroke:#c00\n"
+  },
+  {
+    "id": "bug5-shared-tools",
+    "question": "Which Tools are called from more than one Service?",
+    "cookbook": "tools-called-from-several-services.cypher",
+    "cypher": "MATCH (sv:Service)<-[:FROM_SERVICE]-(:Trace)-[:ROOT]->(:Span)-[:CHILD*0..]->(:Span)-[:CALLED]->(tool:Tool)\nWITH tool, collect(DISTINCT sv.name) AS services\nWHERE size(services) > 1\nRETURN tool.name AS tool, services\nORDER BY tool",
+    "diagram_cypher": "MATCH (sv:Service)<-[:FROM_SERVICE]-(t:Trace)-[:ROOT]->(:Span)-[:CHILD*0..]->(:Span)-[:CALLED]->(:Tool {name: 'track_shipment'})\nWITH sv, min(t.id) AS first\nMATCH p = (sv)<-[:FROM_SERVICE]-(:Trace {id: first})-[:ROOT]->(:Span)-[:CHILD*0..]->(:Span)-[:CALLED]->(:Tool {name: 'track_shipment'})\nRETURN p AS p ORDER BY sv.name",
+    "mermaid": "flowchart LR\n  SV1{{\"Service support-mobile\"}}\n  T1[\"Trace 04d87290\"]\n  S1(\"Span invoke_agent support_agent\")\n  S2(\"Span execute_tool track_shipment\")\n  TL1{{\"Tool track_shipment\"}}\n  SV2{{\"Service support-web\"}}\n  T2[\"Trace 00be1373\"]\n  S3(\"Span support_agent\")\n  S4(\"Span track_shipment\")\n  T1 -->|FROM_SERVICE| SV1\n  T1 -->|ROOT| S1\n  S1 -->|CHILD| S2\n  S2 -->|CALLED| TL1\n  T2 -->|FROM_SERVICE| SV2\n  T2 -->|ROOT| S3\n  S3 -->|CHILD| S4\n  S4 -->|CALLED| TL1\n  style TL1 fill:#fdd,stroke:#c00\n"
+  }
+]

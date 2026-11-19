@@ -153,6 +153,23 @@ def test_rows_are_kept_whole_so_no_shown_trace_loses_its_score() -> None:
     assert lines[13:15] == ['  X1["+4 more Scores"]', '  X2["+4 more Traces"]']
 
 
+def test_a_tool_highlight_skips_spans_named_after_it_and_a_prompt_version_has_a_key() -> None:
+    span = _node(101, "Span", name="search_kb", span_id="0a35c94e00000002")
+    tool = _node(700, "Tool", name="search_kb")
+    version = _node(908, "PromptVersion", prompt="support-answer", version="v2")
+    row = {
+        "c": [span, _rel(1, 101, "CALLED", 700), tool],
+        "u": [_rel(2, 101, "USED_PROMPT", 908), version],
+    }
+
+    lines = render({"data": [row]}, highlight=["search_kb", "support-answer v2"]).splitlines()
+
+    assert [line for line in lines if "style" in line] == [
+        "  style TL1 fill:#fdd,stroke:#c00",
+        "  style PV1 fill:#fdd,stroke:#c00",
+    ]
+
+
 def _run_script(stdin: str, *args: str, hash_seed: str = "0") -> str:
     return subprocess.run(
         [sys.executable, "-I", str(SCRIPT), *args],
