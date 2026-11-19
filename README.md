@@ -4,13 +4,34 @@ Turn exported agent Traces into one connected graph, so your coding agent can an
 
 Built for the [Relate hackathon](https://relate.devpost.com/). It ships as a [Relate](https://github.com/relatedb/relate) extension: `relate run trace-to-graph` reads any OpenTelemetry Export using the OpenInference or OTel GenAI Conventions, plus native Langfuse, Phoenix and Braintrust Exports, and writes a single `.rl` graph file. The sample data is synthetic.
 
-## The problem and who it is for
+## Use case
 
 You build an AI agent and watch it through a trace UI such as Langfuse or Phoenix. Those UIs show one Trace at a time. "Why are refund answers wrong?" needs a path from many thumbs-down Scores back to the one Document that caused them, and clicking through Traces does not find it.
 
 This is for an agent developer debugging their own agent, locally, from a coding agent. The graph links every Trace through Shared Entities (Documents, Prompt Versions, Tools, Models, Releases, Error Signatures), so a graph query follows the path in one step.
 
 Terms such as Trace, Span, Export, Adapter and Shared Entity are defined in [GLOSSARY.md](GLOSSARY.md). The design is in [docs/design.md](docs/design.md).
+
+## How it uses Relate
+
+- **Mode: single file.** `relate run trace-to-graph` writes one `.rl` file. The Sample's is [`sample/agent.rl`](sample/agent.rl).
+- **Why this mode:** an Export is a snapshot, so its graph is built once and then only read. One file can sit next to the Export, be copied or committed, be handed to a coding agent, and be deleted when the investigation is over. An in-memory graph would be gone when ingest exits, before the agent opens it. A directory store lets readers in while a writer works, which a snapshot does not need. The price is the file's exclusive lock: close agent sessions before re-ingesting.
+- **What the graph models:** every Trace as a tree of Spans, plus one node per value that recurs across Traces (Document, Prompt Version, Tool, Model, Release, Error Signature, User and more). "Which Document do the thumbs-down Traces share?" becomes one path query. See [Graph model](#graph-model).
+- **Relate features used:** a Relate extension run by `relate run`, a graph type with keys, a full-text index, and Relate's MCP server and `relate query --json`, both read-only, for the coding agent. Tests use the `relate-db` Python library in memory.
+
+## Where the data lives
+
+| Path | Contents |
+|---|---|
+| [`sample/agent.rl`](sample/agent.rl) | The persistent Relate store: the Sample's graph, prebuilt |
+| [`sample/traces.jsonl`](sample/traces.jsonl), [`sample/scores.json`](sample/scores.json) | The Export and Scores it is built from |
+| [`sample/investigations/`](sample/investigations/) | Investigation Reports written by a coding agent |
+
+Inspect the store without a coding agent:
+
+```bash
+cd sample && relate query -d agent.rl --read-only "MATCH (t:Trace) RETURN count(t) AS traces"
+```
 
 ## Quickstart
 

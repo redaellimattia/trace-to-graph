@@ -65,13 +65,15 @@ The `sample/` folder holds a synthetic support agent: 100 Traces, two Services u
 
 ## Judging criteria
 
-| Criterion | Weight | How the project answers it |
-|---|---|---|
-| Relate and connected context | 30 | Shared Entities connect Traces across Services and Conventions; a typed graph with keys; a full-text index; ships as a Relate extension; agents use Relate's MCP server and CLI read-only. |
-| Functionality and completeness | 25 | End to end today: OTLP in both Conventions, Scores sidecar, five Planted Bugs answered correctly, agent skill and example report. Langfuse and Phoenix Exports ingest with equivalence tests; Braintrust Exports ingest with fixture tests, without a Round Trip. |
-| Usefulness | 20 | One user (an agent developer debugging locally) and one problem (why, across Traces). The Benchmark measures it: through MCP, 96% against 92% for Langfuse's MCP server, at a quarter of the cost. |
-| Documentation and reproducibility | 15 | README quickstart without Docker, committed Sample and prebuilt graph, design doc, ADRs, a glossary, and a fresh-clone check of the quickstart (local, not yet from a published release). |
-| Creativity | 10 | "OTLP into a graph" has prior art (below); we do not claim novelty there. The angle is agent-first forensics with a skill, Cookbook and checkable Planted Bugs. |
+The five criteria are weighted equally.
+
+| Criterion | How the project answers it |
+|---|---|
+| Creativity | "OTLP into a graph" has prior art (below); we do not claim novelty there. The angle is agent-first forensics with a skill, Cookbook and checkable Planted Bugs, measured against the incumbent trace platform. |
+| Usefulness | One user (an agent developer debugging locally) and one problem (why, across Traces). The Benchmark measures it: through MCP, 96% against 92% for Langfuse's MCP server, at a quarter of the cost. |
+| Completeness | End to end today: OTLP in both Conventions, Scores sidecar, five Planted Bugs answered correctly, agent skill and example report. Langfuse and Phoenix Exports ingest with equivalence tests; Braintrust Exports ingest with fixture tests, without a Round Trip. A fresh-clone check of the quickstart (local, not yet from a published release). |
+| Clarity | README quickstart without Docker, committed Sample and prebuilt graph, Investigation Reports with a Mermaid diagram, design doc, ADRs and a glossary. Demo video: **placeholder**. |
+| Effective use of connected context | Shared Entities connect Traces across Services and Conventions; a typed graph with keys; a full-text index; ships as a Relate extension; agents use Relate's MCP server and CLI read-only. |
 
 ## Prior art
 
@@ -81,4 +83,7 @@ The `sample/` folder holds a synthetic support agent: 100 Traces, two Services u
 
 ## Built with
 
-Relate, Python (standard library), OpenTelemetry Python SDK (generator only), Claude Code.
+- **Relate:** single-file store, an extension run by `relate run`, a graph type with keys, a full-text index, the MCP server and `relate query --json` (read-only), and the `relate-db` Python library in tests.
+- **Third-party tools:** Python (standard library), OpenTelemetry Python SDK (generator only), Langfuse, Phoenix and an OTel Collector in Docker (Round Trips and the Benchmark only), uv, pytest, ruff, pyright.
+- **AI tools:** Claude Code wrote most of the code, tests and docs, directed and reviewed by the maintainer. Claude Code with Sonnet 5.5 is also the coding agent in the Sample, the demo and the Benchmark.
+- **Reused code:** none; the project was started on 2026-11-16.
