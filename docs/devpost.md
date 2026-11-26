@@ -55,14 +55,14 @@ A static page (GitHub Pages, no backend, link live once published) rebuilds the 
 - **Built (M5):** Langfuse Adapter, Scores and Persons from a real Source Platform's Export, Round Trips through Langfuse and Phoenix with equivalence tests.
 - **Built (M6, M7):** a Benchmark of 53 questions, 3 Trials each, Claude Code with Sonnet 5.5, scored exactly against the generator's records ([docs/benchmark.md](benchmark.md)):
 
-  | System | Accuracy | Planted Bugs | Cost per question | Time per question |
+  | System | Accuracy | Without 3 questions Langfuse lacks the data for | Cost per question | Time per question |
   |---|---|---|---|---|
-  | Relate through MCP | 96% (99% after fixing three Schema Gaps) | 99% | $0.032 | 8.9 s |
-  | Langfuse's MCP server | 92% | 94% | $0.135 | 27.0 s |
-  | Relate CLI, sandboxed shell | 96% (100% after the fix) | 100% | $0.049 | 21.3 s |
-  | Langfuse CLI, sandboxed shell | 89% | 93% | $0.070 | 34.2 s |
+  | Relate through MCP | 96% (99% after fixing three Schema Gaps) | 96% (99% after the fix) | $0.032 | 8.9 s |
+  | Langfuse's MCP server | 92% | 98% | $0.135 | 27.0 s |
+  | Relate CLI, sandboxed shell | 96% (100% after the fix) | 96% (100% after the fix) | $0.049 | 21.3 s |
+  | Langfuse CLI, sandboxed shell | 89% | 95% | $0.070 | 34.2 s |
 
-  Langfuse did as well or better inside single Traces, and most aggregates are a tie.
+  The lead that holds across the Benchmark is cost and speed; accuracy is close ([where the gap comes from](benchmark.md#where-the-accuracy-gap-comes-from)). Langfuse did as well or better inside single Traces.
 - **Built (M8):** a Braintrust Adapter for `bt sync pull` rows, tested on fixtures; no Round Trip yet. A deterministic Mermaid renderer, so an Investigation Report's diagram can be redrawn exactly from its query, and an HTML view the agent opens after writing each report. The Sample's graph in the browser with Relate WebAssembly.
 - **Stretch (M8):** `--embed` vectors, datasets and experiments, a conventions metagraph.
 
@@ -73,7 +73,7 @@ The five criteria are weighted equally.
 | Criterion | How the project answers it |
 |---|---|
 | Creativity | "OTLP into a graph" has prior art (below); we do not claim novelty there. The angle is agent-first forensics with a skill, Cookbook and checkable Planted Bugs, measured against the incumbent trace platform. |
-| Usefulness | One user (an agent developer debugging locally) and one problem (why, across Traces). The Benchmark measures it: through MCP, 96% against 92% for Langfuse's MCP server, at a quarter of the cost. |
+| Usefulness | One user (an agent developer debugging locally) and one problem (why, across Traces). The Benchmark measures it: through MCP, accuracy close to Langfuse's MCP server at a quarter of the cost and 3 times the speed. |
 | Completeness | End to end today: OTLP in both Conventions, Scores sidecar, five Planted Bugs answered correctly, agent skill and example report. Langfuse and Phoenix Exports ingest with equivalence tests; Braintrust Exports ingest with fixture tests, without a Round Trip. A fresh-clone check of the quickstart (local, not yet from a published release). |
 | Clarity | README quickstart without Docker, committed Sample and prebuilt graph, Investigation Reports with a Mermaid diagram, opened as an HTML page, the graph explorable in the browser with nothing installed, design doc, ADRs and a glossary. Demo video: **placeholder**. |
 | Effective use of connected context | Shared Entities connect Traces across Services and Conventions; a typed graph with keys; a full-text index; ships as a Relate extension; agents use Relate's MCP server and CLI read-only; the same graph runs in the browser on Relate's WebAssembly build. |

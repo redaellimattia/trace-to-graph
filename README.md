@@ -237,7 +237,7 @@ You do not need Docker or a Source Platform to use trace-to-graph. `dev/platform
 
 Working: OTLP, Langfuse and Phoenix ingestion with equivalence tests, Braintrust ingestion (fixture tests, no Round Trip), a deterministic Mermaid renderer, an HTML view of each report, the Sample's graph in the browser with Relate WebAssembly, Scores, the Sample with five Planted Bugs and Oracle, the agent path and Cookbook, and the Benchmark against Langfuse. Ideas for later are in [docs/design.md](docs/design.md).
 
-Benchmark ([docs/benchmark.md](docs/benchmark.md)): Claude Code with Sonnet 5.5 answered 53 questions about the Sample, 3 times each. Through MCP, Relate got 96% against 92% for Langfuse's own MCP server, at a quarter of the cost per question and 3 times faster. On the Planted Bugs it got 99% against 94%. Inside single Traces Langfuse did as well or better, and most aggregates are a tie. The Benchmark also found three Schema Gaps in this project's graph; after fixing them, a full re-run of Relate through MCP got 99% (158/159), including every single-Trace question.
+Benchmark ([docs/benchmark.md](docs/benchmark.md)): Claude Code with Sonnet 5.5 answered 53 questions about the Sample, 3 times each. Through MCP, Relate cost a quarter as much per question as Langfuse's own MCP server and was 3 times faster. Accuracy was close: 96% against 92%, but most of that gap is three questions that Langfuse's copy of the Sample cannot answer as defined. Without them, Langfuse got 98% and Relate 96%. Inside single Traces Langfuse did as well or better. The Benchmark also found three Schema Gaps in this project's graph; after fixing them, a full re-run of Relate through MCP got 99% (158/159), and 99% without those three questions.
 
 ## Development
 

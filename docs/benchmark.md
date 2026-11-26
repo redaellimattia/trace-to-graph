@@ -19,8 +19,9 @@ Cost, time, tool calls and tokens are means per Trial. Tokens count input, outpu
 
 How to read it:
 
-- **Same kind of access, side by side.** Through MCP, R1 is as accurate as L1 or more, at a quarter of the cost (4.2 times cheaper), 3 times faster and with 3 times fewer tool calls. Through a sandboxed shell, R1-sh against L2-sh is 96% against 89%, 1.4 times cheaper and 1.6 times faster. With one command, R1-cli against L2 is 94% against 86%, and more than half of L2's misses are give-ups.
-- **Planted Bugs, the question this project is about.** Finding a cause across Traces: R1 and R1-sh 99 to 100%, Langfuse 83 to 94%. Here R1 costs $0.039 per Trial against $0.196 for L1 (5 times less) and takes 10.6 s against 37.5 s.
+- **Cost and speed, on every pair.** Through MCP, R1 costs a quarter of what L1 does (4.2 times cheaper), is 3 times faster and makes 3 times fewer tool calls. Through a sandboxed shell, R1-sh is 1.4 times cheaper than L2-sh and 1.6 times faster.
+- **Accuracy is close, and the gap comes from three questions.** R1 got 96% against 92% for L1, but 9 of L1's 12 misses are on three questions whose answer Langfuse's copy of the Sample does not hold as defined. Without them, L1 got 98% and R1 96%, or 99% after the Schema Gap fixes. See [Where the accuracy gap comes from](#where-the-accuracy-gap-comes-from). With one command, R1-cli against L2 is 94% against 86%, and more than half of L2's misses are give-ups.
+- **Planted Bugs, the question this project is about.** Finding a cause across Traces: R1 and R1-sh 99 to 100%, Langfuse 83 to 94%. Most of that gap is `bug2-rate`; without it, R1 got 77/78 and L1 76/78. Here R1 costs $0.038 per Trial against $0.196 for L1 (5 times less) and takes 10.6 s against 37.5 s.
 - **Single Traces, where Langfuse won before the fix.** L1 got 48/48. All of R1's misses there came from two Schema Gaps; after fixing them, a full re-run of R1 got 48/48 too. See [After fixing the Schema Gaps](#after-fixing-the-schema-gaps).
 - **Aggregates are close, apart from two questions.** On the 8 aggregate questions other than `agg-ratings-per-reviewer` and `agg-cost-per-environment`, every System got 23 or 24 of 24. All 9 Langfuse answers to `agg-cost-per-environment` were slightly high (see [Aggregates](#aggregates)).
 - **MCP is the cheap path to Relate.** R1-sh and R1-cli start a new `relate` process for every query, and their agents spend calls reading `--help`. Over MCP an agent answers in about 3 calls.
@@ -41,7 +42,29 @@ The fix stores one `RETRIEVED` edge per rank, the raw message as `error_message`
 
 The one miss after the fix is a `bug3-decoy-failures` Trial that counted 1 Trace instead of 4; R1 missed that question once before the fix too, and no Schema Gap touches it. Without `agg-ratings-per-reviewer`, R1 got 155/156 (99%).
 
-R1-sh and R1-cli were re-run only on `trace-retrieved-documents-repeated` and `trace-timeout-milliseconds`, before the `CALLED` fix; all 12 of those Trials were correct. Combined with their other results, that makes R1-sh 159/159 (100%) and R1-cli 154/159 (97%). The Langfuse rows are unchanged. Every reference Cypher returns its expected answer on the fixed graph (`tests/test_benchmark_questions.py`).
+R1-sh and R1-cli were re-run only on `trace-retrieved-documents-repeated` and `trace-timeout-milliseconds`, before the `CALLED` fix; all 12 of those Trials were correct. Combined with their other results, that makes R1-sh 159/159 (100%) and R1-cli 154/159 (97%). The fixes are in the graph, so the Langfuse Systems were not re-run and their rows are unchanged. Every reference Cypher returns its expected answer on the fixed graph (`tests/test_benchmark_questions.py`).
+
+### Where the accuracy gap comes from
+
+On three questions, Langfuse's copy of the Sample does not hold the answer as the question defines it. Every Langfuse System missed them in nearly every Trial:
+
+- **`agg-ratings-per-reviewer`.** The Round Trip loses each Score's author.
+- **`agg-cost-per-environment`.** Langfuse adds its own computed cost to Spans that report none.
+- **`bug2-rate`.** Langfuse keeps the Prompt Version only in metadata.
+
+See [Aggregates](#aggregates) and the `bug2-rate` note below. The first is a loss in this project's Round Trip, and the other two come from how Langfuse maps OpenTelemetry. Without these three questions, the 50 that remain are close:
+
+| System | All questions | Without those 3 | Planted Bugs without `bug2-rate` |
+|---|---|---|---|
+| R1, Relate MCP | 153/159 (96%) | 144/150 (96%) | 77/78 (99%) |
+| R1, Relate MCP, after the fix | 158/159 (99%) | 149/150 (99%) | 77/78 (99%) |
+| R1-sh, Relate CLI, sandboxed shell | 153/159 (96%) | 144/150 (96%) | 78/78 (100%) |
+| R1-cli, Relate CLI, one command | 150/159 (94%) | 141/150 (94%) | 74/78 (95%) |
+| L1, Langfuse MCP | 147/159 (92%) | 147/150 (98%) | 76/78 (97%) |
+| L2-sh, Langfuse CLI, sandboxed shell | 142/159 (89%) | 142/150 (95%) | 75/78 (96%) |
+| L2, Langfuse CLI, one command | 136/159 (86%) | 135/150 (90%) | 66/78 (85%) |
+
+On those 50 questions, L1 was more accurate than R1 was before the fix. The difference in cost, time and tool calls does not depend on these three questions.
 
 ### Every question some System missed
 
@@ -104,6 +127,9 @@ Both MCP Systems use the platform's own server, with nothing of ours in between.
 - Langfuse is populated through an OTLP Round Trip, not its own SDK. Data entered through Langfuse's own flows (for example Scores from its annotation queue) would keep the author.
 - The Langfuse keys are the stack's own admin keys. L1 allows only read-only tools; L2 and L2-sh deny the CLI's write actions by name, but the shell could still write. No writes were seen.
 - The UI steps below are written from Langfuse's documentation and are not part of the scored run.
+- One recorded run, 3 Trials per question and System. One Trial is 0.6 points of a System's overall accuracy. `bench/report.py` computes the result tables from the [raw data](#raw-data), and `tests/test_benchmark_report.py` checks this page against it.
+- Two questions give part of the answer away. `bug3-error-signature` asks for the exception type, which Langfuse does not keep; all 9 Langfuse Trials wrote `TimeoutError` without seeing it and were scored correct. The definition of `bug5-conventions` names each Convention's attribute, so the agent only has to tell which Service uses which Convention.
+- Three questions are not answerable as defined from Langfuse's copy of the Sample (see [Where the accuracy gap comes from](#where-the-accuracy-gap-comes-from)).
 
 ## The questions
 
@@ -552,7 +578,7 @@ RETURN collect(u.id) AS users
 ### Two aggregates every Langfuse System missed
 
 - **`agg-ratings-per-reviewer`** (0 of 9 Langfuse Trials). The Cypher follows `GIVEN_BY` from each Score to a Person. In the Langfuse Round Trip every Score becomes source `API` and its author is lost, so the agents found 15 Scores with no reviewer on them and answered 0 for each reviewer or gave no answer. This is a Round Trip loss, not a Langfuse limitation: Scores entered through Langfuse's own annotation flow should keep their author. The results above are also given without this question.
-- **`agg-cost-per-environment`** (0 of 9 Langfuse Trials). The question sums the cost reported on the Spans. All 9 Langfuse answers were the same, 1.428312 and 0.588226 against the expected 1.41888 and 0.581562 (0.7% and 1.1% high). Langfuse also computes a cost from its own price table for Spans that report none, and its ClickHouse query only matches the expected answer when it keeps the Spans that carry `llm.cost.total`. So the Langfuse totals most likely include those computed costs.
+- **`agg-cost-per-environment`** (0 of 9 Langfuse Trials). The question sums the cost reported on the Spans. All 9 Langfuse answers were the same, 1.428312 and 0.588226 against the expected 1.41888 and 0.581562 (0.7% and 1.1% high). Langfuse computes a cost from its own price table for Spans that report none (see `dev/platforms/README.md`), and its ClickHouse query matches the expected answer only when it keeps the Spans that carry `llm.cost.total`. So the Langfuse totals include those computed costs.
 
 The other 8 aggregates (Traces per Service and per day, average tokens per Model, error counts, average Scores, most-retrieved Document, top Users, cost per Model) are one grouped query in Cypher and one built-in aggregate in Langfuse. Every System got 23 or 24 of 24 Trials on them.
 
@@ -635,6 +661,7 @@ The R1-cli and L2 rows in `calibration.jsonl` are superseded because their first
 uv run python -m generator          # Sample and Oracle (unchanged by the Benchmark)
 uv run python -m bench              # bench/questions.json
 uv run pytest tests/test_benchmark_questions.py   # file up to date, and each Cypher returns the expected answer
+uv run python -m bench.report       # the result tables, from docs/benchmark-data/
 ```
 
 `scripts/build_sample.py` runs the generator and `bench` together. To rerun the Trials, with Docker running and `relate` on `PATH` (see `bench/README.md`):
