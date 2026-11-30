@@ -23,13 +23,13 @@ def test_the_committed_graph_is_what_the_sample_ingest_writes() -> None:
     assert graph_script(SAMPLE / "traces.jsonl", SAMPLE / "scores.json") == _committed("graph.json")
 
 
-def test_replaying_the_committed_graph_gives_the_same_answers_as_ingesting_the_sample() -> None:
+def test_the_graph_rebuilt_from_the_committed_statements_answers_like_the_ingested_sample() -> None:
     import relate
 
     graph = _committed("graph.json")
-    replayed = relate.connect(":memory:")
+    rebuilt = relate.connect(":memory:")
     for text, index in graph["statements"]:
-        replayed.execute(text, json.loads(graph["parameters"][index]))
+        rebuilt.execute(text, json.loads(graph["parameters"][index]))
     ingested = InMemoryWriter()
     ingest(SAMPLE / "traces.jsonl", ingested, scores=SAMPLE / "scores.json")
     queries = [
@@ -39,7 +39,7 @@ def test_replaying_the_committed_graph_gives_the_same_answers_as_ingesting_the_s
     ]
 
     for query in queries:
-        rows = [dict(row) for row in replayed.execute(query, {}).fetchall()]
+        rows = [dict(row) for row in rebuilt.execute(query, {}).fetchall()]
         assert rows == ingested.query(query)
 
 

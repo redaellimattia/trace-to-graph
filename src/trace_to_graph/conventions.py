@@ -1,5 +1,4 @@
 """Map OpenInference and OTel GenAI attributes to a Span Record (ADR-0002).
-
 Every Adapter ends here: OTLP hands over its attributes, the native Adapters `promote` their own
 fields into the same Convention keys first.
 """
@@ -71,10 +70,7 @@ class Attributes(dict[str, Any]):
 
 
 def promote(original: Mapping[str, Any], native: Mapping[str, Any]) -> tuple[Attributes, set[str]]:
-    """Add each native value under its field's first alias, unless `original` has any alias.
-
-    Returns the attributes and the fields that were promoted.
-    """
+    """Add each native value under its field's first alias, unless `original` has any alias."""
     promoted = {
         field: value
         for field, value in native.items()

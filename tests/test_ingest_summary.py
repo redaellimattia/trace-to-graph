@@ -147,6 +147,36 @@ def test_an_attribute_value_that_is_not_its_type_skips_only_its_span(tmp_path: P
     assert summary.spans == 1
 
 
+def test_a_broken_resource_or_scope_is_skipped_and_the_rest_of_the_envelope_ingests(
+    tmp_path: Path,
+) -> None:
+    good = {"scopeSpans": [{"spans": [_span("f100000000000001")]}]}
+    envelope = {
+        "resourceSpans": [
+            "oops",
+            {"resource": "oops", "scopeSpans": [{"spans": [_span("f100000000000002")]}]},
+            {"scopeSpans": ["oops", {"spans": "oops"}, {"spans": [_span("f100000000000003")]}]},
+            good,
+        ]
+    }
+    path = tmp_path / "export.jsonl"
+    path.write_text(json.dumps(envelope) + "\n")
+    writer = InMemoryWriter()
+
+    summary = ingest(path, writer)
+
+    assert [skip.reason for skip in summary.skipped_records] == [
+        "resource is not an object",
+        "malformed resource",
+        "scope is not an object",
+        "scope spans are not a list",
+    ]
+    assert writer.query("MATCH (s:Span) RETURN s.span_id AS id ORDER BY id") == [
+        {"id": "f100000000000001"},
+        {"id": "f100000000000003"},
+    ]
+
+
 def test_a_flat_span_without_ids_is_skipped_and_the_rest_of_the_list_ingests(
     tmp_path: Path,
 ) -> None:

@@ -28,7 +28,7 @@ Terms such as Trace, Span, Export, Adapter and Shared Entity are defined in [GLO
 | [`sample/agent.rl`](sample/agent.rl) | The persistent Relate store: the Sample's graph, prebuilt |
 | [`sample/traces.jsonl`](sample/traces.jsonl), [`sample/scores.json`](sample/scores.json) | The Export and Scores it is built from |
 | [`sample/investigations/`](sample/investigations/) | Investigation Reports written by a coding agent |
-| [`site/graph.json`](site/graph.json) | The same graph as the statements ingest writes, replayed in memory by the browser page |
+| [`site/graph.json`](site/graph.json) | The Cypher statements ingest writes for the Sample, which the browser page runs to rebuild the graph in memory |
 
 Inspect the store without a coding agent:
 
@@ -208,7 +208,7 @@ claude
 
 ## The browser page
 
-[`site/`](site/) is a static page with no backend. A Web Worker loads Relate's WebAssembly build (`@relate/relate-wasm` 1.1.0 from jsDelivr) and replays `site/graph.json`, the Cypher statements ingest writes for the Sample, into an in-memory graph. The wasm build cannot open a `.rl` file ([ADR-0005](docs/adr/0005-the-browser-replays-the-ingest.md)). The page then runs the five Cookbook queries and shows each Planted Bug's diagram, drawn at build time by `render_mermaid.py`. A Cypher box queries the same graph; writes change only that tab, and Stop rebuilds it. It needs a browser with module workers and network access to jsDelivr.
+[`site/`](site/) is a static page with no backend. A Web Worker loads Relate's WebAssembly build (`@relate/relate-wasm` 1.1.0 from jsDelivr) and runs `site/graph.json`, the Cypher statements ingest writes for the Sample, to rebuild the graph in memory. The wasm build cannot open a `.rl` file ([ADR-0005](docs/adr/0005-the-browser-rebuilds-the-graph-from-the-ingest.md)). The page then runs the five Cookbook queries and shows each Planted Bug's diagram, drawn at build time by `render_mermaid.py`. A Cypher box queries the same graph; writes change only that tab, and Stop rebuilds it. It needs a browser with module workers and network access to jsDelivr.
 
 - Run it locally: `python3 -m http.server -d site`, then open <http://localhost:8000>. Opening `index.html` as a file does not work, because workers need HTTP.
 - Rebuild its data after changing the Sample or the Cookbook: `PYTHONPATH=src uv run python scripts/build_site.py` (needs `relate`). The tests fail while it is out of date.

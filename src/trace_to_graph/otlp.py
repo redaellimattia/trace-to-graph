@@ -22,13 +22,31 @@ def is_flat(document: Any) -> bool:
 
 def enveloped_records(documents: Iterable[Document], report: ReadReport) -> Iterator[SpanRecord]:
     for document in documents:
-        for resource in document.value["resourceSpans"]:
+        line = document.line
+        for entries, scopes in each_record(
+            line, document.value["resourceSpans"], _resource, report, "resource"
+        ):
             spans = [
-                span for scope in resource.get("scopeSpans", []) for span in scope.get("spans", [])
+                span
+                for scope_spans in each_record(line, scopes, _scope_spans, report, "scope")
+                for span in scope_spans
             ]
-            entries = resource.get("resource", {}).get("attributes", [])
             convert = partial(_to_record, resource_entries=entries, report=report)
-            yield from each_record(document.line, spans, convert, report, "span")
+            yield from each_record(line, spans, convert, report, "span")
+
+
+def _resource(resource: dict[str, Any]) -> tuple[list[Any], list[Any]]:
+    scopes = resource.get("scopeSpans", [])
+    if not isinstance(scopes, list):
+        raise MalformedRecord("resource scopeSpans are not a list")
+    return resource.get("resource", {}).get("attributes", []), scopes
+
+
+def _scope_spans(scope: dict[str, Any]) -> list[Any]:
+    spans = scope.get("spans", [])
+    if not isinstance(spans, list):
+        raise MalformedRecord("scope spans are not a list")
+    return spans
 
 
 def flat_records(documents: Iterable[Document], report: ReadReport) -> Iterator[SpanRecord]:

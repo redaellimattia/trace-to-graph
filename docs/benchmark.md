@@ -21,7 +21,7 @@ How to read it:
 
 - **Cost and speed, on every pair.** Through MCP, R1 costs a quarter of what L1 does (4.2 times cheaper), is 3 times faster and makes 3 times fewer tool calls. Through a sandboxed shell, R1-sh is 1.4 times cheaper than L2-sh and 1.6 times faster.
 - **Accuracy is close, and the gap comes from three questions.** R1 got 96% against 92% for L1, but 9 of L1's 12 misses are on three questions whose answer Langfuse's copy of the Sample does not hold as defined. Without them, L1 got 98% and R1 96%, or 99% after the Schema Gap fixes. See [Where the accuracy gap comes from](#where-the-accuracy-gap-comes-from). A paired re-run of R1 and L1 on the fixed graph gave 100% against 92%, and 100% against 97% without the three ([R1 and L1 re-run together](#r1-and-l1-re-run-together)). With one command, R1-cli against L2 is 94% against 86%, and more than half of L2's misses are give-ups.
-- **Planted Bugs, the question this project is about.** Finding a cause across Traces: R1 and R1-sh 99 to 100%, Langfuse 83 to 94%. Most of that gap is `bug2-rate`; without it, R1 got 77/78 and L1 76/78. Here R1 costs $0.038 per Trial against $0.196 for L1 (5 times less) and takes 10.6 s against 37.5 s.
+- **Planted Bugs, the question this project is about.** Finding a cause across Traces: R1 and R1-sh 99% to 100%, Langfuse 83% to 94%. Most of that gap is `bug2-rate`; without it, R1 got 77/78 and L1 76/78. Here R1 costs $0.038 per Trial against $0.196 for L1 (5 times less) and takes 10.6 s against 37.5 s.
 - **Single Traces, where Langfuse won before the fix.** L1 got 48/48. All of R1's misses there came from two Schema Gaps; after fixing them, a full re-run of R1 got 48/48 too. See [After fixing the Schema Gaps](#after-fixing-the-schema-gaps).
 - **Aggregates are close, apart from two questions.** On the 8 aggregate questions other than `agg-ratings-per-reviewer` and `agg-cost-per-environment`, every System got 23 or 24 of 24. All 9 Langfuse answers to `agg-cost-per-environment` were slightly high (see [Aggregates](#aggregates)).
 - **MCP is the cheap path to Relate.** R1-sh and R1-cli start a new `relate` process for every query, and their agents spend calls reading `--help`. Over MCP an agent answers in about 3 calls.
@@ -68,7 +68,7 @@ On those 50 questions, L1 was more accurate than R1 was before the fix. The diff
 
 ### R1 and L1 re-run together
 
-On 2026-11-27, R1 and L1 were re-run together on the fixed graph: every question, 3 Trials each, with the same model, isolation and 4 Trials at once, on Claude Code 2.1.332. From this run on, each Trial records its Claude Code version. The per-Trial budget was $1.50 instead of $0.50, so that the budget does not decide an outcome.
+On 2026-11-27, R1 and L1 were re-run together on the fixed graph: every question, 3 Trials each, with the same model, isolation and 4 Trials at once, on Claude Code 2.1.332. From this run on, each Trial that runs records its Claude Code version. The per-Trial budget was $1.50 instead of $0.50, so that the budget does not decide an outcome.
 
 | System | All questions | Planted Bugs | Single Traces | Aggregates | Cost per Trial | Time per Trial | Tool calls | Tokens |
 |---|---|---|---|---|---|---|---|---|
@@ -82,8 +82,8 @@ On 2026-11-27, R1 and L1 were re-run together on the fixed graph: every question
 
 - **It reproduces the main run.** L1 got the same 147/159, at $0.136 per Trial against $0.135 and in 26.4 s against 27.0 s. R1 missed nothing.
 - **L1's misses** were again mostly the three questions: 3 on `agg-cost-per-environment`, 3 on `agg-ratings-per-reviewer` and 2 on `bug2-rate`. The other four were one each on `bug4-traces`, `bug5-services-of-track-shipment`, `cross-bugs-1-and-2` and `trace-span-count`.
-- **The higher budget helped L1 only.** Three correct L1 Trials cost more than $0.50 and would have been errors in the main run. No R1 Trial came close.
-- **A stopped L1-only re-run is not counted.** Earlier the same day, on the same Claude Code version with the $0.50 budget, it stopped at its $25 spending cap after 82 Trials. Its Trials cost 1.7 times as much as the same questions in the paired run, mostly in cache-write tokens, and 10 of them ended at the budget. The cause is not known. Its records are in the [raw data](#raw-data).
+- **The higher budget helped L1 only.** In the paired run, 3 correct L1 Trials cost more than $0.50; in the main run they would have been errors. No R1 Trial came close.
+- **A stopped L1-only re-run is not counted.** Earlier the same day, with the $0.50 budget, it stopped at its $25 spending cap after 82 Trials. It ran before Trials recorded their version, but 2.1.332 was the newest Claude Code installed, as in the paired run. Its Trials cost 1.5 times as much in total as the same Trials in the paired run, with 1.9 times the cache-write tokens, and 10 of them ended at the budget. The cause is not known. Its records are in the [raw data](#raw-data).
 
 ### Every question some System missed
 
@@ -146,7 +146,7 @@ Both MCP Systems use the platform's own server, with nothing of ours in between.
 - Langfuse is populated through an OTLP Round Trip, not its own SDK. Data entered through Langfuse's own flows (for example Scores from its annotation queue) would keep the author.
 - The Langfuse keys are the stack's own admin keys. L1 allows only read-only tools; L2 and L2-sh deny the CLI's write actions by name, but the shell could still write. No writes were seen.
 - The UI steps below are written from Langfuse's documentation and are not part of the scored run.
-- One recorded run, 3 Trials per question and System. One Trial is 0.6 points of a System's overall accuracy. `bench/report.py` computes the result tables from the [raw data](#raw-data), and `tests/test_benchmark_report.py` checks this page against it.
+- One recorded run, 3 Trials per question and System. One Trial is 0.6 points of a System's overall accuracy. `bench/report.py` computes the tables on this page and the figures quoted in its text from the [raw data](#raw-data), and `tests/test_benchmark_report.py` checks this page against them.
 - Two questions give part of the answer away. `bug3-error-signature` asks for the exception type, which Langfuse does not keep; all 9 Langfuse Trials wrote `TimeoutError` without seeing it and were scored correct. The definition of `bug5-conventions` names each Convention's attribute, so the agent only has to tell which Service uses which Convention.
 - Three questions are not answerable as defined from Langfuse's copy of the Sample (see [Where the accuracy gap comes from](#where-the-accuracy-gap-comes-from)).
 
@@ -674,7 +674,7 @@ RETURN sv.name AS key, head(collect(DISTINCT c.attribute)) AS value
 | `l1-rerun-stopped.jsonl` | 82 L1 Trials from a re-run that stopped at its spending cap | No |
 | `smoke.jsonl`, `smoke-retry.jsonl` | Runner smoke tests | No |
 
-The R1-cli and L2 rows in `calibration.jsonl` are superseded because their first Bash allowlists were too narrow (L2's did not match the CLI's absolute path and allowed only `GET` commands), so many agents gave up. Each record has the question, System, Trial number, model, outcome and reason, the parsed answer, tool calls, input, output and cache tokens, cost, duration, turns, and any denied commands; records from `paired-r1-l1.jsonl` on also carry the Claude Code version.
+The R1-cli and L2 rows in `calibration.jsonl` are superseded because their first Bash allowlists were too narrow (L2's did not match the CLI's absolute path and allowed only `GET` commands), so many agents gave up. Each record has the question, System, Trial number, model, outcome and reason, the parsed answer, tool calls, input, output and cache tokens, cost, duration, turns, and any denied commands; from `paired-r1-l1.jsonl` on, every Trial that ran also records its Claude Code version (`n/a` Trials never start Claude Code).
 
 ## How to regenerate
 
@@ -682,7 +682,7 @@ The R1-cli and L2 rows in `calibration.jsonl` are superseded because their first
 uv run python -m generator          # Sample and Oracle (unchanged by the Benchmark)
 uv run python -m bench              # bench/questions.json
 uv run pytest tests/test_benchmark_questions.py   # file up to date, and each Cypher returns the expected answer
-uv run python -m bench.report       # the result tables, from docs/benchmark-data/
+uv run python -m bench.report       # the tables and figures, from docs/benchmark-data/
 ```
 
 `scripts/build_sample.py` runs the generator and `bench` together. To rerun the Trials, with Docker running and `relate` on `PATH` (see `bench/README.md`):

@@ -27,7 +27,7 @@ A static page (GitHub Pages, no backend, link live once published) rebuilds the 
 - A Relate graph type with keys, and batched Cypher writes through the extension's MCP channel.
 - A seeded generator on the OTel Python SDK writes the Sample and an Oracle, the record of what was planted. Cookbook queries are tested against the Oracle.
 - Agent config for Claude Code as the reference agent; any MCP- or shell-capable agent works.
-- The browser page replays the ingest's own Cypher statements into Relate's WebAssembly build in a Web Worker, because the wasm build cannot open a `.rl` file (ADR-0005). A test checks the replayed graph answers every Cookbook query exactly like the ingested one.
+- The browser page rebuilds the graph by running the ingest's own Cypher statements in Relate's WebAssembly build in a Web Worker, because the wasm build cannot open a `.rl` file (ADR-0005). A test checks the rebuilt graph answers every Cookbook query exactly like the ingested one.
 
 ## Challenges
 

@@ -1,44 +1,10 @@
 from pathlib import Path
 
-from bench.report import (
-    after_fix_rows,
-    counted_trials,
-    missed_rows,
-    missing_in_langfuse_rows,
-    paired_rows,
-    question_rows,
-    results_rows,
-)
+import pytest
+from bench.questions import load_questions
+from bench.report import SYSTEM_LABELS, TRIALS_PER_QUESTION, counted_trials, figures, tables
 
 BENCHMARK_DOC = Path(__file__).parent.parent / "docs" / "benchmark.md"
-
-
-def _doc_lines() -> set[str]:
-    return set(BENCHMARK_DOC.read_text(encoding="utf-8").splitlines())
-
-
-def test_every_results_row_in_the_benchmark_doc_is_computed_from_the_raw_data() -> None:
-    rows = results_rows(counted_trials())
-    assert len(rows) == 6
-    assert set(rows) <= _doc_lines()
-
-
-def test_the_after_fix_rows_in_the_benchmark_doc_are_computed_from_the_raw_data() -> None:
-    assert set(after_fix_rows()) <= _doc_lines()
-
-
-def test_the_rows_without_the_questions_langfuse_lacks_data_for_match_the_raw_data() -> None:
-    rows = missing_in_langfuse_rows()
-    assert len(rows) == 7
-    assert set(rows) <= _doc_lines()
-
-
-def test_counted_trials_hold_three_trials_per_question_and_system() -> None:
-    trials = counted_trials()
-    keys = [(t["system"], t["question_id"], t["trial"]) for t in trials]
-    assert len(keys) == len(set(keys)) == 6 * 56 * 3
-
-
 WORKED_EXAMPLES = (
     "bug1-document",
     "bug2-traces",
@@ -52,20 +18,25 @@ WORKED_EXAMPLES = (
 )
 
 
-def test_every_worked_example_table_in_the_benchmark_doc_matches_the_raw_data() -> None:
-    trials = counted_trials()
-    lines = _doc_lines()
-    for question in WORKED_EXAMPLES:
-        assert set(question_rows(question, trials)) <= lines, question
+def _doc() -> str:
+    return BENCHMARK_DOC.read_text(encoding="utf-8")
 
 
-def test_the_table_of_missed_questions_lists_exactly_the_questions_some_system_missed() -> None:
-    rows = missed_rows(counted_trials())
-    assert len(rows) == 22
-    assert set(rows) <= _doc_lines()
+@pytest.mark.parametrize("table", tables(WORKED_EXAMPLES), ids=lambda t: t.splitlines()[2][:40])
+def test_each_table_in_the_benchmark_doc_is_exactly_the_one_computed_from_the_raw_data(
+    table: str,
+) -> None:
+    assert f"\n{table}\n\n" in _doc()
 
 
-def test_the_paired_rerun_rows_in_the_benchmark_doc_match_the_raw_data() -> None:
-    rows = paired_rows()
-    assert len(rows) == 4
-    assert set(rows) <= _doc_lines()
+@pytest.mark.parametrize("figure", figures(), ids=lambda f: f[:40])
+def test_each_figure_quoted_in_the_benchmark_doc_is_computed_from_the_raw_data(
+    figure: str,
+) -> None:
+    assert figure in _doc()
+
+
+def test_counted_trials_hold_every_question_for_every_system_the_same_number_of_times() -> None:
+    keys = [(t["system"], t["question_id"], t["trial"]) for t in counted_trials()]
+    expected = len(SYSTEM_LABELS) * len(load_questions()) * TRIALS_PER_QUESTION
+    assert len(keys) == len(set(keys)) == expected
