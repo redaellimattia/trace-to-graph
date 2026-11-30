@@ -5,6 +5,7 @@ from bench.report import (
     counted_trials,
     missed_rows,
     missing_in_langfuse_rows,
+    paired_rows,
     question_rows,
     results_rows,
 )
@@ -61,4 +62,10 @@ def test_every_worked_example_table_in_the_benchmark_doc_matches_the_raw_data() 
 def test_the_table_of_missed_questions_lists_exactly_the_questions_some_system_missed() -> None:
     rows = missed_rows(counted_trials())
     assert len(rows) == 22
+    assert set(rows) <= _doc_lines()
+
+
+def test_the_paired_rerun_rows_in_the_benchmark_doc_match_the_raw_data() -> None:
+    rows = paired_rows()
+    assert len(rows) == 4
     assert set(rows) <= _doc_lines()

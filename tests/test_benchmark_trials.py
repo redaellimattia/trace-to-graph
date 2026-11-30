@@ -217,6 +217,15 @@ def test_each_systems_store_line_names_its_store_and_gives_no_schema_hints(l3: S
         assert not any(w in line.lower() for w in ("table", "events_core", "schema", "node"))
 
 
+def test_the_claude_code_version_from_the_init_event_is_recorded(
+    tmp_path: Path, r1: System
+) -> None:
+    lines = [{**init_event(), "claude_code_version": "2.1.332"}, result_event(CORRECT)]
+
+    assert trial_with(tmp_path, r1, lines)[1].claude_code_version == "2.1.332"
+    assert trial_with(tmp_path, r1, good_run())[1].claude_code_version is None
+
+
 def test_a_correct_answer_is_scored_correct_and_usage_is_recorded(
     tmp_path: Path, r1: System
 ) -> None:

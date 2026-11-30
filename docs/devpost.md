@@ -62,7 +62,7 @@ A static page (GitHub Pages, no backend, link live once published) rebuilds the 
   | Relate CLI, sandboxed shell | 96% (100% after the fix) | 96% (100% after the fix) | $0.049 | 21.3 s |
   | Langfuse CLI, sandboxed shell | 89% | 95% | $0.070 | 34.2 s |
 
-  The lead that holds across the Benchmark is cost and speed; accuracy is close ([where the gap comes from](benchmark.md#where-the-accuracy-gap-comes-from)). Langfuse did as well or better inside single Traces.
+  The lead that holds across the Benchmark is cost and speed; accuracy is close ([where the gap comes from](benchmark.md#where-the-accuracy-gap-comes-from)). Langfuse did as well or better inside single Traces. Re-run together on the fixed graph, Relate through MCP got 100% against 92% for Langfuse's MCP server, or 100% against 97% without the three questions, at the same costs and times.
 - **Built (M8):** a Braintrust Adapter for `bt sync pull` rows, tested on fixtures; no Round Trip yet. A deterministic Mermaid renderer, so an Investigation Report's diagram can be redrawn exactly from its query, and an HTML view the agent opens after writing each report. The Sample's graph in the browser with Relate WebAssembly.
 - **Stretch (M8):** `--embed` vectors, datasets and experiments, a conventions metagraph.
 

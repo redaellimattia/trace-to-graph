@@ -28,7 +28,7 @@ uv run python -m bench.run --questions bug1-document --systems R1 --trials 3 \
   --model claude-sonnet-5-5 --budget-usd 0.5
 ```
 
-Defaults: all questions, `R1`, 3 Trials, model `haiku`, `--out bench/results/` (gitignored). Each run writes `trials-<time>.jsonl` with one record per Trial (outcome, parsed answer, tool calls, input, output and cache tokens, cost, duration, turns) and prints a summary. Raw transcripts are never written, because they contain local paths. Uses your existing Claude Code login; `relate` must be on `PATH`.
+Defaults: all questions, `R1`, 3 Trials, model `haiku`, `--out bench/results/` (gitignored). Each run writes `trials-<time>.jsonl` with one record per Trial (outcome, parsed answer, tool calls, input, output and cache tokens, cost, duration, turns, Claude Code version) and prints a summary. Raw transcripts are never written, because they contain local paths. Uses your existing Claude Code login; `relate` must be on `PATH`.
 
 Questions whose `systems` exclude the System (Similarity for R1) are recorded as `n/a` and not run.
 

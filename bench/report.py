@@ -16,6 +16,7 @@ COUNTED_FILES: dict[str, tuple[str, ...] | None] = {
     "fill-bug1-document.jsonl": None,
 }
 AFTER_FIX_FILE = "r1-all-gaps-fixed.jsonl"
+PAIRED_FILE = "paired-r1-l1.jsonl"
 SYSTEM_LABELS = {
     "R1": "R1, Relate MCP",
     "R1-sh": "R1-sh, Relate CLI, sandboxed shell",
@@ -115,6 +116,18 @@ def missing_in_langfuse_rows(data: Path = DATA) -> list[str]:
     return rows
 
 
+def paired_rows(data: Path = DATA) -> list[str]:
+    trials = _read(data / PAIRED_FILE)
+    systems = {"R1": SYSTEM_LABELS["R1"], "L1": SYSTEM_LABELS["L1"]}
+    return [
+        *(_results_row(label, _of(system, trials)) for system, label in systems.items()),
+        *(
+            _missing_in_langfuse_row(label, _of(system, trials))
+            for system, label in systems.items()
+        ),
+    ]
+
+
 def question_rows(question: str, trials: Sequence[Trial]) -> list[str]:
     rows = []
     for system in SYSTEM_LABELS:
@@ -153,3 +166,5 @@ if __name__ == "__main__":
     print("\n".join(after_fix_rows()))
     print()
     print("\n".join(missing_in_langfuse_rows()))
+    print()
+    print("\n".join(paired_rows()))

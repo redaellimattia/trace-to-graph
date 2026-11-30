@@ -20,7 +20,7 @@ Cost, time, tool calls and tokens are means per Trial. Tokens count input, outpu
 How to read it:
 
 - **Cost and speed, on every pair.** Through MCP, R1 costs a quarter of what L1 does (4.2 times cheaper), is 3 times faster and makes 3 times fewer tool calls. Through a sandboxed shell, R1-sh is 1.4 times cheaper than L2-sh and 1.6 times faster.
-- **Accuracy is close, and the gap comes from three questions.** R1 got 96% against 92% for L1, but 9 of L1's 12 misses are on three questions whose answer Langfuse's copy of the Sample does not hold as defined. Without them, L1 got 98% and R1 96%, or 99% after the Schema Gap fixes. See [Where the accuracy gap comes from](#where-the-accuracy-gap-comes-from). With one command, R1-cli against L2 is 94% against 86%, and more than half of L2's misses are give-ups.
+- **Accuracy is close, and the gap comes from three questions.** R1 got 96% against 92% for L1, but 9 of L1's 12 misses are on three questions whose answer Langfuse's copy of the Sample does not hold as defined. Without them, L1 got 98% and R1 96%, or 99% after the Schema Gap fixes. See [Where the accuracy gap comes from](#where-the-accuracy-gap-comes-from). A paired re-run of R1 and L1 on the fixed graph gave 100% against 92%, and 100% against 97% without the three ([R1 and L1 re-run together](#r1-and-l1-re-run-together)). With one command, R1-cli against L2 is 94% against 86%, and more than half of L2's misses are give-ups.
 - **Planted Bugs, the question this project is about.** Finding a cause across Traces: R1 and R1-sh 99 to 100%, Langfuse 83 to 94%. Most of that gap is `bug2-rate`; without it, R1 got 77/78 and L1 76/78. Here R1 costs $0.038 per Trial against $0.196 for L1 (5 times less) and takes 10.6 s against 37.5 s.
 - **Single Traces, where Langfuse won before the fix.** L1 got 48/48. All of R1's misses there came from two Schema Gaps; after fixing them, a full re-run of R1 got 48/48 too. See [After fixing the Schema Gaps](#after-fixing-the-schema-gaps).
 - **Aggregates are close, apart from two questions.** On the 8 aggregate questions other than `agg-ratings-per-reviewer` and `agg-cost-per-environment`, every System got 23 or 24 of 24. All 9 Langfuse answers to `agg-cost-per-environment` were slightly high (see [Aggregates](#aggregates)).
@@ -65,6 +65,25 @@ See [Aggregates](#aggregates) and the `bug2-rate` note below. The first is a los
 | L2, Langfuse CLI, one command | 136/159 (86%) | 135/150 (90%) | 66/78 (85%) |
 
 On those 50 questions, L1 was more accurate than R1 was before the fix. The difference in cost, time and tool calls does not depend on these three questions.
+
+### R1 and L1 re-run together
+
+On 2026-11-27, R1 and L1 were re-run together on the fixed graph: every question, 3 Trials each, with the same model, isolation and 4 Trials at once, on Claude Code 2.1.332. From this run on, each Trial records its Claude Code version. The per-Trial budget was $1.50 instead of $0.50, so that the budget does not decide an outcome.
+
+| System | All questions | Planted Bugs | Single Traces | Aggregates | Cost per Trial | Time per Trial | Tool calls | Tokens |
+|---|---|---|---|---|---|---|---|---|
+| R1, Relate MCP | 159/159 (100%) | 81/81 (100%) | 48/48 (100%) | 30/30 (100%) | $0.031 | 8.3 s | 3.0 | 32k |
+| L1, Langfuse MCP | 147/159 (92%) | 76/81 (94%) | 47/48 (98%) | 24/30 (80%) | $0.136 | 26.4 s | 9.5 | 360k |
+
+| System | All questions | Without those 3 | Planted Bugs without `bug2-rate` |
+|---|---|---|---|
+| R1, Relate MCP | 159/159 (100%) | 150/150 (100%) | 78/78 (100%) |
+| L1, Langfuse MCP | 147/159 (92%) | 146/150 (97%) | 75/78 (96%) |
+
+- **It reproduces the main run.** L1 got the same 147/159, at $0.136 per Trial against $0.135 and in 26.4 s against 27.0 s. R1 missed nothing.
+- **L1's misses** were again mostly the three questions: 3 on `agg-cost-per-environment`, 3 on `agg-ratings-per-reviewer` and 2 on `bug2-rate`. The other four were one each on `bug4-traces`, `bug5-services-of-track-shipment`, `cross-bugs-1-and-2` and `trace-span-count`.
+- **The higher budget helped L1 only.** Three correct L1 Trials cost more than $0.50 and would have been errors in the main run. No R1 Trial came close.
+- **A stopped L1-only re-run is not counted.** Earlier the same day, on the same Claude Code version with the $0.50 budget, it stopped at its $25 spending cap after 82 Trials. Its Trials cost 1.7 times as much as the same questions in the paired run, mostly in cache-write tokens, and 10 of them ended at the budget. The cause is not known. Its records are in the [raw data](#raw-data).
 
 ### Every question some System missed
 
@@ -119,7 +138,7 @@ Both MCP Systems use the platform's own server, with nothing of ours in between.
 - **Langfuse's data.** A disposable local Langfuse receives the Sample's Traces as OTLP and its Scores through the public API, the same Round Trip `dev/platforms/` tests. Langfuse therefore holds what an OTLP Export gives it. A Score's author and an exception's type are lost on the way (listed in `dev/platforms/README.md`).
 - **Same start for every System.** Each Trial is a headless `claude -p` in a new empty folder, with only its System's tools, no settings, skills, plugins, Cookbook or `AGENTS.md`, and the same neutral preamble plus one line naming the store. The sandboxed Systems cannot read the repository, the home directory or other Trials. A Trial whose tools differ from its System's is not scored; none did. Details in `bench/README.md`.
 - **What a coding agent has by default.** Langfuse's ClickHouse is not something an agent can reach on Langfuse Cloud, so SQL is not a System here; it is in the [appendix](#appendix-clickhouse-sql-self-hosted-only).
-- **Spend.** $78.09 in total, including the superseded calibration Trials, smoke tests, the `bug2-rate` investigation and the R1 re-run after the fix.
+- **Spend.** $129.18 in total. That includes the superseded calibration Trials, smoke tests, the `bug2-rate` investigation, the R1 re-run after the fix, the stopped L1-only re-run ($24.51) and the paired re-run ($26.58).
 
 ### Caveats
 
@@ -651,9 +670,11 @@ RETURN sv.name AS key, head(collect(DISTINCT c.attribute)) AS value
 | `r1-all-gaps-fixed.jsonl` | Trials 1 to 3 of every question on R1, on the graph with all three Schema Gaps fixed | In [After fixing](#after-fixing-the-schema-gaps) only |
 | `fill-bug1-document.jsonl` | Trial 1 of `bug1-document` for R1 (on the graph before the fix) and L1, run later because calibration skipped that question | Yes |
 | `investigate-bug2-rate.jsonl` | Trials 4 and 5 of `bug2-rate` on L1, run with their transcripts kept to find the cause of the repeated wrong answer | No |
+| `paired-r1-l1.jsonl` | Trials 1 to 3 of every question on R1 and L1, re-run together on the fixed graph | In [R1 and L1 re-run together](#r1-and-l1-re-run-together) only |
+| `l1-rerun-stopped.jsonl` | 82 L1 Trials from a re-run that stopped at its spending cap | No |
 | `smoke.jsonl`, `smoke-retry.jsonl` | Runner smoke tests | No |
 
-The R1-cli and L2 rows in `calibration.jsonl` are superseded because their first Bash allowlists were too narrow (L2's did not match the CLI's absolute path and allowed only `GET` commands), so many agents gave up. Each record has the question, System, Trial number, model, outcome and reason, the parsed answer, tool calls, input, output and cache tokens, cost, duration, turns, and any denied commands.
+The R1-cli and L2 rows in `calibration.jsonl` are superseded because their first Bash allowlists were too narrow (L2's did not match the CLI's absolute path and allowed only `GET` commands), so many agents gave up. Each record has the question, System, Trial number, model, outcome and reason, the parsed answer, tool calls, input, output and cache tokens, cost, duration, turns, and any denied commands; records from `paired-r1-l1.jsonl` on also carry the Claude Code version.
 
 ## How to regenerate
 

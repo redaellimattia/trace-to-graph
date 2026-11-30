@@ -42,6 +42,7 @@ class Trial:
     duration_seconds: float = 0.0
     turns: int = 0
     denied: list[str] = field(default_factory=list)
+    claude_code_version: str | None = None
 
     def to_json(self) -> dict[str, Any]:
         return asdict(self)
@@ -227,6 +228,7 @@ def run_trial(
     if init is None:
         trial.outcome, trial.reason = "isolation-failure", "no init event to verify isolation"
         return trial
+    trial.claude_code_version = init.get("claude_code_version")
     problem = _isolation_problem(init, system)
     if problem is not None:
         trial.outcome, trial.reason = "isolation-failure", problem
