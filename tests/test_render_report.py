@@ -8,7 +8,7 @@ from render_report import render
 
 ROOT = Path(__file__).parent.parent
 SCRIPT = ROOT / "sample/.claude/skills/trace-forensics/scripts/render_report.py"
-SAMPLE_REPORT = ROOT / "sample/investigations/2026-11-16-wrong-refund-answers.md"
+SAMPLE_REPORT = ROOT / "docs/examples/2026-11-16-wrong-refund-answers.md"
 
 REPORT = """# Why are refund answers wrong?
 

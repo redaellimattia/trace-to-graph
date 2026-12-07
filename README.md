@@ -29,7 +29,7 @@ Terms such as Trace, Span, Export, Adapter and Shared Entity are defined in [GLO
 |---|---|
 | [`sample/agent.rl`](sample/agent.rl) | The persistent Relate store: the Sample's graph, prebuilt |
 | [`sample/traces.jsonl`](sample/traces.jsonl), [`sample/scores.json`](sample/scores.json) | The Export and Scores it is built from |
-| [`sample/investigations/`](sample/investigations/) | Investigation Reports written by a coding agent |
+| `sample/investigations/` | Where the coding agent writes its Investigation Reports; empty in the repository |
 | [`site/graph.json`](site/graph.json) | The Cypher statements ingest writes for the Sample, which the browser page runs to rebuild the graph in memory |
 
 Inspect the store without a coding agent:
@@ -38,7 +38,7 @@ Inspect the store without a coding agent:
 cd sample && relate query -d agent.rl --read-only "MATCH (t:Trace) RETURN count(t) AS traces"
 ```
 
-## Quickstart
+## Setup and run
 
 You need `python3` (3.12 or newer), `git`, and a coding agent. No Docker, no Source Platform account and no API key beyond your coding agent's own. The extension uses only the Python standard library, so building it needs no `uv` and no `pip`.
 
@@ -109,7 +109,7 @@ Open `claude` in `sample/` and ask these. The Sample has 100 Traces over 7 days 
 | Which Tools are called from more than one Service? | `crm_lookup`, `search_kb` and `track_shipment`. Each is one Tool node fed by both Conventions. `issue_refund` and `send_receipt_sms` come from one Service only. |
 | Which payment processor handled the refunds in those Traces? | The graph cannot answer. This is a Schema Gap: there is no `Payment` node. A good agent says so instead of guessing. |
 
-[sample/investigations/2026-11-16-wrong-refund-answers.md](sample/investigations/2026-11-16-wrong-refund-answers.md) is an example Investigation Report for the first question.
+[docs/examples/2026-11-16-wrong-refund-answers.md](docs/examples/2026-11-16-wrong-refund-answers.md) is an example Investigation Report for the first question. It is kept out of `sample/investigations/`, because an agent that finds an earlier report there may copy it instead of querying the graph.
 
 ## Graph model
 
@@ -229,7 +229,7 @@ claude
 | `dev/platforms/` | Langfuse, Phoenix and an OTel Collector in Docker, for Round Trips and the Benchmark |
 | `sample/roundtrips/` | Exports pulled back from a real Langfuse and Phoenix, used by the equivalence tests |
 | `tests/` | Unit, equivalence and integration tests |
-| `docs/` | [Design](docs/design.md), [Benchmark](docs/benchmark.md), [ADRs](docs/adr/), [Devpost draft](docs/devpost.md) |
+| `docs/` | [Design](docs/design.md), [Benchmark](docs/benchmark.md), [ADRs](docs/adr/), [example report](docs/examples/), [Devpost draft](docs/devpost.md) |
 
 ## Dev platforms
 
