@@ -1,12 +1,12 @@
 # Devpost draft
 
-Project: trace-to-graph. Repository: `github.com/redaellimattia/trace-to-graph` (not published yet). Licence: Apache-2.0. The Sample is synthetic.
+Project: trace-to-graph. Repository: [github.com/redaellimattia/trace-to-graph](https://github.com/redaellimattia/trace-to-graph). Submission: [devpost.com/software/trace-to-graph](https://devpost.com/software/trace-to-graph). Demo video: [youtube.com/watch?v=05WlfSyM7zA](https://www.youtube.com/watch?v=05WlfSyM7zA). Licence: Apache-2.0. The Sample is synthetic.
 
-Items marked **planned** or **placeholder** are not done. Remove or update them before submitting; do not claim results that do not exist.
+This is the source of the submitted text; the Devpost page is the version judges read.
 
 ## Tagline
 
-Give your coding agent a connected graph of every Trace your agent produced, so it can answer why something went wrong.
+Turn every agent Trace into one Relate graph, so your coding agent can find why your agent misbehaved, across all Traces instead of one at a time.
 
 ## Inspiration
 
@@ -18,7 +18,7 @@ Trace UIs show one Trace at a time. Debugging an agent usually needs a question 
 
 The `sample/` folder holds a synthetic support agent: 100 Traces, two Services using different Conventions, and five Planted Bugs with a known answer. `cd sample && claude` works with no setup beyond installing `relate` and the extension.
 
-A static page (GitHub Pages, no backend, link live once published) rebuilds the same graph in the browser with Relate's WebAssembly build, runs the five Cookbook queries live, draws each Planted Bug's diagram and offers a Cypher box, so a judge can explore it without installing anything.
+A [static page](https://redaellimattia.github.io/trace-to-graph/) (GitHub Pages, no backend) rebuilds the same graph in the browser with Relate's WebAssembly build, runs the five Cookbook queries live, draws each Planted Bug's diagram and offers a Cypher box, so a judge can explore it without installing anything.
 
 ## How we built it
 
@@ -38,7 +38,7 @@ A static page (GitHub Pages, no backend, link live once published) rebuilds the 
 
 ## Accomplishments
 
-- A working path from Export to graph to an agent-written Investigation Report, verified from a fresh local clone with isolated Relate config, no Docker and no Source Platform account. The repository is not published yet, so the `--github` install path is untested.
+- A working path from Export to graph to an agent-written Investigation Report, verified from a fresh clone of the public repository with isolated Relate config, no Docker and no Source Platform account. No GitHub Release is published, so `relate extension install --github` is not offered.
 - Five Planted Bugs, each answered by a Cookbook query that matches the Oracle.
 - Ingestion that reports skipped records and unmapped attribute keys instead of failing quietly.
 - Round Trips through a real local Langfuse and Phoenix: the Sample sent in and exported back builds the same graph as the OTLP Sample, apart from what each platform loses on the way, and equivalence tests check it.
@@ -68,15 +68,15 @@ A static page (GitHub Pages, no backend, link live once published) rebuilds the 
 
 ## Judging criteria
 
-The five criteria are weighted equally.
+Weights are from the hackathon rules.
 
 | Criterion | How the project answers it |
 |---|---|
-| Creativity | "OTLP into a graph" has prior art (below); we do not claim novelty there. The angle is agent-first forensics with a skill, Cookbook and checkable Planted Bugs, measured against the incumbent trace platform. |
-| Usefulness | One user (an agent developer debugging locally) and one problem (why, across Traces). The Benchmark measures it: through MCP, accuracy close to Langfuse's MCP server at a quarter of the cost and 3 times the speed. |
-| Completeness | End to end today: OTLP in both Conventions, Scores sidecar, five Planted Bugs answered correctly, agent skill and example report. Langfuse and Phoenix Exports ingest with equivalence tests; Braintrust Exports ingest with fixture tests, without a Round Trip. A fresh-clone check of the setup steps (local, not yet from a published release). |
-| Clarity | README setup without Docker, committed Sample and prebuilt graph, Investigation Reports with a Mermaid diagram, opened as an HTML page, the graph explorable in the browser with nothing installed, design doc, ADRs and a glossary. |
-| Effective use of connected context | Shared Entities connect Traces across Services and Conventions; a typed graph with keys; a full-text index; ships as a Relate extension; agents use Relate's MCP server and CLI read-only; the same graph runs in the browser on Relate's WebAssembly build. |
+| Creativity (10) | "OTLP into a graph" has prior art (below); we do not claim novelty there. The angle is agent-first forensics with a skill, Cookbook and checkable Planted Bugs, measured against the incumbent trace platform. |
+| Usefulness (20) | One user (an agent developer debugging locally) and one problem (why, across Traces). The Benchmark measures it: through MCP, accuracy close to Langfuse's MCP server at a quarter of the cost and 3 times the speed. |
+| Functionality (25) | End to end today: OTLP in both Conventions, Scores sidecar, five Planted Bugs answered correctly, agent skill and example report. Langfuse and Phoenix Exports ingest with equivalence tests; Braintrust Exports ingest with fixture tests, without a Round Trip. A fresh-clone check of the setup steps from the public repository. |
+| Documentation (15) | README setup without Docker, committed Sample and prebuilt graph, Investigation Reports with a Mermaid diagram, opened as an HTML page, the graph explorable in the browser with nothing installed, design doc, ADRs and a glossary. |
+| Relate and connected context (30) | Shared Entities connect Traces across Services and Conventions; a typed graph with keys; a full-text index; ships as a Relate extension; agents use Relate's MCP server and CLI read-only; the same graph runs in the browser on Relate's WebAssembly build. |
 
 ## Prior art
 
@@ -88,5 +88,5 @@ The five criteria are weighted equally.
 
 - **Relate:** single-file store, an extension run by `relate run`, a graph type with keys, a full-text index, the MCP server and `relate query --json` (read-only), the `relate-db` Python library in tests, and the WebAssembly build `@relate/relate-wasm` (in memory, in a Web Worker) for the browser page.
 - **Third-party tools:** Python (standard library), OpenTelemetry Python SDK (generator only), Langfuse, Phoenix and an OTel Collector in Docker (Round Trips and the Benchmark only), uv, pytest, ruff, pyright. Mermaid (report pages and the browser page) and Relate's WebAssembly build (browser page) load from jsDelivr.
-- **AI tools:** Claude Code wrote most of the code, tests and docs, directed and reviewed by the maintainer. Claude Code with Sonnet 5.5 is also the coding agent in the Sample, the demo and the Benchmark.
+- **AI tools:** Claude Code wrote most of the code, tests and docs, directed and reviewed by the maintainer. Claude Code with Sonnet 5.5 is also the coding agent in the Sample, the demo video and the Benchmark.
 - **Reused code:** none; the project was started on 2026-11-16.

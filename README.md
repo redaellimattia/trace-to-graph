@@ -6,7 +6,9 @@ Built for the [Relate hackathon](https://relate.devpost.com/). It ships as a [Re
 
 ![The browser page answering Planted Bug 1: the Cookbook query's live result and the diagram from thumbs-down Scores to the outdated refund Document](docs/images/hero.png)
 
-**Try it without installing anything:** [the Sample's graph in your browser](https://redaellimattia.github.io/trace-to-graph/), rebuilt by Relate's WebAssembly build, with the five Planted Bugs answered live and a Cypher box. The page goes live when the repository is public; until then, [run it locally](#the-browser-page).
+**Try it without installing anything:** [the Sample's graph in your browser](https://redaellimattia.github.io/trace-to-graph/), rebuilt by Relate's WebAssembly build, with the five Planted Bugs answered live and a Cypher box. To serve it yourself, see [The browser page](#the-browser-page).
+
+**Demo video (1:47):** [youtube.com/watch?v=05WlfSyM7zA](https://www.youtube.com/watch?v=05WlfSyM7zA). **Devpost:** [devpost.com/software/trace-to-graph](https://devpost.com/software/trace-to-graph).
 
 ## Use case
 
@@ -73,11 +75,7 @@ relate query -d sample/agent.rl --read-only --json "MATCH (t:Trace) RETURN count
 
 ### Installing from GitHub
 
-Once a release is tagged, this replaces step 2 and needs no clone. This path is not tested yet.
-
-```bash
-relate extension install trace-to-graph --github redaellimattia/trace-to-graph@<tag>
-```
+`relate extension install --github` needs a GitHub Release with a packaged tarball. None is published yet, so install from a clone as in step 2.
 
 ### Things that trip people up
 
@@ -89,7 +87,7 @@ relate extension install trace-to-graph --github redaellimattia/trace-to-graph@<
 
 ### Other coding agents
 
-Any agent that speaks MCP or can run a shell command works, such as Codex, Cursor, Goose or opencode. Claude Code is the reference agent: the Sample's configuration, the demo and the Benchmark use it. For other agents, [sample/AGENTS.md](sample/AGENTS.md) gives the MCP and CLI commands. In short:
+Any agent that speaks MCP or can run a shell command works, such as Codex, Cursor, Goose or opencode. Claude Code is the reference agent: the Sample's configuration, the [demo video](https://www.youtube.com/watch?v=05WlfSyM7zA) and the Benchmark use it. For other agents, [sample/AGENTS.md](sample/AGENTS.md) gives the MCP and CLI commands. In short:
 
 - MCP: `relate serve --mcp stdio --database agent.rl --read-only` (tools `get_schema` and `read_cypher`), started from `sample/`.
 - CLI: `relate query -d agent.rl --read-only --json "<cypher>"`.
