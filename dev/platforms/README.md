@@ -82,7 +82,7 @@ The Round Trip checks Trace trees and Scores through the API; screenshots have t
    - `trace-tree-failed-span`: a single Trace tree with the failed Span highlighted.
    - `agg-cost-dashboard`: the dashboard showing cost by Model.
    - `agg-users-page`: the Users page sorted by Trace count.
-6. Save under `bench/screenshots/` for the Benchmark write-up.
+6. Save under `bench/screenshots/`, where the current ones (Langfuse 4.80.0) are.
 
 ## Langfuse Adapter: known gaps against OTLP
 

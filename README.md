@@ -4,6 +4,8 @@ Turn exported agent Traces into one connected graph, so your coding agent can an
 
 Built for the [Relate hackathon](https://relate.devpost.com/). It ships as a [Relate](https://github.com/relatedb/relate) extension: `relate run trace-to-graph` reads any OpenTelemetry Export using the OpenInference or OTel GenAI Conventions, plus native Langfuse, Phoenix and Braintrust Exports, and writes a single `.rl` graph file. The sample data is synthetic.
 
+![The browser page answering Planted Bug 1: the Cookbook query's live result and the diagram from thumbs-down Scores to the outdated refund Document](docs/images/hero.png)
+
 **Try it without installing anything:** [the Sample's graph in your browser](https://redaellimattia.github.io/trace-to-graph/), rebuilt by Relate's WebAssembly build, with the five Planted Bugs answered live and a Cypher box. The page goes live when the repository is public; until then, [run it locally](#the-browser-page).
 
 ## Use case

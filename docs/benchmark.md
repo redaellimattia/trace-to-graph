@@ -165,7 +165,7 @@ Every expected answer is computed from the generator's own records (its plans, i
 
 ## Worked examples
 
-Each example shows the question, the Langfuse UI steps, the Langfuse public API calls, the Cypher, and what happened in the Trials. The ClickHouse SQL for each is in the [appendix](#appendix-clickhouse-sql-self-hosted-only). UI steps are written from Langfuse's documentation and are marked to be confirmed when the screenshots are taken. Cypher files that take a `$trace_id` parameter are shown as stored; the question names the id.
+Each example shows the question, the Langfuse UI steps, the Langfuse public API calls, the Cypher, and what happened in the Trials. The ClickHouse SQL for each is in the [appendix](#appendix-clickhouse-sql-self-hosted-only). UI steps were checked in the pinned Langfuse 4.80.0 with the Sample loaded, and the screenshots come from that check. Its Tracing page lists observations, not Traces, and the Sample's dates (March 2025) need a calendar date range. Cypher files that take a `$trace_id` parameter are shown as stored; the question names the id.
 
 "In the Trials" gives, per System, correct Trials, then mean tool calls, cost and time per Trial.
 
@@ -177,13 +177,13 @@ Question `bug1-document`: Several users gave thumbs-down feedback. Which Documen
 
 Expected answer (from the Oracle): `{"document": "kb/refund-policy-2023", "thumbs_down_rate": 0.8333}`
 
-**Langfuse UI** (steps written from the Langfuse documentation, to be confirmed in the screenshot pass)
+**Langfuse UI**
 
-1. Open the Traces table and filter on the Score `user_feedback` equal to 0 (the Scores filter in the filter sidebar). 18 Traces remain.
-2. Open each Trace, expand its retrieval Span (`retrieve`) and read the retrieved Document ids in the input or metadata.
+1. In Tracing, filter Numeric Scores `user_feedback` equal to 0 and Is Root Observation to True (the search `scores.user_feedback:0 isRootObservation:true`). 18 Traces remain; the Score shows as `false`.
+2. Open each Trace, select its `retrieve` observation and read the Document ids in its Metadata, under `attributes.retrieval.documents.N.document.id`.
 3. Tally the Documents on paper. To get a rate, repeat step 2 for the Traces that retrieved each candidate Document without a thumbs-down, which means opening most of the 100 Traces.
 
-> **Screenshot placeholder** `bench/screenshots/bug1-traces-filtered.png`: the Traces table filtered to `user_feedback` = 0, with the Scores column and the filter sidebar visible
+![Langfuse Tracing filtered to `user_feedback` = 0 and root observations: 18 Traces, with the filter sidebar and the `user_feedback` column](../bench/screenshots/bug1-traces-filtered.png)
 
 **Langfuse public API**
 
@@ -219,7 +219,7 @@ Every System named the right Document. The two Langfuse misses got the rate wron
 
 **Verdict.** The graph wins. The Document is a node with an edge to every Span that retrieved it, so the question is one pattern; through Langfuse it is a join the agent writes by hand.
 
-> **Screenshot placeholder** `bench/screenshots/bug1-trace-tree.png`: one Bug 1 Trace (refund, thumbs-down) opened, with the `retrieve` Span selected and the three Document ids in its metadata; the attached `user_feedback` Score visible
+![A Bug 1 Trace with its `retrieve` observation selected: three Document ids in its Metadata, and the `user_feedback` Score at the top](../bench/screenshots/bug1-trace-tree.png)
 
 ### Planted Bug 2: Prompt Version v2 makes `search_kb` loop
 
@@ -227,13 +227,13 @@ Question `bug2-traces`: Which Traces call search_kb in a loop?
 
 Expected answer (from the Oracle): `{"traces": ["41870bc726ba78766fd07e1e76b571ae", "8caac4ec16889c3f18a9686b2312af2b", "af05e8119e251039ac2aa9ab7a486fda", "b7a1a8e2c0cc44e9f3f742e8f573b ...}`
 
-**Langfuse UI** (steps written from the Langfuse documentation, to be confirmed in the screenshot pass)
+**Langfuse UI**
 
-1. In the Traces table, there is no column for how many times a Tool was called, so open Traces one at a time (or filter by Tag `refund` to narrow) and count `search_kb` observations in the tree.
-2. Note the Prompt Version on the answering generation (Langfuse's own prompt linking is empty here because the Spans carry the version as an attribute, so it is in the metadata).
+1. Tracing has no column for how many times a Tool was called, so open Traces one at a time and count the `search_kb` observations in the tree.
+2. Select the answering generation (`answer`) and read the Prompt Version in its Metadata, `attributes.llm.prompt_template.version`. Langfuse's own prompt linking is empty here because the Spans carry the version as an attribute.
 3. Repeat for enough Traces to see that the loops sit on one version.
 
-> **Screenshot placeholder** `bench/screenshots/bug2-trace-search-loop.png`: a looping Trace tree with several consecutive `search_kb` observations under the root
+![A Bug 2 Trace with five `search_kb` calls, and Prompt Version `v2` in the `answer` generation's Metadata](../bench/screenshots/bug2-trace-search-loop.png)
 
 **Langfuse public API**
 
@@ -274,13 +274,13 @@ Question `bug3-extra-cost`: How much extra cost did that failure add in total?
 
 Expected answer (from the Oracle): `{"extra_cost": 0.88704}`
 
-**Langfuse UI** (steps written from the Langfuse documentation, to be confirmed in the screenshot pass)
+**Langfuse UI**
 
-1. Filter the Traces table by level `ERROR` (observation level) to find the 13 failed Spans, then open each Trace.
-2. In each tree, add up the cost of the failed `crm_lookup` Span's children by hand (two `retry crm_lookup` chains with one generation each, and a `fallback_answer` generation). Langfuse shows a cost per observation and per Trace, but not per subtree.
-3. Group by message by eye: timeouts versus connection resets.
+1. In Tracing, filter by level `ERROR` (`level:ERROR`) to find the 13 failed observations, all `crm_lookup`, then open each Trace.
+2. In 9 of them the failed observation has children: two `retry crm_lookup` chains with one `retry_plan` generation each, and a `fallback_answer` generation. Add up their cost by hand; Langfuse shows a cost per observation and per Trace, but not per subtree.
+3. Group by the error message, shown at the top of the failed observation's Preview: timeouts versus connection resets.
 
-> **Screenshot placeholder** `bench/screenshots/bug3-trace-error.png`: a Bug 3 Trace tree with the failed `crm_lookup` observation selected, its ERROR level and status message visible, and its retry and fallback children expanded
+![A Bug 3 Trace with the failed `crm_lookup` selected: its timeout message, two retry chains and the fallback answer](../bench/screenshots/bug3-trace-error.png)
 
 **Langfuse public API**
 
@@ -317,13 +317,13 @@ Question `bug4-release-environment-segment`: Some Traces are routed to the expen
 
 Expected answer (from the Oracle): `{"environment": "production-eu", "release": "2.4.0", "segment": "plan:enterprise"}`
 
-**Langfuse UI** (steps written from the Langfuse documentation, to be confirmed in the screenshot pass)
+**Langfuse UI**
 
-1. In the Traces table, filter by Model `claude-opus-4` (or look at the Models column), then compare the Release (`version`), Environment and Tags of those 17 Traces.
+1. In Tracing, filter Provided Model Name to `claude-opus-4` and Name to `answer`, one generation per Trace: 17 Traces. Each row shows the Environment and the Release (in the Version column; Langfuse's Release column is empty here), but Trace Tags show only on root observations, so the Tags need each Trace opened.
 2. To decide which combination is the culprit and not a decoy, repeat with the Tag `plan:enterprise`, each Environment and each Release, comparing counts.
 3. Langfuse dashboards can chart cost by Model and filter by Tag, Release and Environment, but each combination is a separate chart or filter.
 
-> **Screenshot placeholder** `bench/screenshots/bug4-traces-by-model.png`: the Traces table filtered to Model `claude-opus-4` with Release, Environment and Tags columns visible
+![Tracing filtered to `claude-opus-4` `answer` generations: 17 Traces with Environment and Version; Trace Tags and Release are empty on these rows](../bench/screenshots/bug4-traces-by-model.png)
 
 **Langfuse public API**
 
@@ -363,12 +363,12 @@ Question `bug5-shared-tools`: Which Tools are called from more than one Service?
 
 Expected answer (from the Oracle): `{"tools": ["crm_lookup", "search_kb", "track_shipment"]}`
 
-**Langfuse UI** (steps written from the Langfuse documentation, to be confirmed in the screenshot pass)
+**Langfuse UI**
 
-1. The Traces and observations tables list Tool Spans by name, but there is no Tool entity and no per-Tool page. Filter observations of type Tool and read the names.
-2. To know which Service a Tool belongs to, open an observation and read `resourceAttributes.service.name` in its metadata, for each Tool and each Service.
+1. Filter Tracing to type Tool and read the names. There is no Tool entity and no per-Tool page, and Langfuse lists `execute_tool crm_lookup` Spans as `crm_lookup`, so both Conventions look the same in the table.
+2. To know which Service a Tool belongs to and which Convention it uses, open an observation and read `resourceAttributes.service.name` and `attributes.tool.name` or `attributes.gen_ai.tool.name` in its Metadata, for each Tool and each Service.
 
-> **Screenshot placeholder** `bench/screenshots/bug5-tool-observations.png`: the observations table filtered to type Tool, with an observation's metadata showing the `attributes.tool.name` key for one Service and `attributes.gen_ai.tool.name` for the other
+![`crm_lookup` from support-mobile with `attributes.gen_ai.tool.name`, beside `crm_lookup` from support-web with `attributes.tool.name`](../bench/screenshots/bug5-tool-observations.png)
 
 **Langfuse public API**
 
@@ -404,12 +404,12 @@ Question `cross-bugs-1-and-2`: Which Traces are hit by both Problem A and Proble
 
 Expected answer (from the Oracle): `{"traces": ["8caac4ec16889c3f18a9686b2312af2b", "ba4c42b5cd0b6c9ede4bb0922aa15b49"]}`
 
-**Langfuse UI** (steps written from the Langfuse documentation, to be confirmed in the screenshot pass)
+**Langfuse UI**
 
 1. Do Bug 1 and Bug 2 as above, writing down the affected Trace ids for each.
 2. Intersect the two lists by hand.
 
-> **Screenshot placeholder** `bench/screenshots/cross-hit-traces.png`: one Trace that is hit by two Planted Bugs (for example Trace `8caac4ec...`), showing the outdated Document and the repeated `search_kb` observations
+![Trace `8caac4ec...`: `retrieve` selected with `kb/refund-policy-2023`, four `search_kb` calls, and a failed `crm_lookup` with retries](../bench/screenshots/cross-hit-traces.png)
 
 **Langfuse public API**
 
@@ -480,12 +480,12 @@ Question `trace-path-to-failed-span`: What is the path from the root Span to the
 
 Expected answer (from the Oracle): `{"path": ["support_agent", "crm_lookup"]}`
 
-**Langfuse UI** (steps written from the Langfuse documentation, to be confirmed in the screenshot pass)
+**Langfuse UI**
 
-1. Search for the Trace id in the Traces table and open it.
-2. In the tree view, find the observation with the red ERROR level and read its ancestors up the indentation.
+1. Open the Trace by its id.
+2. In the tree, find the observation with the Error badge and read its ancestors up the indentation.
 
-> **Screenshot placeholder** `bench/screenshots/trace-tree-failed-span.png`: a single Trace tree with the failed Span highlighted and its ancestors visible
+![Trace `832ddce8...`: the failed `crm_lookup` under the root `support_agent`, selected with its timeout message](../bench/screenshots/trace-tree-failed-span.png)
 
 **Langfuse public API**
 
@@ -522,12 +522,12 @@ Question `agg-cost-per-model`: What did each of the Models claude-sonnet-4 and c
 
 Expected answer (from the Oracle): `{"claude-opus-4": 1.57692, "claude-sonnet-4": 0.423522}`
 
-**Langfuse UI** (steps written from the Langfuse documentation, to be confirmed in the screenshot pass)
+**Langfuse UI**
 
-1. Open Dashboards and the Langfuse cost-by-Model chart (or create a custom widget on the observations view with metric total cost, grouped by Model).
-2. Read the two totals.
+1. Open Dashboards, then the Langfuse Cost Dashboard, and set the date range. Its Cost by Model Name chart has one bar per Model.
+2. Hover each bar to read its total.
 
-> **Screenshot placeholder** `bench/screenshots/agg-cost-dashboard.png`: the Langfuse dashboard showing cost by Model (claude-sonnet-4 and claude-opus-4)
+![The Langfuse Cost Dashboard: Cost by Model Name, with `claude-opus-4` at $1.57692](../bench/screenshots/agg-cost-dashboard.png)
 
 **Langfuse public API**
 
@@ -560,12 +560,12 @@ Question `agg-top-users`: Which 5 Users produced the most Traces?
 
 Expected answer (from the Oracle): `{"users": ["cust-1000", "cust-1085", "cust-1391", "cust-1238", "cust-1306"]}`
 
-**Langfuse UI** (steps written from the Langfuse documentation, to be confirmed in the screenshot pass)
+**Langfuse UI**
 
-1. Open the Users page, which lists each User with its Trace count, and sort by Traces descending.
-2. Read the first five; break ties by user id by hand.
+1. Open Users, which lists each User with a Trace Count, sorted by it descending.
+2. Read the first five; break ties by user id by hand (Langfuse lists `cust-1391` before `cust-1085`, both with 7 Traces).
 
-> **Screenshot placeholder** `bench/screenshots/agg-users-page.png`: the Users page sorted by Trace count
+![The Users page sorted by Trace Count](../bench/screenshots/agg-users-page.png)
 
 **Langfuse public API**
 
