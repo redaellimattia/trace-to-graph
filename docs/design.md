@@ -181,7 +181,7 @@ Each milestone is one PR into `main`, and `main` always has a working state.
 | M1 | Core | Span Record, OTLP Adapter (both Conventions), graph builder, graph type, extension. Adapter and graph tests pass. |
 | M2 | Sample | Generator with the five Planted Bugs, the Oracle, committed OTLP Sample and `agent.rl` |
 | M3 | Agent path | `sample/` config, the `trace-forensics` skill and Cookbook, Investigation Reports with Mermaid. Cookbook tests pass. |
-| M4 | Submittable | README quickstart, demo script, Devpost draft |
+| M4 | Submittable | README quickstart, Devpost draft |
 | M5 | Langfuse | Langfuse Adapter, Score and Person nodes, Round Trips through Langfuse and Phoenix, equivalence tests |
 | M6 | Benchmark stage 1 | Written comparison over about 50 questions |
 | M7 | Benchmark stage 2 | Trial runner, results for R1, R1-sh, R1-cli, L1, L2-sh, L2 |

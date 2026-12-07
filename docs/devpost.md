@@ -75,7 +75,7 @@ The five criteria are weighted equally.
 | Creativity | "OTLP into a graph" has prior art (below); we do not claim novelty there. The angle is agent-first forensics with a skill, Cookbook and checkable Planted Bugs, measured against the incumbent trace platform. |
 | Usefulness | One user (an agent developer debugging locally) and one problem (why, across Traces). The Benchmark measures it: through MCP, accuracy close to Langfuse's MCP server at a quarter of the cost and 3 times the speed. |
 | Completeness | End to end today: OTLP in both Conventions, Scores sidecar, five Planted Bugs answered correctly, agent skill and example report. Langfuse and Phoenix Exports ingest with equivalence tests; Braintrust Exports ingest with fixture tests, without a Round Trip. A fresh-clone check of the quickstart (local, not yet from a published release). |
-| Clarity | README quickstart without Docker, committed Sample and prebuilt graph, Investigation Reports with a Mermaid diagram, opened as an HTML page, the graph explorable in the browser with nothing installed, design doc, ADRs and a glossary. Demo video: **placeholder**. |
+| Clarity | README quickstart without Docker, committed Sample and prebuilt graph, Investigation Reports with a Mermaid diagram, opened as an HTML page, the graph explorable in the browser with nothing installed, design doc, ADRs and a glossary. |
 | Effective use of connected context | Shared Entities connect Traces across Services and Conventions; a typed graph with keys; a full-text index; ships as a Relate extension; agents use Relate's MCP server and CLI read-only; the same graph runs in the browser on Relate's WebAssembly build. |
 
 ## Prior art

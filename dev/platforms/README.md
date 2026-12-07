@@ -15,7 +15,6 @@ Real Source Platforms (Langfuse and Phoenix) and an OTel Collector, run locally 
 | `roundtrip.py` | The whole Round Trip in one command |
 | `langfuse_trials.py` | Runs Benchmark Trials, bringing up and always tearing down a disposable Langfuse for the Langfuse Systems (see `bench/README.md`) |
 | `langfuse_sql.py` | Runs the Benchmark's ClickHouse SQL (`bench/clickhouse/`) on a disposable Langfuse holding the Sample; `PYTHONPATH=. uv run python dev/platforms/langfuse_sql.py` |
-| `demo_langfuse_pane.py` | Sets up the Langfuse pane of the side-by-side demo ([docs/demo-script.md](../../docs/demo-script.md)): Langfuse's MCP server with read-only tools, the key read from the environment at launch |
 
 ## Commands
 

@@ -227,7 +227,7 @@ claude
 | `dev/platforms/` | Langfuse, Phoenix and an OTel Collector in Docker, for Round Trips and the Benchmark |
 | `sample/roundtrips/` | Exports pulled back from a real Langfuse and Phoenix, used by the equivalence tests |
 | `tests/` | Unit, equivalence and integration tests |
-| `docs/` | [Design](docs/design.md), [Benchmark](docs/benchmark.md), [ADRs](docs/adr/), [demo script](docs/demo-script.md), [Devpost draft](docs/devpost.md) |
+| `docs/` | [Design](docs/design.md), [Benchmark](docs/benchmark.md), [ADRs](docs/adr/), [Devpost draft](docs/devpost.md) |
 
 ## Dev platforms
 
