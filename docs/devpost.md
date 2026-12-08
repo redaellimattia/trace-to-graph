@@ -18,11 +18,13 @@ Trace UIs show one Trace at a time. Debugging an agent usually needs a question 
 
 The `sample/` folder holds a synthetic support agent: 100 Traces, two Services using different Conventions, and five Planted Bugs with a known answer. `cd sample && claude` works with no setup beyond installing `relate` and the extension.
 
+To check the answers without an agent or a Claude login, `python3 scripts/answer_planted_bugs.py` runs the Cookbook queries and prints all six suggested answers, the Schema Gap one included. Add `--mcp` to ask through `relate serve --mcp stdio --read-only`, the same server and `read_cypher` tool the coding agent uses.
+
 A [static page](https://redaellimattia.github.io/trace-to-graph/) (GitHub Pages, no backend) rebuilds the same graph in the browser with Relate's WebAssembly build, runs the five Cookbook queries live, draws each Planted Bug's diagram and offers a Cypher box, so a judge can explore it without installing anything.
 
 ## How we built it
 
-- A stdlib-only Python Relate extension (ADR-0001), so judges install only `relate` and `python3`.
+- A stdlib-only Python Relate extension (ADR-0001), so judges install only `relate` and Python 3.12 or newer. If `python3` is older, the extension finds `python3.12` or later by itself.
 - Adapters turn each Export record into one platform-independent Span Record; the graph builder knows nothing about Source Platforms (ADR-0002).
 - A Relate graph type with keys, and batched Cypher writes through the extension's MCP channel.
 - A seeded generator on the OTel Python SDK writes the Sample and an Oracle, the record of what was planted. Cookbook queries are tested against the Oracle.
@@ -53,7 +55,7 @@ A [static page](https://redaellimattia.github.io/trace-to-graph/) (GitHub Pages,
 ## What's next
 
 - **Built (M5):** Langfuse Adapter, Scores and Persons from a real Source Platform's Export, Round Trips through Langfuse and Phoenix with equivalence tests.
-- **Built (M6, M7):** a Benchmark of 53 questions, 3 Trials each, Claude Code with Sonnet 5.5, scored exactly against the generator's records ([docs/benchmark.md](benchmark.md)):
+- **Built (M6, M7):** a Benchmark of 53 questions, 3 Trials each, Claude Code with Sonnet 5.5, scored exactly against the generator's records ([docs/benchmark.md](https://github.com/redaellimattia/trace-to-graph/blob/main/docs/benchmark.md)):
 
   | System | Accuracy | Without 3 questions Langfuse lacks the data for | Cost per question | Time per question |
   |---|---|---|---|---|
@@ -62,7 +64,7 @@ A [static page](https://redaellimattia.github.io/trace-to-graph/) (GitHub Pages,
   | Relate CLI, sandboxed shell | 96% (100% after the fix) | 96% (100% after the fix) | $0.049 | 21.3 s |
   | Langfuse CLI, sandboxed shell | 89% | 95% | $0.070 | 34.2 s |
 
-  The lead that holds across the Benchmark is cost and speed; accuracy is close ([where the gap comes from](benchmark.md#where-the-accuracy-gap-comes-from)). Langfuse did as well or better inside single Traces. Re-run together on the fixed graph, Relate through MCP got 100% against 92% for Langfuse's MCP server, or 100% against 97% without the three questions, at the same costs and times.
+  Through MCP, Relate matched Langfuse's own MCP server on accuracy (96% against 92%) at a quarter of the cost per question, and was 3 times faster. Most of the accuracy gap is three questions Langfuse's copy of the Sample cannot answer as defined ([where the gap comes from](https://github.com/redaellimattia/trace-to-graph/blob/main/docs/benchmark.md#where-the-accuracy-gap-comes-from)). Langfuse did as well or better inside single Traces. Re-run together on the fixed graph, Relate through MCP got 100% against 92% for Langfuse's MCP server, or 100% against 97% without the three questions, at the same costs and times.
 - **Built (M8):** a Braintrust Adapter for `bt sync pull` rows, tested on fixtures; no Round Trip yet. A deterministic Mermaid renderer, so an Investigation Report's diagram can be redrawn exactly from its query, and an HTML view the agent opens after writing each report. The Sample's graph in the browser with Relate WebAssembly.
 - **Stretch (M8):** `--embed` vectors, datasets and experiments, a conventions metagraph.
 
@@ -73,8 +75,8 @@ Weights are from the hackathon rules.
 | Criterion | How the project answers it |
 |---|---|
 | Creativity (10) | "OTLP into a graph" has prior art (below); we do not claim novelty there. The angle is agent-first forensics with a skill, Cookbook and checkable Planted Bugs, measured against the incumbent trace platform. |
-| Usefulness (20) | One user (an agent developer debugging locally) and one problem (why, across Traces). The Benchmark measures it: through MCP, accuracy close to Langfuse's MCP server at a quarter of the cost and 3 times the speed. |
-| Functionality (25) | End to end today: OTLP in both Conventions, Scores sidecar, five Planted Bugs answered correctly, agent skill and example report. Langfuse and Phoenix Exports ingest with equivalence tests; Braintrust Exports ingest with fixture tests, without a Round Trip. A fresh-clone check of the setup steps from the public repository. |
+| Usefulness (20) | One user (an agent developer debugging locally) and one problem (why, across Traces). The Benchmark measures it: through MCP, Relate matched Langfuse's MCP server on accuracy at a quarter of the cost and 3 times the speed. |
+| Functionality (25) | End to end today: OTLP in both Conventions, Scores sidecar, five Planted Bugs answered correctly, agent skill and example report. Langfuse and Phoenix Exports ingest with equivalence tests; Braintrust Exports ingest with fixture tests, without a Round Trip. A fresh-clone check of the setup steps from the public repository, a no-login script that prints every answer through the CLI or MCP, and an install from the v0.1.0 GitHub Release. |
 | Documentation (15) | README setup without Docker, committed Sample and prebuilt graph, Investigation Reports with a Mermaid diagram, opened as an HTML page, the graph explorable in the browser with nothing installed, design doc, ADRs and a glossary. |
 | Relate and connected context (30) | Shared Entities connect Traces across Services and Conventions; a typed graph with keys; a full-text index; ships as a Relate extension; agents use Relate's MCP server and CLI read-only; the same graph runs in the browser on Relate's WebAssembly build. |
 
