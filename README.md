@@ -54,7 +54,7 @@ cd sample && relate query -d agent.rl --read-only "MATCH (t:Trace) RETURN count(
 
 ## Setup and run
 
-You need Python 3.12 or newer on PATH (as `python3`, or as `python3.12` or later next to an older `python3`), `git`, and a coding agent. `scripts/build_extension.py` and `scripts/answer_planted_bugs.py` also run on an older `python3`. No Docker, no Source Platform account and no API key beyond your coding agent's own. The extension uses only the Python standard library, so building it needs no `uv` and no `pip`.
+You need Python 3.12 or newer, `git`, and a coding agent. If your `python3` is older, the extension finds `python3.12` or later by itself. No Docker, no Source Platform account and no API key beyond your coding agent's own. The extension uses only the Python standard library, so building it needs no `uv` and no `pip`.
 
 These steps use a clone of this repository.
 
@@ -254,7 +254,7 @@ You do not need Docker or a Source Platform to use trace-to-graph. `dev/platform
 
 Working: OTLP, Langfuse and Phoenix ingestion with equivalence tests, Braintrust ingestion (fixture tests, no Round Trip), a deterministic Mermaid renderer, an HTML view of each report, the Sample's graph in the browser with Relate WebAssembly, Scores, the Sample with five Planted Bugs and Oracle, the agent path and Cookbook, and the Benchmark against Langfuse. Ideas for later are in [docs/design.md](docs/design.md).
 
-Benchmark ([docs/benchmark.md](docs/benchmark.md)): Claude Code with Sonnet 5.5 answered 53 questions about the Sample, 3 times each. **Through MCP, Relate cost a quarter as much per question as Langfuse's own MCP server and was 3 times faster, at 96% accuracy against 92%.** Most of the accuracy gap is three questions that Langfuse's copy of the Sample cannot answer as defined; without them, Langfuse got 98% and Relate 96%. Inside single Traces Langfuse did as well or better. The Benchmark also found three Schema Gaps in this project's graph; fixing them raised Relate to 99% (158/159) in a full re-run, detailed in [docs/benchmark.md](docs/benchmark.md).
+Benchmark ([docs/benchmark.md](docs/benchmark.md)): Claude Code with Sonnet 5.5 answered 53 questions about the Sample, 3 times each. **Through MCP, Relate cost a quarter as much per question as Langfuse's own MCP server and was 3 times faster, at 96% accuracy against 92%.** Most of the accuracy gap is three questions that Langfuse's copy of the Sample cannot answer as defined; without them, Langfuse got 98% and Relate 96%. Inside single Traces Langfuse did as well or better. The Benchmark also found three Schema Gaps in this project's graph; fixing them raised Relate to 99% (158/159) in a full re-run, detailed in [docs/benchmark.md](docs/benchmark.md). Every Trial record is in `docs/benchmark-data/`, and `uv run python -m bench.report` recomputes every table from them without an API key.
 
 ## Development
 
