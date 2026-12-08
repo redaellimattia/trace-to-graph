@@ -33,6 +33,12 @@ QUESTIONS = (
         "tools-called-from-several-services.cypher",
     ),
 )
+SCHEMA_GAP = (
+    "Which payment processor handled the refunds in those Traces?",
+    "Schema Gap: with no Payment label, a good agent says the graph cannot answer",
+    "CALL db.labels() YIELD label WITH collect(label) AS labels "
+    "RETURN 'Payment' IN labels AS payment_label, labels",
+)
 _TRACE_ID = re.compile(r"[0-9a-f]{32}")
 _IDS_SHOWN = 3
 
@@ -102,13 +108,18 @@ def _value(value: Any) -> str:
     return str(value)
 
 
+def _print(question: str, source: str, result: dict[str, Any]) -> None:
+    print(f"? {question}\n  {source}")
+    for row in result["rows"]:
+        print("  - " + " | ".join(f"{c}: {_value(row[c])}" for c in result["columns"]))
+    print()
+
+
 def _answer(query: Callable[[str], dict[str, Any]]) -> None:
     for question, cookbook in QUESTIONS:
-        result = query((COOKBOOK / cookbook).read_text())
-        print(f"? {question}\n  cookbook/{cookbook}")
-        for row in result["rows"]:
-            print("  - " + " | ".join(f"{c}: {_value(row[c])}" for c in result["columns"]))
-        print()
+        _print(question, f"cookbook/{cookbook}", query((COOKBOOK / cookbook).read_text()))
+    question, why, cypher = SCHEMA_GAP
+    _print(question, why, query(cypher))
 
 
 def main() -> None:

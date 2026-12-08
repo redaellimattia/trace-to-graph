@@ -34,13 +34,14 @@ def test_the_script_prints_each_planted_bug_s_culprit_from_the_sample_graph() ->
     assert planted["3"]["error_signature"] in output
     assert planted["4"]["environment"] in output
     assert planted["5"]["tool"] in output
+    assert "payment_label: False" in output
 
 
 def test_the_script_asks_the_readme_s_suggested_questions() -> None:
     readme = (ROOT / "README.md").read_text()
     questions = [line[2:] for line in _run().splitlines() if line.startswith("? ")]
 
-    assert len(questions) == 5
+    assert len(questions) == 6
     assert all(f"| {question} |" in readme for question in questions)
 
 

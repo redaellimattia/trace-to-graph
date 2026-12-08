@@ -8,7 +8,7 @@ Built for the [Relate hackathon](https://relate.devpost.com/). It ships as a [Re
 
 **Try it without installing anything:** [the Sample's graph in your browser](https://redaellimattia.github.io/trace-to-graph/), rebuilt by Relate's WebAssembly build, with the five Planted Bugs answered live and a Cypher box. To serve it yourself, see [The browser page](#the-browser-page).
 
-**Try it in a minute, without a login:** with the `relate` CLI installed ([step 1 below](#setup-and-run)), run this from a clone. It builds the graph into a scratch file and answers the five [suggested questions](#suggested-questions-and-expected-answers) with their Cookbook queries:
+**Try it in a minute, without a login:** with the `relate` CLI installed ([step 1 below](#setup-and-run)), run this from a clone. It builds the graph into a scratch file and answers the six [suggested questions](#suggested-questions-and-expected-answers): five with their Cookbook queries, and the Schema Gap one by showing the graph has no `Payment` label:
 
 ```bash
 python3 scripts/build_extension.py && relate extension install trace-to-graph --from dist/trace-to-graph
@@ -112,7 +112,7 @@ Point the agent at `sample/.claude/skills/trace-forensics/SKILL.md`. It holds th
 
 Open `claude` in `sample/` and ask these. The Sample has 100 Traces over 7 days from two Services, with five Planted Bugs. The expected answers come from the Oracle in `generator/oracle.json`. The agent's wording varies between attempts, but the named entity should match.
 
-To check the answers without an agent or a Claude login, run `python3 scripts/answer_planted_bugs.py` from the repository root. It runs each question's Cookbook query against `sample/agent.rl` with `relate query --read-only` and prints the rows, culprit first. Add `--mcp` to ask through `relate serve --mcp stdio --read-only`, the server and `read_cypher` tool the coding agent uses; the answers are the same.
+To check the answers without an agent or a Claude login, run `python3 scripts/answer_planted_bugs.py` from the repository root. It runs each Planted Bug question's Cookbook query against `sample/agent.rl` with `relate query --read-only` and prints the rows, culprit first, then shows that the last question has no `Payment` label to answer from. Add `--mcp` to ask through `relate serve --mcp stdio --read-only`, the server and `read_cypher` tool the coding agent uses; the answers are the same.
 
 | Ask | Expected answer |
 |---|---|
