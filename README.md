@@ -8,6 +8,14 @@ Built for the [Relate hackathon](https://relate.devpost.com/). It ships as a [Re
 
 **Try it without installing anything:** [the Sample's graph in your browser](https://redaellimattia.github.io/trace-to-graph/), rebuilt by Relate's WebAssembly build, with the five Planted Bugs answered live and a Cypher box. To serve it yourself, see [The browser page](#the-browser-page).
 
+**Try it in a minute, without a login:** with the `relate` CLI installed ([step 1 below](#setup-and-run)), run this from a clone. It builds the graph into a scratch file and answers the five [suggested questions](#suggested-questions-and-expected-answers) with their Cookbook queries:
+
+```bash
+python3 scripts/build_extension.py && relate extension install trace-to-graph --from dist/trace-to-graph
+relate run trace-to-graph --file sample/traces.jsonl --scores sample/scores.json -d /tmp/agent.rl
+python3 scripts/answer_planted_bugs.py /tmp/agent.rl
+```
+
 Asked "why are refund answers wrong?" in `sample/`, Claude Code queries the graph and answers:
 
 ![Claude Code's answer: the outdated kb/refund-policy-2023 Document, ranked first in 12 Traces, 10 of them thumbs-down, with the Fix and the Gaps the graph cannot answer](docs/images/agent-answer.png)
@@ -83,6 +91,7 @@ relate query -d sample/agent.rl --read-only --json "MATCH (t:Trace) RETURN count
 
 ### Things that trip people up
 
+- `relate run` failing with `the extension child ended its MCP session without an initialize request` means no Python 3.12 or newer is on PATH. The extension tries `python3.12` and later before `python3`; check with `python3 --version`.
 - `relate` must be on `PATH`. The installer puts it in `~/.local/bin`.
 - Run `claude` from `sample/`. The MCP config and `agent.rl` path are relative to that folder.
 - Accept the workspace trust dialog the first time. Until you do, the settings allowlist in `sample/.claude/settings.json` is ignored and every query asks for permission.

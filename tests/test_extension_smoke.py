@@ -174,3 +174,29 @@ def test_relate_run_without_a_file_prints_the_usage(tmp_path: Path) -> None:
 
     assert run.returncode != 0
     assert "Usage: relate run trace-to-graph --file <export>" in run.stdout + run.stderr
+
+
+def test_relate_run_finds_a_new_enough_python_when_python3_on_path_is_too_old(
+    tmp_path: Path,
+) -> None:
+    old_python = tmp_path / "old-python" / "python3"
+    old_python.parent.mkdir()
+    old_python.write_text("#!/bin/sh\nexit 1\n")
+    old_python.chmod(0o755)
+    relate = shutil.which("relate")
+    assert relate
+    path = os.pathsep.join(
+        [str(old_python.parent), str(Path(relate).parent), str(Path(sys.executable).parent), "/bin"]
+    )
+    env = {**os.environ, "XDG_CONFIG_HOME": str(tmp_path / "config"), "PATH": path}
+    package = tmp_path / "package"
+    subprocess.run(
+        [sys.executable, str(ROOT / "scripts" / "build_extension.py"), str(package)], check=True
+    )
+    _relate(env, "extension", "install", "trace-to-graph", "--from", str(package), "--force")
+
+    run = _relate(
+        env, "run", "trace-to-graph", "--file", str(FIXTURE), "-d", str(tmp_path / "a.rl")
+    )
+
+    assert "trace-to-graph: wrote" in run.stdout + run.stderr
