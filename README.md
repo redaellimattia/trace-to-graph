@@ -8,6 +8,10 @@ Built for the [Relate hackathon](https://relate.devpost.com/). It ships as a [Re
 
 **Try it without installing anything:** [the Sample's graph in your browser](https://redaellimattia.github.io/trace-to-graph/), rebuilt by Relate's WebAssembly build, with the five Planted Bugs answered live and a Cypher box. To serve it yourself, see [The browser page](#the-browser-page).
 
+Asked "why are refund answers wrong?" in `sample/`, Claude Code queries the graph and answers:
+
+![Claude Code's answer: the outdated kb/refund-policy-2023 Document, ranked first in 12 Traces, 10 of them thumbs-down, with the Fix and the Gaps the graph cannot answer](docs/images/agent-answer.png)
+
 **Demo video (1:47):** [youtube.com/watch?v=05WlfSyM7zA](https://www.youtube.com/watch?v=05WlfSyM7zA). **Devpost:** [devpost.com/software/trace-to-graph](https://devpost.com/software/trace-to-graph).
 
 ## Use case
@@ -61,7 +65,7 @@ cd sample && claude
 
 `sample/agent.rl` is a prebuilt graph of the Sample, so step 3 works without ingesting anything. Ask it a question from [Suggested questions](#suggested-questions-and-expected-answers).
 
-To rebuild the graph from the Export instead, run this from the repository root (close any agent session first). It rewrites the tracked `agent.rl` in place and is safe to repeat; it does not duplicate data:
+To rebuild the graph from the Export instead, run this from the repository root (close any agent session first). It rewrites the tracked `agent.rl` in place and is safe to repeat; it does not duplicate data. The graph is the same, but the file's bytes differ, so `git status` shows it modified; `git checkout sample/agent.rl` restores it:
 
 ```bash
 relate run trace-to-graph --file sample/traces.jsonl --scores sample/scores.json -d sample/agent.rl
@@ -174,13 +178,14 @@ relate run trace-to-graph --file my-export.jsonl [--scores my-scores.json] [--ha
 - `--hash-user-ids` replaces User ids with a SHA-256 hash before anything is written. To salt the hash, set the `TRACE_TO_GRAPH_USER_ID_SALT` environment variable. The salt is never taken from a flag or a file.
 - `-d` is the graph file. To ask a coding agent about it, see [Ask your coding agent about your graph](#ask-your-coding-agent-about-your-graph).
 
-The command prints a summary. Read it before trusting the graph:
+The command prints a one-line summary, with parts separated by `|`. Read it before trusting the graph:
 
 ```
-trace-to-graph: wrote 100 traces and 675 spans, 86 scores (0 skipped)
-  nodes: Trace 100, Span 675, ...
-  unmapped attribute keys: gen_ai.request.model (90)
+trace-to-graph: wrote 100 traces and 675 spans, 86 scores (0 skipped) | nodes: Trace 100, Span 675, ... | unmapped attribute keys: gen_ai.request.model (90)
+  MATCH (t:Trace)-[:ROOT]->(s:Span) RETURN t.id, s.name
 ```
+
+The second line is a starter query: paste it into `relate query` to list each Trace's root Span.
 
 - `skipped` after the Scores count is the number of Scores not written: those that match no Trace or Span, plus lines of the Scores file that could not be read.
 - `N skipped records: line 3: <reason>; ...` lists Export lines the Adapter could not read, with the first few reasons; `skipped Scores file records` does the same for the Scores file. Skipped records are not in the graph.
@@ -237,7 +242,7 @@ You do not need Docker or a Source Platform to use trace-to-graph. `dev/platform
 
 Working: OTLP, Langfuse and Phoenix ingestion with equivalence tests, Braintrust ingestion (fixture tests, no Round Trip), a deterministic Mermaid renderer, an HTML view of each report, the Sample's graph in the browser with Relate WebAssembly, Scores, the Sample with five Planted Bugs and Oracle, the agent path and Cookbook, and the Benchmark against Langfuse. Ideas for later are in [docs/design.md](docs/design.md).
 
-Benchmark ([docs/benchmark.md](docs/benchmark.md)): Claude Code with Sonnet 5.5 answered 53 questions about the Sample, 3 times each. Through MCP, Relate cost a quarter as much per question as Langfuse's own MCP server and was 3 times faster. Accuracy was close: 96% against 92%, but most of that gap is three questions that Langfuse's copy of the Sample cannot answer as defined. Without them, Langfuse got 98% and Relate 96%. Inside single Traces Langfuse did as well or better. The Benchmark also found three Schema Gaps in this project's graph; after fixing them, a full re-run of Relate through MCP got 99% (158/159), and 99% without those three questions. A later re-run of both MCP Systems together gave Relate 100% (159/159) against 92% for Langfuse, or 100% against 97% without the three, at the same costs and times as before.
+Benchmark ([docs/benchmark.md](docs/benchmark.md)): Claude Code with Sonnet 5.5 answered 53 questions about the Sample, 3 times each. **Through MCP, Relate cost a quarter as much per question as Langfuse's own MCP server and was 3 times faster, at 96% accuracy against 92%.** Most of the accuracy gap is three questions that Langfuse's copy of the Sample cannot answer as defined; without them, Langfuse got 98% and Relate 96%. Inside single Traces Langfuse did as well or better. The Benchmark also found three Schema Gaps in this project's graph; the re-runs after fixing them are in [docs/benchmark.md](docs/benchmark.md).
 
 ## Development
 

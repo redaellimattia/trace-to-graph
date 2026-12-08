@@ -139,6 +139,7 @@ def test_relate_run_reports_the_summary_and_honours_hash_user_ids(tmp_path: Path
     )
 
     assert "1 skipped" in run.stdout + run.stderr
+    assert " | 1 skipped records: " in run.stdout + run.stderr
     assert "line 4: not valid JSON" in run.stdout + run.stderr
     users = json.loads(
         _relate(
