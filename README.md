@@ -88,7 +88,13 @@ relate query -d sample/agent.rl --read-only --json "MATCH (t:Trace) RETURN count
 
 ### Installing from GitHub
 
-`relate extension install --github` needs a GitHub Release with a packaged tarball. None is published yet, so install from a clone as in step 2.
+Instead of building from a clone, install the [v0.1.0 Release](https://github.com/redaellimattia/trace-to-graph/releases/tag/v0.1.0):
+
+```bash
+relate extension install trace-to-graph --github redaellimattia/trace-to-graph@v0.1.0
+```
+
+Relate records the Release's commit and tarball checksum on first install, and refuses a later install if either changes. `python3 scripts/package_release.py` builds the tarballs. The Sample and the agent setup still come from a clone.
 
 ### Things that trip people up
 

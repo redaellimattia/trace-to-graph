@@ -10,12 +10,7 @@ from pathlib import Path
 
 from build_extension import EXECUTABLE, ROOT, build
 
-PLATFORMS = (
-    "aarch64-apple-darwin",
-    "x86_64-apple-darwin",
-    "aarch64-unknown-linux-gnu",
-    "x86_64-unknown-linux-gnu",
-)
+PLATFORMS = ("darwin-arm64", "darwin-x64", "linux-arm64", "linux-x64")
 
 
 def package(out: Path) -> list[Path]:
