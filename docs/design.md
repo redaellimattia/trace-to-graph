@@ -96,7 +96,7 @@ Nothing below depends on one agent. Claude Code is used for the Sample configura
 - **Two first-class paths:**
   - Relate's MCP server: `relate serve --mcp stdio --database agent.rl --read-only`, which exposes `get_schema` and `read_cypher`.
   - The `relate` CLI over Bash, read-only with JSON output.
-- **`sample/` works with no setup.** It contains `.mcp.json`, `.claude/settings.json` (allowing `Bash(relate:*)`) and the `trace-forensics` skill. A judge runs `cd sample && claude`.
+- **`sample/` works with no setup.** It contains `.mcp.json`, `.claude/settings.json` (allowing only read-only `relate query` on `agent.rl`) and the `trace-forensics` skill. A judge runs `cd sample && claude`.
 - **The `trace-forensics` skill holds:** the graph model, the Cookbook, and how to write an Investigation Report. It complements Relate's own generic Cypher skill.
 - **Investigation Reports** go to `investigations/<date>-<slug>.md`. Each has the answer, the Cypher used, and a Mermaid diagram. Claude Code's terminal doesn't render Mermaid, so reports are opened in an editor preview or on GitHub.
 

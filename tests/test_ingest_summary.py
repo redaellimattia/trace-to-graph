@@ -233,6 +233,29 @@ def test_attribute_keys_no_mapping_reads_are_reported_with_counts(tmp_path: Path
     assert summary.unmapped_keys == {"host.name": 3, "custom.flag": 2, "http.url": 1}
 
 
+def test_a_fallback_alias_is_not_reported_when_an_earlier_alias_supplied_the_value(
+    tmp_path: Path,
+) -> None:
+    path = tmp_path / "export.jsonl"
+    path.write_text(
+        _export(
+            _span(
+                "f100000000000001",
+                attributes=[
+                    _attribute("gen_ai.operation.name", "chat"),
+                    _attribute("gen_ai.response.model", "claude-sonnet-4-5-20250929"),
+                    _attribute("gen_ai.request.model", "claude-sonnet-4-5"),
+                ],
+            ),
+            resource=[_attribute("service.name", "svc")],
+        )
+    )
+
+    summary = ingest(path, InMemoryWriter())
+
+    assert summary.unmapped_keys == {}
+
+
 def test_unmapped_keys_are_capped_to_the_most_frequent_ten(tmp_path: Path) -> None:
     path = tmp_path / "export.jsonl"
     rare = [_attribute(f"rare.key{n:02d}", "x") for n in range(12)]

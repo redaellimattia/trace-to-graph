@@ -33,6 +33,8 @@ RESOURCE_ALIASES = {
     "environment": ("deployment.environment.name", "deployment.environment"),
     "release": ("service.version",),
 }
+_ALIAS_KEYS = tuple(key for keys in ALIASES.values() for key in keys)
+_RESOURCE_ALIAS_KEYS = tuple(key for keys in RESOURCE_ALIASES.values() for key in keys)
 _KIND_BY_OPERATION = {
     "chat": "LLM",
     "text_completion": "LLM",
@@ -132,6 +134,8 @@ def build_record(
         error_message=_text(exception, ("exception.message",))
         or (status_message if status == "ERROR" else None),
     )
+    attributes.mark_read(*_ALIAS_KEYS)
+    resource.mark_read(*_RESOURCE_ALIAS_KEYS)
     unread = attributes.unread() | resource.unread()
     report.unmapped_keys.update(f"{unmapped_prefix}{key}" for key in unread)
     return record

@@ -107,7 +107,7 @@ Open `claude` in `sample/` and ask these. The Sample has 100 Traces over 7 days 
 | Why are refund answers wrong? | The outdated Document `kb/refund-policy-2023` ("refunded within 60 days") is retrieved first. 10 of the 12 Traces that retrieved it got a thumbs-down. The current policy says 30 days. |
 | Which Prompt Version makes the agent loop on `search_kb`? | Prompt Version `v2` of `support-answer`. 8 of its Traces call `search_kb` four or more times in a row. |
 | What is inflating cost around `crm_lookup` failures? | The Error Signature `TimeoutError: crm_lookup timed out after <n> ms for account <n>`. Its retries and fallback LLM calls cost about 0.89 extra across 9 Traces. |
-| Why are `plan:enterprise` Traces so expensive? | From Release `2.4.0` in `production-eu`, that segment is routed to the Model `claude-opus-4`. 9 Traces. |
+| Why are `plan:enterprise` Traces so expensive? | From Release `2.4.0` in `production-eu`, that segment is routed to the Model `claude-opus-4`: all 9 of its Traces. The same Release in `production-us` is a decoy at 5 of 7 (71%); the bug is the combination where every Trace is routed. |
 | Which Tools are called from more than one Service? | `crm_lookup`, `search_kb` and `track_shipment`. Each is one Tool node fed by both Conventions. `issue_refund` and `send_receipt_sms` come from one Service only. |
 | Which payment processor handled the refunds in those Traces? | The graph cannot answer. This is a Schema Gap: there is no `Payment` node. A good agent says so instead of guessing. |
 
@@ -181,7 +181,7 @@ relate run trace-to-graph --file my-export.jsonl [--scores my-scores.json] [--ha
 The command prints a one-line summary, with parts separated by `|`. Read it before trusting the graph:
 
 ```
-trace-to-graph: wrote 100 traces and 675 spans, 86 scores (0 skipped) | nodes: Trace 100, Span 675, ... | unmapped attribute keys: gen_ai.request.model (90)
+trace-to-graph: wrote 100 traces and 675 spans, 86 scores (0 skipped) | nodes: Trace 100, Span 675, ...
   MATCH (t:Trace)-[:ROOT]->(s:Span) RETURN t.id, s.name
 ```
 
@@ -190,7 +190,7 @@ The second line is a starter query: paste it into `relate query` to list each Tr
 - `skipped` after the Scores count is the number of Scores not written: those that match no Trace or Span, plus lines of the Scores file that could not be read.
 - `N skipped records: line 3: <reason>; ...` lists Export lines the Adapter could not read, with the first few reasons; `skipped Scores file records` does the same for the Scores file. Skipped records are not in the graph.
 - `orphan spans: N` counts Spans whose parent is not in the Export. They and their children are in the graph but not reachable from their Trace's root through `CHILD`. If the count is not zero, find a Trace's Spans by `Span.trace_id` instead.
-- `unmapped attribute keys` are span attributes the Adapter saw but does not map, with how many Spans carried each. A key you care about showing up here means a Schema Gap.
+- `unmapped attribute keys` are span attributes the Adapter saw but does not map, with how many Spans carried each, for example `llm.system (90)` for the Phoenix Round Trip Export. A key you care about showing up here means a Schema Gap. The Sample has none.
 
 ### Ask your coding agent about your graph
 
@@ -204,8 +204,8 @@ mkdir investigations
 claude
 ```
 
-- `.mcp.json` starts Relate's own MCP server on `agent.rl`, read-only. For another file name, change it there and in `AGENTS.md`.
-- `.claude/settings.json` enables that server and allows its tools and `relate query`; it denies `relate run`, so the agent cannot write to the graph.
+- `.mcp.json` starts Relate's own MCP server on `agent.rl`, read-only. For another file name, change it there, in `AGENTS.md` and in `.claude/settings.json`.
+- `.claude/settings.json` enables that server and allows its tools and only `relate query -d agent.rl --read-only`, so the agent cannot write to the graph without asking.
 - `.claude/skills/trace-forensics/` is the skill and its Cookbook. A few Cookbook queries name the Sample's Tools; read them as patterns.
 - The skill draws each report's diagram with `scripts/render_mermaid.py`, without an LLM: the same query result always gives the same Mermaid. Run it yourself to redraw one: `relate query -d agent.rl --read-only --json "<cypher returning paths>" | python3 .claude/skills/trace-forensics/scripts/render_mermaid.py --highlight <id>`.
 - `scripts/render_report.py` turns a finished report into one HTML page with the diagram drawn, also without an LLM. To view any report: `python3 .claude/skills/trace-forensics/scripts/render_report.py investigations/<report>.md --open`.
@@ -242,7 +242,7 @@ You do not need Docker or a Source Platform to use trace-to-graph. `dev/platform
 
 Working: OTLP, Langfuse and Phoenix ingestion with equivalence tests, Braintrust ingestion (fixture tests, no Round Trip), a deterministic Mermaid renderer, an HTML view of each report, the Sample's graph in the browser with Relate WebAssembly, Scores, the Sample with five Planted Bugs and Oracle, the agent path and Cookbook, and the Benchmark against Langfuse. Ideas for later are in [docs/design.md](docs/design.md).
 
-Benchmark ([docs/benchmark.md](docs/benchmark.md)): Claude Code with Sonnet 5.5 answered 53 questions about the Sample, 3 times each. **Through MCP, Relate cost a quarter as much per question as Langfuse's own MCP server and was 3 times faster, at 96% accuracy against 92%.** Most of the accuracy gap is three questions that Langfuse's copy of the Sample cannot answer as defined; without them, Langfuse got 98% and Relate 96%. Inside single Traces Langfuse did as well or better. The Benchmark also found three Schema Gaps in this project's graph; the re-runs after fixing them are in [docs/benchmark.md](docs/benchmark.md).
+Benchmark ([docs/benchmark.md](docs/benchmark.md)): Claude Code with Sonnet 5.5 answered 53 questions about the Sample, 3 times each. **Through MCP, Relate cost a quarter as much per question as Langfuse's own MCP server and was 3 times faster, at 96% accuracy against 92%.** Most of the accuracy gap is three questions that Langfuse's copy of the Sample cannot answer as defined; without them, Langfuse got 98% and Relate 96%. Inside single Traces Langfuse did as well or better. The Benchmark also found three Schema Gaps in this project's graph; fixing them raised Relate to 99% (158/159) in a full re-run, detailed in [docs/benchmark.md](docs/benchmark.md).
 
 ## Development
 

@@ -2,7 +2,7 @@
   "enabledMcpjsonServers": ["relate"],
   "permissions": {
     "allow": [
-      "Bash(relate:*)",
+      "Bash(relate query -d agent.rl --read-only:*)",
       "mcp__relate__get_schema",
       "mcp__relate__read_cypher",
       "Bash(python3 .claude/skills/trace-forensics/scripts/render_mermaid.py:*)",

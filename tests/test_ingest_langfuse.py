@@ -209,7 +209,7 @@ def test_fields_with_no_mapping_are_reported_while_platform_bookkeeping_is_not(
         latency=1.5,
         levelColour="red",
         metadata={
-            "attributes.gen_ai.request.model": "gpt-4o-mini",
+            "attributes.http.route": "/refunds",
             "attributes.vendor.flag": "x",
             "resourceAttributes.host.name": "box",
             "scope.name": "support-agent",
@@ -220,7 +220,7 @@ def test_fields_with_no_mapping_are_reported_while_platform_bookkeeping_is_not(
     _, summary = _ingest(_write_jsonl(tmp_path, observation))
 
     assert summary.unmapped_keys == {
-        "gen_ai.request.model": 1,
+        "http.route": 1,
         "vendor.flag": 1,
         "host.name": 1,
         "levelColour": 1,
