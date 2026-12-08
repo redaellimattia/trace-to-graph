@@ -43,9 +43,18 @@ textarea { width: 100%; box-sizing: border-box; min-height: 120px; font: .9rem/1
 <h1>trace-to-graph in your browser</h1>
 <p>The <a href="https://github.com/redaellimattia/trace-to-graph">trace-to-graph</a> Sample: 100 Traces from a synthetic support agent with five Planted Bugs, as a Relate graph. Relate's WebAssembly build rebuilds the graph in this tab from the same statements <code>relate run trace-to-graph</code> writes, then runs the coding agent's Cookbook queries here. Nothing is sent to a server.</p>
 <p id="status" role="status">Starting…</p>
+<script>
+setTimeout(() => {
+  const status = document.getElementById("status");
+  if (status.textContent.startsWith("Graph ready") || status.classList.contains("failed")) return;
+  status.textContent = "Still not ready after 20 s. This page needs a browser that runs module Web Workers " +
+    "and WebAssembly, such as a recent Chrome, Firefox or Safari. On a slow connection, keep waiting.";
+  status.classList.add("failed");
+}, 20000);
+</script>
 
 <h2>The five Planted Bugs</h2>
-<p>Each question comes from the Benchmark. The table is the live result of the skill's Cookbook query; the diagram is the one the skill would put in its Investigation Report.</p>
+<p>Each question comes from the Benchmark. The table is the live result of the skill's Cookbook query; the diagram is the one the skill would put in its Investigation Report. For the whole answer, see the <a href="https://github.com/redaellimattia/trace-to-graph/blob/main/docs/examples/2026-11-16-wrong-refund-answers.md">example Investigation Report</a> for the first bug.</p>
 <div id="bugs"></div>
 
 <h2 id="playground">Ask the graph</h2>
