@@ -38,7 +38,7 @@ A [static page](https://redaellimattia.github.io/trace-to-graph/) (GitHub Pages,
 
 ## Accomplishments
 
-- A working path from Export to graph to an agent-written Investigation Report, verified from a fresh clone of the public repository with isolated Relate config, no Docker and no Source Platform account. No GitHub Release is published, so `relate extension install --github` is not offered.
+- A working path from Export to graph to an agent-written Investigation Report, verified from a fresh clone of the public repository with isolated Relate config, no Docker and no Source Platform account. The extension also installs from the v0.1.0 GitHub Release with `relate extension install trace-to-graph --github redaellimattia/trace-to-graph@v0.1.0`.
 - Five Planted Bugs, each answered by a Cookbook query that matches the Oracle.
 - Ingestion that reports skipped records and unmapped attribute keys instead of failing quietly.
 - Round Trips through a real local Langfuse and Phoenix: the Sample sent in and exported back builds the same graph as the OTLP Sample, apart from what each platform loses on the way, and equivalence tests check it.
