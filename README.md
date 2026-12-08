@@ -12,8 +12,9 @@ Built for the [Relate hackathon](https://relate.devpost.com/). It ships as a [Re
 
 ```bash
 python3 scripts/build_extension.py && relate extension install trace-to-graph --from dist/trace-to-graph
-relate run trace-to-graph --file sample/traces.jsonl --scores sample/scores.json -d /tmp/agent.rl
-python3 scripts/answer_planted_bugs.py /tmp/agent.rl
+out=$(mktemp -d)
+relate run trace-to-graph --file sample/traces.jsonl --scores sample/scores.json -d "$out/agent.rl"
+python3 scripts/answer_planted_bugs.py "$out/agent.rl"
 ```
 
 Asked "why are refund answers wrong?" in `sample/`, Claude Code queries the graph and answers:
@@ -111,7 +112,7 @@ Point the agent at `sample/.claude/skills/trace-forensics/SKILL.md`. It holds th
 
 Open `claude` in `sample/` and ask these. The Sample has 100 Traces over 7 days from two Services, with five Planted Bugs. The expected answers come from the Oracle in `generator/oracle.json`. The agent's wording varies between attempts, but the named entity should match.
 
-To check the answers without an agent or a Claude login, run `python3 scripts/answer_planted_bugs.py` from the repository root. It runs each question's Cookbook query against `sample/agent.rl` with `relate query --read-only` and prints the rows, culprit first.
+To check the answers without an agent or a Claude login, run `python3 scripts/answer_planted_bugs.py` from the repository root. It runs each question's Cookbook query against `sample/agent.rl` with `relate query --read-only` and prints the rows, culprit first. Add `--mcp` to ask through `relate serve --mcp stdio --read-only`, the server and `read_cypher` tool the coding agent uses; the answers are the same.
 
 | Ask | Expected answer |
 |---|---|

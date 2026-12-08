@@ -15,9 +15,9 @@ pytestmark = [
 ]
 
 
-def _run() -> str:
+def _run(*args: str) -> str:
     return subprocess.run(
-        [sys.executable, "-I", str(SCRIPT)], capture_output=True, text=True, check=True
+        [sys.executable, "-I", str(SCRIPT), *args], capture_output=True, text=True, check=True
     ).stdout
 
 
@@ -42,3 +42,7 @@ def test_the_script_asks_the_readme_s_suggested_questions() -> None:
 
     assert len(questions) == 5
     assert all(f"| {question} |" in readme for question in questions)
+
+
+def test_the_script_gives_the_same_answers_through_relate_s_mcp_server() -> None:
+    assert _run("--mcp") == _run()

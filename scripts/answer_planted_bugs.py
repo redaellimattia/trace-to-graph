@@ -1,12 +1,14 @@
 """Answer the README's suggested questions with the Cookbook queries, without an agent or a login.
 
-python3 scripts/answer_planted_bugs.py [graph.rl]   (default sample/agent.rl; needs `relate`)
+python3 scripts/answer_planted_bugs.py [--mcp] [graph.rl]   (needs `relate` on PATH)
+--mcp asks through `relate serve --mcp stdio --read-only`, the server the coding agent uses.
 """
 
+import argparse
 import json
 import re
 import subprocess
-import sys
+from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
@@ -46,6 +48,49 @@ def _query(graph: Path, cypher: str) -> dict[str, Any]:
     return json.loads(result.stdout)
 
 
+class _McpSession:
+    def __init__(self, graph: Path) -> None:
+        self._server = subprocess.Popen(
+            ["relate", "serve", "--mcp", "stdio", "--database", str(graph), "--read-only"],
+            stdin=subprocess.PIPE,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.DEVNULL,
+            text=True,
+        )
+        self._next_id = 0
+        client = {"name": "answer_planted_bugs", "version": "1"}
+        hello = {"protocolVersion": "2025-06-18", "capabilities": {}, "clientInfo": client}
+        self._call("initialize", hello)
+        self._send({"jsonrpc": "2.0", "method": "notifications/initialized"})
+
+    def _send(self, message: dict[str, Any]) -> None:
+        assert self._server.stdin is not None
+        self._server.stdin.write(json.dumps(message) + "\n")
+        self._server.stdin.flush()
+
+    def _call(self, method: str, params: dict[str, Any]) -> dict[str, Any]:
+        self._next_id += 1
+        self._send({"jsonrpc": "2.0", "id": self._next_id, "method": method, "params": params})
+        assert self._server.stdout is not None
+        response = json.loads(self._server.stdout.readline())
+        if "error" in response:
+            raise RuntimeError(f"{method}: {response['error']}")
+        return response["result"]
+
+    def query(self, cypher: str) -> dict[str, Any]:
+        call = {"name": "read_cypher", "arguments": {"statement": cypher}}
+        result = self._call("tools/call", call)
+        text = result["content"][0]["text"]
+        if result.get("isError"):
+            raise RuntimeError(f"read_cypher: {text}")
+        return json.loads(text)
+
+    def close(self) -> None:
+        assert self._server.stdin is not None
+        self._server.stdin.close()
+        self._server.wait()
+
+
 def _value(value: Any) -> str:
     if isinstance(value, float):
         return f"{value:.2f}"
@@ -57,14 +102,30 @@ def _value(value: Any) -> str:
     return str(value)
 
 
-def main() -> None:
-    graph = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / "sample/agent.rl"
+def _answer(query: Callable[[str], dict[str, Any]]) -> None:
     for question, cookbook in QUESTIONS:
-        result = _query(graph, (COOKBOOK / cookbook).read_text())
+        result = query((COOKBOOK / cookbook).read_text())
         print(f"? {question}\n  cookbook/{cookbook}")
         for row in result["rows"]:
             print("  - " + " | ".join(f"{c}: {_value(row[c])}" for c in result["columns"]))
         print()
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument(
+        "graph", nargs="?", type=Path, default=ROOT / "sample/agent.rl", help="default: the Sample"
+    )
+    parser.add_argument("--mcp", action="store_true", help="query through Relate's MCP server")
+    args = parser.parse_args()
+    if not args.mcp:
+        _answer(lambda cypher: _query(args.graph, cypher))
+        return
+    session = _McpSession(args.graph)
+    try:
+        _answer(session.query)
+    finally:
+        session.close()
 
 
 if __name__ == "__main__":
