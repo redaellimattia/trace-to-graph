@@ -200,3 +200,32 @@ def test_relate_run_finds_a_new_enough_python_when_python3_on_path_is_too_old(
     )
 
     assert "trace-to-graph: wrote" in run.stdout + run.stderr
+
+
+@pytest.mark.parametrize("flag", ["--file", "--scores"])
+def test_relate_run_with_a_missing_input_file_says_so_in_one_line(
+    tmp_path: Path, flag: str
+) -> None:
+    env = {**os.environ, "XDG_CONFIG_HOME": str(tmp_path / "config")}
+    package = tmp_path / "package"
+    subprocess.run(
+        [sys.executable, str(ROOT / "scripts" / "build_extension.py"), str(package)], check=True
+    )
+    _relate(env, "extension", "install", "trace-to-graph", "--from", str(package), "--force")
+    inputs = {"--file": str(FIXTURE), "--scores": str(SCORES), flag: str(tmp_path / "nope.json")}
+
+    run = subprocess.run(
+        ["relate", "run", "trace-to-graph", *(a for kv in inputs.items() for a in kv)]
+        + ["-d", str(tmp_path / "agent.rl")],
+        env=env,
+        capture_output=True,
+        text=True,
+        timeout=120,
+    )
+
+    output = run.stdout + run.stderr
+    assert run.returncode != 0
+    assert (
+        f"trace-to-graph: cannot read {tmp_path / 'nope.json'}: No such file or directory" in output
+    )
+    assert "Traceback" not in output

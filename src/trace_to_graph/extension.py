@@ -146,6 +146,8 @@ def main() -> None:
         )
     except UnknownFormatError as error:
         raise SystemExit(f"{NAME}: {error}") from error
+    except OSError as error:
+        raise SystemExit(f"{NAME}: cannot read {error.filename}: {error.strerror}") from error
     client.call(
         "report_output",
         {
