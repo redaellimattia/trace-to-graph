@@ -54,7 +54,7 @@ cd sample && relate query -d agent.rl --read-only "MATCH (t:Trace) RETURN count(
 
 ## Setup and run
 
-You need `python3` (3.12 or newer), `git`, and a coding agent. No Docker, no Source Platform account and no API key beyond your coding agent's own. The extension uses only the Python standard library, so building it needs no `uv` and no `pip`.
+You need Python 3.12 or newer on PATH (as `python3`, or as `python3.12` or later next to an older `python3`), `git`, and a coding agent. `scripts/build_extension.py` and `scripts/answer_planted_bugs.py` also run on an older `python3`. No Docker, no Source Platform account and no API key beyond your coding agent's own. The extension uses only the Python standard library, so building it needs no `uv` and no `pip`.
 
 These steps use a clone of this repository.
 
@@ -91,7 +91,7 @@ relate query -d sample/agent.rl --read-only --json "MATCH (t:Trace) RETURN count
 
 ### Things that trip people up
 
-- `relate run` failing with `the extension child ended its MCP session without an initialize request` means no Python 3.12 or newer is on PATH. The extension tries `python3.12` and later before `python3`; check with `python3 --version`.
+- `relate run` failing with `the extension child ended its MCP session without an initialize request` means no Python 3.12 or newer is on PATH. The extension tries `python3.12` and later before `python3`; check with `python3 --version`. Relate does not show the extension's own message; running `dist/trace-to-graph/trace-to-graph.pyz` directly prints `needs Python 3.12 or newer on PATH`.
 - `relate` must be on `PATH`. The installer puts it in `~/.local/bin`.
 - Run `claude` from `sample/`. The MCP config and `agent.rl` path are relative to that folder.
 - Accept the workspace trust dialog the first time. Until you do, the settings allowlist in `sample/.claude/settings.json` is ignored and every query asks for permission.
