@@ -154,3 +154,23 @@ def test_relate_run_reports_the_summary_and_honours_hash_user_ids(tmp_path: Path
     )["data"]
     assert len(users) == 1
     assert users[0]["id"].startswith("u_")
+
+
+def test_relate_run_without_a_file_prints_the_usage(tmp_path: Path) -> None:
+    env = {**os.environ, "XDG_CONFIG_HOME": str(tmp_path / "config")}
+    package = tmp_path / "package"
+    subprocess.run(
+        [sys.executable, str(ROOT / "scripts" / "build_extension.py"), str(package)], check=True
+    )
+    _relate(env, "extension", "install", "trace-to-graph", "--from", str(package), "--force")
+
+    run = subprocess.run(
+        ["relate", "run", "trace-to-graph", "-d", str(tmp_path / "agent.rl")],
+        env=env,
+        capture_output=True,
+        text=True,
+        timeout=120,
+    )
+
+    assert run.returncode != 0
+    assert "Usage: relate run trace-to-graph --file <export>" in run.stdout + run.stderr

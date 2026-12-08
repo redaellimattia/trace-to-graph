@@ -102,6 +102,8 @@ Point the agent at `sample/.claude/skills/trace-forensics/SKILL.md`. It holds th
 
 Open `claude` in `sample/` and ask these. The Sample has 100 Traces over 7 days from two Services, with five Planted Bugs. The expected answers come from the Oracle in `generator/oracle.json`. The agent's wording varies between attempts, but the named entity should match.
 
+To check the answers without an agent or a Claude login, run `python3 scripts/answer_planted_bugs.py` from the repository root. It runs each question's Cookbook query against `sample/agent.rl` with `relate query --read-only` and prints the rows, culprit first.
+
 | Ask | Expected answer |
 |---|---|
 | Why are refund answers wrong? | The outdated Document `kb/refund-policy-2023` ("refunded within 60 days") is retrieved first. 10 of the 12 Traces that retrieved it got a thumbs-down. The current policy says 30 days. |
@@ -177,6 +179,7 @@ relate run trace-to-graph --file my-export.jsonl [--scores my-scores.json] [--ha
 - `--scores` is an optional file of Scores in Langfuse's score shape. OTLP has no standard place for Scores, so they come separately.
 - `--hash-user-ids` replaces User ids with a SHA-256 hash before anything is written. To salt the hash, set the `TRACE_TO_GRAPH_USER_ID_SALT` environment variable. The salt is never taken from a flag or a file.
 - `-d` is the graph file. To ask a coding agent about it, see [Ask your coding agent about your graph](#ask-your-coding-agent-about-your-graph).
+- `relate run trace-to-graph --help` lists these flags without descriptions, because a Relate extension manifest has no field for them. Run it without `--file` for a usage line.
 
 The command prints a one-line summary, with parts separated by `|`. Read it before trusting the graph:
 

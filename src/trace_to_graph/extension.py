@@ -11,6 +11,13 @@ from trace_to_graph.reading import SkippedRecord
 
 PROTOCOL_VERSION = "2025-06-18"
 NAME = "trace-to-graph"
+USAGE = (
+    "Usage: relate run trace-to-graph --file <export> [--scores <scores>] [--hash-user-ids] "
+    "-d <graph.rl>. --file: an OTLP, Langfuse, Phoenix or Braintrust Export. "
+    "--scores: Scores in Langfuse's score shape. --hash-user-ids: hash User ids before writing "
+    "(salt from TRACE_TO_GRAPH_USER_ID_SALT). "
+    "Details: https://github.com/redaellimattia/trace-to-graph#bring-your-own-export"
+)
 VERSION = "0.1.0"
 _DEFAULT_MAX_STATEMENTS = 4096
 _DEFAULT_MAX_REQUEST_BYTES = 50_000_000
@@ -129,7 +136,7 @@ def main() -> None:
     client = Client()
     envelope = client.start()
     if not envelope.get("file"):
-        raise SystemExit(f"{NAME}: --file is required")
+        raise SystemExit(f"{NAME}: --file is required. {USAGE}")
     try:
         summary = ingest(
             Path(envelope["file"]),
